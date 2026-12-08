@@ -9,10 +9,10 @@ type Page={id:string;label:string;category:string};
 type Role='teacher'|'student';
 /** Primary destinations per role (4 + More). Every other page stays reachable through More and the drawer. */
 export const BOTTOM_NAV:Record<Role,{id:string;label:string;bn:string}[]>={
- teacher:[{id:'overview',label:'Today',bn:'আজ'},{id:'attendance',label:'Attendance',bn:'উপস্থিতি'},{id:'students',label:'Students',bn:'শিক্ষার্থী'},{id:'ledger',label:'Payments',bn:'পেমেন্ট'}],
+ teacher:[{id:'overview',label:'Today',bn:'আজ'},{id:'attendance',label:'Attendance',bn:'উপস্থিতি'},{id:'students',label:'Students',bn:'শিক্ষার্থী'},{id:'collect',label:'Collect',bn:'আদায়'}],
  student:[{id:'dashboard',label:'Home',bn:'হোম'},{id:'batches',label:'Study',bn:'পড়া'},{id:'routine',label:'Routine',bn:'রুটিন'},{id:'results',label:'Results',bn:'ফলাফল'}],
 };
-const ICON:Record<string,string>={overview:'overview',dashboard:'dashboard',attendance:'routine',students:'students',ledger:'finance',batches:'batches',routine:'routine',results:'results'};
+const ICON:Record<string,string>={overview:'overview',dashboard:'dashboard',attendance:'routine',students:'students',ledger:'finance',collect:'finance',batches:'batches',routine:'routine',results:'results'};
 
 /** Fixed bottom navigation for phones (role-aware, 5 items including More). */
 export function MobileBottomNav({role,tab,onNavigate,onMore,moreOpen}:{role:Role;tab:string;onNavigate:(id:string)=>void;onMore:()=>void;moreOpen:boolean}){

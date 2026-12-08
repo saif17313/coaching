@@ -36,5 +36,14 @@ if(db(`select count(*) from public.class_sessions where batch_id='${B}' and sess
  db(`insert into public.class_sessions(batch_id,subject_id,session_date,start_minute,end_minute,topic,location,created_by) values('${B}','${SUB}','${today}',${s},${e},'ভেক্টরের যোগ','Room 2','${T}')`);
  db(`insert into public.class_sessions(batch_id,session_date,start_minute,end_minute,topic,location,created_by) values('${B2}','${today}',${s},${e},'Algebra','Room 3','${T}')`);
 }
+// Fictional fees for the office/finance screens: Student 1 owes in two batches, Student 2 reported a bKash payment.
+const plan=(batch,period,amount)=>db(`insert into public.fee_plans(batch_id,bill_period,amount_minor,due_on,label,created_by) values('${batch}','${period}',${amount},'${period}-10','Monthly tuition (Test)','${T}')
+ on conflict(batch_id,bill_period) do update set label=excluded.label returning id`);
+const due=(planId,student,batch,period,amount)=>db(`insert into public.monthly_dues(fee_plan_id,student_id,batch_id,bill_period,amount_minor) values('${planId}','${student}','${batch}','${period}',${amount})
+ on conflict(student_id,batch_id,bill_period) do update set amount_minor=public.monthly_dues.amount_minor returning id`);
+const pOct=plan(B,'2026-10',150000),pDec=plan(B,'2026-12',150000),pNov=plan(B2,'2026-11',120000);
+due(pOct,students[0],B,'2026-10',150000);due(pNov,students[0],B2,'2026-11',120000);due(pDec,students[0],B,'2026-12',150000);
+const d2=due(pDec,students[1],B,'2026-12',150000);
+db(`insert into public.student_payment_claims(student_id,due_id,amount_minor,method,reference,paid_on) values('${students[1]}','${d2}',150000,'mobile_banking','TESTBK123',current_date) on conflict do nothing returning id`);
 writeFileSync(''+(process.env.V4_E2E_DIR??'.tmp-v4-e2e')+'/local-login.json',JSON.stringify({email:'v4.teacher@local.test',password,student:'v4.student1@local.test'}));
 console.log('fixtures ok', {batch:B,students:students.length,today,start:s,end:e});

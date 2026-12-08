@@ -11,8 +11,14 @@ const ERRORS:Record<string,string>={
  SYLLABUS_DEPTH_EXCEEDED:'Topics cannot contain further topics.',COMPLETION_IN_FUTURE:'Completion date cannot be in the future.',STUDENT_LIFECYCLE_NOT_ACTIVE:'This Student is not active, so new enrollments are blocked.',
  ADMISSION_CLOSED:'Admission is closed for this batch.',BATCH_NOT_ACCEPTING:'This batch is not accepting enrollments.',WRITE_SERVICE_UNAVAILABLE:'Saving is temporarily unavailable.',PAYMENT_EXCEEDS_BALANCE:'The payment is larger than the outstanding balance.',
  UNAUTHORIZED:'Your session has expired. Please sign in again.',FORBIDDEN:'This account does not have access.',
+ ALLOCATION_TOTAL_MISMATCH:'The amounts for each fee must add up to the amount received.',PAYMENT_REFERENCE_EXISTS:'This transaction ID is already recorded. Check for a duplicate payment.',
+ INVALID_PAYMENT:'Check the amount, method and transaction ID (needed for bank and mobile banking).',DUE_NOT_FOUND:'This fee no longer exists for the Student. Refresh and try again.',
+ PAYMENT_REPORT_REVIEWED:'Someone already reviewed this payment report.',PAYMENT_REPORT_NOT_FOUND:'This payment report no longer exists.',
+ CASH_DAY_CLOSED:'This day is already closed. Reopen it with a reason to change it.',CASH_DAY_NOT_CLOSED:'This day is not closed.',
+ CASH_REASON_REQUIRED:'Write a short reason (at least 5 characters) for the difference or the reopening.',REVISION_CONFLICT:'Someone else changed this just now. Refresh and try again.',
 };
-export const friendlyError=(code:string)=>ERRORS[code]??code.replaceAll('_',' ').toLowerCase();
+/** Maps an API error code to staff-facing text. Text that is already a message (not an UPPER_SNAKE code) is returned unchanged. */
+export const friendlyError=(code:string)=>ERRORS[code]??(/^[A-Z][A-Z0-9_]*$/.test(code)?code.replaceAll('_',' ').toLowerCase():code);
 
 async function parse(response:Response){
  const body=await readApiJson(response,{rejectHttpErrors:false}) as {success?:boolean;data?:unknown;error?:{code?:string}}|null;

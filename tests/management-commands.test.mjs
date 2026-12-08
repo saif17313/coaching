@@ -81,7 +81,8 @@ test('syllabus writes support create/update/status only',()=>{
 
 test('RPC failures map to safe codes without leaking details',()=>{
  assert.deepEqual(managementFailure(400,{message:'INVALID_LIFECYCLE_TRANSITION'}),{status:409,code:'INVALID_LIFECYCLE_TRANSITION'});
- assert.deepEqual(managementFailure(400,{message:'PAYMENT_EXCEEDS_BALANCE'}),{status:503,code:'SERVICE_UNAVAILABLE'});
+ assert.deepEqual(managementFailure(400,{message:'REFUND_EXCEEDS_PAYMENT'}),{status:503,code:'SERVICE_UNAVAILABLE'},'codes this route does not own stay hidden');
+ assert.deepEqual(managementFailure(400,{message:'PAYMENT_EXCEEDS_BALANCE'}),{status:409,code:'PAYMENT_EXCEEDS_BALANCE'},'collection counter maps ledger guard codes');
  assert.deepEqual(managementFailure(400,{message:'duplicate key value violates unique constraint "x"'}),{status:503,code:'SERVICE_UNAVAILABLE'});
  assert.deepEqual(managementFailure(404,{message:'Could not find the function public.x'}),{status:503,code:'MIGRATION_NOT_APPLIED'});
 });

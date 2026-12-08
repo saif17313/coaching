@@ -31,3 +31,26 @@ test('V4 reads: token/code lookups and role separation',()=>{
  assert.throws(()=>parseRead(STUDENT_READS,'set-key',new URLSearchParams({token:tok})),/UNKNOWN_ACTION/);
  assert.ok(BODY_LIMITS['question-import']>BODY_LIMITS['question-write']);
 });
+
+test('office collection, claim review and cash close commands validate strictly',()=>{
+ const id2='1b0c6a4e-2b1d-4c8e-9f7a-1b2c3d4e5f62';
+ const ok={studentId:id,allocations:[{dueId:id,amountMinor:100000},{dueId:id2,amountMinor:50000}],totalMinor:150000,method:'mobile_banking',reference:' TRX-1 '};
+ const c=parseCommand('collect-payment',ok,op);assert.equal(c.rpc,'coaching_collect_payment');assert.equal(c.args.p_reference,'TRX-1');assert.equal(c.args.p_note,'');
+ assert.throws(()=>parseCommand('collect-payment',{...ok,totalMinor:150001},op),/INVALID_INPUT/,'total must equal the allocations');
+ assert.throws(()=>parseCommand('collect-payment',{...ok,allocations:[{dueId:id,amountMinor:75000},{dueId:id,amountMinor:75000}]},op),/INVALID_INPUT/,'duplicate due');
+ assert.throws(()=>parseCommand('collect-payment',{...ok,reference:''},op),/INVALID_INPUT/,'digital needs a reference');
+ assert.equal(parseCommand('collect-payment',{...ok,method:'cash',reference:''},op).args.p_method,'cash');
+ assert.throws(()=>parseCommand('collect-payment',{...ok,allocations:[{dueId:id,amountMinor:1.5}],totalMinor:1.5},op),/INVALID_INPUT/,'paisa are integers');
+ assert.throws(()=>parseCommand('collect-payment',{...ok,advance:true},op),/INVALID_INPUT/);
+ assert.equal(parseCommand('claim-review',{studentId:id,claimId:id2,decision:'verify',reason:''},op).args.p_data.decision,'verify');
+ assert.equal(parseCommand('claim-review',{studentId:id,claimId:id2,decision:'verify',reason:''},op).args.p_action,'payment.review');
+ assert.throws(()=>parseCommand('claim-review',{studentId:id,claimId:id2,decision:'reject',reason:'no'},op),/INVALID_INPUT/,'reject needs a reason');
+ assert.equal(parseCommand('cash-close',{action:'close',date:'2026-12-08',openingMinor:0,countedMinor:5000,reason:'',expectedRevision:0},op).args.p_counted_minor,5000);
+ assert.throws(()=>parseCommand('cash-close',{action:'close',date:'2026-12-08',openingMinor:0,reason:'',expectedRevision:0},op),/INVALID_INPUT/,'count required');
+ assert.equal(parseCommand('cash-close',{action:'reopen',date:'2026-12-08',reason:'Late payment',expectedRevision:1},op).args.p_opening_minor,null);
+ assert.throws(()=>parseCommand('cash-close',{action:'reopen',date:'2026-12-08',reason:'x',expectedRevision:1},op),/INVALID_INPUT/);
+ assert.equal(parseRead(TEACHER_READS,'claims-inbox',new URLSearchParams('status=pending&limit=20&offset=0')).args.p_method,'');
+ assert.throws(()=>parseRead(TEACHER_READS,'claims-inbox',new URLSearchParams('status=all')),/INVALID_FILTER/);
+ assert.equal(parseRead(TEACHER_READS,'cash-day',new URLSearchParams('date=2026-12-08')).rpc,'coaching_cash_day');
+ assert.equal(parseRead(TEACHER_READS,'collection-search',new URLSearchParams('q= rahim ')).args.p_q,'rahim');
+});

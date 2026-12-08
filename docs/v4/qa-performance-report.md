@@ -6,8 +6,8 @@ Environment unless stated: Windows 11 laptop (16 logical CPUs), Node 24.20, Chro
 ## 1. Automated checks (2026-12-08)
 | Gate | Result |
 |---|---|
-| `npm test` (unit, integration, DB scenarios) | **830 / 830 pass** (baseline before V4: 807 / 808) |
-| `npm run test:db` (all migrations replayed on PGlite + V4 scenarios) | 2 / 2 scenario files pass |
+| `npm test` (unit, integration, DB scenarios) | **835 / 835 pass** (baseline before V4: 807 / 808) |
+| `npm run test:db` (all migrations replayed on PGlite + V4 scenarios) | 4 / 4 scenario files pass |
 | `npx tsc --noEmit` | pass |
 | `npx eslint src tests scripts` | 0 errors (30 pre-existing-style warnings) |
 | `next build` | pass |
@@ -24,6 +24,13 @@ Public: Student verification shows name/masked ID only (no email); set verificat
 
 Defects found by these runs and fixed: QR scan/key lookup 503 (missing token pattern), invisible selected attendance buttons in full-screen
 panels, formula insertion splitting paragraphs, switch layout, batch not remembered.
+
+## 2a. Office/finance browser check (390 px, local stack, fictional data)
+Collect fees: search in Bangla → 3 open dues across 2 batches → ৳2,000 "Fill oldest first" → ৳1,500 + ৳500 → bKash with transaction ID → review → Post
+(tapped twice) → **one** group of 2 payment rows, 2 receipts. Reusing the same transaction ID in a new payment was refused (duplicate guard).
+Payment verification: approve posted through the existing ledger guard; a report larger than the remaining due had Approve disabled; reject required a reason.
+Daily cash close: ৳1 difference required a reason, close recorded, history kept. Desktop 1440 px: no horizontal overflow.
+Defects found and fixed: confirmation sheet under the phone navigation (now rendered into the page body), error text lowercased by double mapping.
 
 ## 3. Question-paper PDF
 HarfBuzz-shaped Bengali verified visually (conjuncts, pre-base vowels), fractions, roots, Σ with limits, vectors, degree sign, delimiters.

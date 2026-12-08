@@ -66,9 +66,15 @@ Not yet: Smart Scan with real camera photos (OCR benchmark), physical print + ph
 - Gates at last commit: 830/830 tests, 3/3 DB scenario files, tsc, eslint 0 errors, build OK, browser E2E 18/18 (local stack).
 - Incident (2026-12-08): a shell quoting mistake while writing this file executed command text. An accidental `supabase db push --linked` was rejected by the CLI (unrecognized flag) and did not run — verified read-only afterwards: hosted still lacks 20261208140000/150000. Only the local Docker stack was touched (local fixture passwords reset).
 
-## Next actions (in order)
-1. Owner approval → push the two pending migrations (`npx supabase db push --linked`, confirm only 20261208140000 and 20261208150000 are listed) → deploy → release-checklist §4 smoke.
-2. Office/finance: U01 quick admission, U02 activation code, U09/U10 collection + verification inbox, U13 cash close, A10 combined payment.
+### Office/finance slice (2026-12-08) — U09, U10, U13, A10
+Migration `20261208160000_v4_office_collection_cash_close.sql` — **applied locally, hosted push pending owner approval**.
+- Collect fees (`OfficeFinance.tsx` CollectionCounter): search name/number/phone or scan ID QR → open dues across batches (oldest first) → amount received + "Fill oldest first" (`src/shared/allocation.mjs`) → method (+ transaction ID for digital) → review → one atomic `coaching_collect_payment` (one `payments` row per due in a `payment_groups` row) → per-due immutable receipts. Double tap posts once (operation id per exact payload).
+- Payment verification (PaymentInbox): `coaching_payment_claims_inbox` with balance, other pending reports, duplicate-reference hints; approve/reject through the existing `payment.review` command and its ledger guards.
+- Daily cash close (CashClose): `coaching_cash_day` / `coaching_cash_close_write`, `cash_closings` + immutable `cash_closing_events`; reason required for a difference or a changed opening; reopen needs a reason; late postings on a closed day are flagged.
+- Phone bottom nav "Payments" → "Collect"; Today shortcuts added. `friendlyError` no longer lowercases text that is already a message (affected earlier V4 screens too).
+- Gates: 835/835 tests, 4/4 DB scenario files, tsc, eslint 0 errors, build OK; browser check at 390 px (collect + receipts, approve, reject, cash close) on the local stack.
+1. Owner approval → push the three pending migrations (`npx supabase db push --linked`, confirm only 20261208140000, 20261208150000 and 20261208160000 are listed) → deploy → release-checklist §4 smoke.
+2. Office/finance remaining: U01 quick admission wizard, U02 activation code (check Supabase Auth constraints first; document a blocker rather than weaken auth).
 3. Public site simplification (About merge, footer, reviews) and mobile Home 90+ (CSS weight, sections).
 4. S03 DB message templates + SMS adapter (OFF), notification centre integration.
 5. Role matrix (Owner/Cashier/Receptionist), fixture archiving, readable audit log, password change.

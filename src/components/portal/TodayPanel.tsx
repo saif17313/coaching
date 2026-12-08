@@ -14,7 +14,7 @@ export function TodayPanel({onNavigate}:{onNavigate:(tab:string)=>void}){
  const [nowMin]=useState(()=>{const d=new Date(Date.now()+6*3600000);return d.getUTCHours()*60+d.getUTCMinutes();});
  const live=(sessions??[]).filter(s=>s.status!=='cancelled');
  const pending=live.filter(s=>!s.finalized&&s.startMinute<=nowMin+30);
- const ACTIONS:[string,string,string][]=[['attendance','Take attendance','routine'],['questions','Question bank','subjects'],['students','Add / find Student','students'],['ledger','Payments','finance'],['alerts','Alerts','notifications'],['announcements','Notice','notifications']];
+ const ACTIONS:[string,string,string][]=[['attendance','Take attendance','routine'],['questions','Question bank','subjects'],['students','Add / find Student','students'],['collect','Collect fees','finance'],['verify-payments','Verify payments','finance'],['cashclose','Cash close','finance'],['alerts','Alerts','notifications'],['announcements','Notice','notifications']];
  return <section className="v4 today" aria-labelledby="today-title">
   <header className="v4-head"><div><span className="portal-kicker">TODAY · আজ</span><h3 id="today-title">{new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Dhaka'})}</h3></div></header>
   <div className="today-actions" role="list">{ACTIONS.map(([tab,label,icon])=><button key={tab} type="button" role="listitem" className="today-action" onClick={()=>onNavigate(tab)}><PortalIcon name={icon} size={20}/><span>{label}</span></button>)}</div>

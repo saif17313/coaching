@@ -12,7 +12,7 @@ type Ledger={rows:Row[];total:number;limit:number;offset:number;summary:{expecte
 const STATUS:Record<Row['status'],{label:string;tone:string}>={paid:{label:'Paid',tone:'active'},partial:{label:'Partially paid',tone:'pending'},unpaid:{label:'Unpaid',tone:'rejected'},waived:{label:'Waived',tone:'completed'}};
 const METHOD:Record<Payment['method'],string>={cash:'Cash',bank:'Bank transfer',mobile_banking:'bKash / Nagad / other mobile banking'};
 
-async function openReceipt(paymentId:string){
+export async function openReceipt(paymentId:string){
  const endpoint=`/api/v1/teacher/payments/${paymentId}/receipt`;
  const issued=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','x-musa-ui':'1'},body:'{}'});
  if(!issued.ok){const body=await readApiJson(issued).catch(()=>null);throw new Error(body?.error?.code??'Receipt could not be issued.');}

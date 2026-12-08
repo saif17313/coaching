@@ -26,7 +26,12 @@ DB column: **hosted** = migration applied to the hosted dev project on 2026-12-0
 | U03 | Universal search | More sheet: pages + Students by name/ID/phone (`MobileShell.tsx`) | — | Partial (no receipt/transaction search) |
 | U04 | Student 360 | ID cards page: card + attendance + guardian links (`IdCardsWorkspace.tsx`); existing profile unchanged | — | Partial |
 | U05 | Guided approval checklist | existing workflow panel | — | Preserved (no change) |
-| U06–U14 | Clone/transfer, waiting list, scheduled dues, collection counter, verification inbox, receipt QR, sibling discounts, cash closing, recurring expenses | — | — | Not started |
+| U06–U08 | Clone/transfer, waiting list, scheduled dues | — | — | Not started |
+| U09 | Quick collection counter: search/scan → dues → amount/method/reference → review → post once → receipts | Operations → Collect fees (`OfficeFinance.tsx` CollectionCounter); `coaching_collection_search/student`, `coaching_collect_payment`, `coaching_payment_group_receipt` | pending (`20261208160000`) | Done-local (DB scenario + browser) |
+| U10 | Unified payment verification inbox (no automatic bKash/Nagad verification) | Operations → Payment verification (PaymentInbox); `coaching_payment_claims_inbox`; approve/reject reuse `coaching_student_workflow_command('payment.review')` | pending | Done-local |
+| U11–U12 | Receipt QR, sibling discounts | — | — | Not started |
+| U13 | Daily cash closing (opening, cash in/out, expected, counted, discrepancy + reason, reopen with reason, digital separate) | Operations → Daily cash close (CashClose); `cash_closings`, immutable `cash_closing_events`, `coaching_cash_day/close_write` | pending | Done-local |
+| U14 | Recurring expenses | — | — | Not started |
 | U15 | Routine conflict detection | — | — | Not started |
 | U16 | One-tap attendance (completion separate) | Academics → Attendance (`TeacherAttendance.tsx`) | hosted | Done-local |
 | U17 | Syllabus forecast | — | — | Not started |
@@ -47,7 +52,8 @@ DB column: **hosted** = migration applied to the hosted dev project on 2026-12-0
 | S05 | Guardian read-only share | GuardianSharePanel, `/share/student/[token]` | pending | Done-local |
 
 ## Shortlist A01–A12
-All **Not started** in this phase (A06/A07 makeup/holiday exist partially via cancelled sessions and calendar events from earlier work).
+- **A10 multi-batch combined payment — Done-local.** One interaction allocates the amount across a Student's dues in any batches (preview oldest-first via `src/shared/allocation.mjs`, editable); one transaction, all-or-nothing; never above a due's outstanding amount (no advance/overpayment); one shared reference allowed only within the same `payment_groups` row; idempotent by operation id; one immutable receipt per due. Migration `20261208160000` pending hosted approval.
+- Others **Not started** (A06/A07 makeup/holiday exist partially via cancelled sessions and calendar events from earlier work).
 
 ## V3 / V4 specific
 | ID | Requirement | Status / evidence |
