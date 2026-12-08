@@ -1,3 +1,4 @@
+import {PageHero,HEADER_FIELD_KEYS} from './PageHero';
 import {PremiumMotion} from './PremiumMotion';
 import {PremiumAtmosphere} from './PremiumAtmosphere';
 import {BrandSymbol} from '@/components/common/BrandSymbol';
@@ -94,7 +95,8 @@ function InfoSection({section,slug,ui={},site={}}:{section:SiteSection;slug:stri
  if(section.kind==='academic-calendar')return <section className="tale-block" id={`section-${section.id}`}><AcademicCalendar events={validEvents(section.content?.events)?section.content.events:[]} initialDate={dhakaToday()} heading={section.heading||'Academic calendar'}/>{(section.body||section.items.length>0)&&<details className="ec-cal-legacy"><summary>Academic information &amp; notices</summary>{section.body&&<p>{section.body}</p>}{section.items.map(item=><article key={item.id}><h3>{item.title}</h3><p>{item.description}</p></article>)}</details>}</section>;
  if(!section.sectionKey&&['rich-text','materials','routine','academic-calendar'].includes(section.kind)&&section.items.some(item=>item.mediaId))return <Cards section={section} kind={section.kind} ui={ui} page={slug}/>;
  if(!section.sectionKey&&section.kind==='contact')return <ContactSection section={section} ui={ui} site={site}/>;
- if(section.kind==='hero')return <section className="tale-interior-hero" id={`section-${section.id}`}><span className="tale-eyebrow">EDUCENTRE / {slug.replaceAll('-',' ').toUpperCase()}</span><h1>{typeof section.content?.headline==='string'&&section.content.headline||section.heading}</h1>{(section.content?.description||section.body)&&<p>{typeof section.content?.description==='string'&&section.content.description||section.body}</p>}{section.sectionKey&&<TypedContent section={section} omit={['headline','description']}/> }<span className="tale-interior-decoration" aria-hidden="true">✦</span></section>;
+ if(section.kind==='hero'){const heading=typeof section.content?.headline==='string'&&section.content.headline||typeof section.content?.title==='string'&&section.content.title||section.heading;const text=typeof section.content?.description==='string'&&section.content.description||section.body;
+  return <PageHero section={section} slug={slug} title={heading} body={text}>{section.sectionKey&&<TypedContent section={section} omit={['headline','title','description','eyebrow',...HEADER_FIELD_KEYS]}/>}</PageHero>;}
  if(section.sectionKey==='REVIEWS_ITEMS')return <Cards section={section} kind="reviews" ui={ui} page={slug}/>;
  if(section.sectionKey)return <section className={`tale-block tale-info tale-typed-section`} id={`section-${section.id}`}><div className="tale-section-title"><h2>{section.heading}</h2>{section.body&&<p>{section.body}</p>}</div><TypedContent section={section}/>{section.items.length>0&&<div className="tale-cards">{section.items.map((item,index)=><Card key={item.id} item={item} index={index} kind={section.kind} section={section} ui={ui}/>)}</div>}</section>;
 

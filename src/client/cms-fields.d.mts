@@ -5,3 +5,5 @@ export function validateSchema(value:unknown,schema:FieldSchema):boolean;
 export function validateCmsFields(key:string,value:unknown,item?:boolean):boolean;
 export function safeContentUrl(value:string):boolean;
 export function formForTarget(target:{slug:string|null;kind:string|null;label:string;id?:string}|undefined):string|null;
+export const PAGE_HEADER_KEYS:string[];
+export const PAGE_HEADER_FIELDS:Record<string,Record<string,unknown>>;
