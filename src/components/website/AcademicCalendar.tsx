@@ -7,10 +7,11 @@ import './academic-calendar.css';
 const WEEK=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
 const label=(date:string,options:Intl.DateTimeFormatOptions)=>new Intl.DateTimeFormat('en-GB',{...options,timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
 export function AcademicCalendar({events,initialDate,onCreate,onEdit,heading='Academic calendar'}:{events:CalendarEvent[];initialDate:string;onCreate?:(date:string)=>void;onEdit?:(event:CalendarEvent)=>void;heading?:string}){
- const [date,setDate]=useState(initialDate),[today,setToday]=useState(initialDate),[view,setView]=useState<'month'|'week'|'agenda'>('month'),[batch,setBatch]=useState(''),[query,setQuery]=useState(''),[selected,setSelected]=useState(initialDate),[clock,setClock]=useState(''),[detail,setDetail]=useState<CalendarEvent|null>(null);
+ const [date,setDate]=useState(initialDate),[today,setToday]=useState(initialDate),[view,setView]=useState<'month'|'week'|'agenda'>('month'),[batch,setBatch]=useState(''),[query,setQuery]=useState(''),[selected,setSelected]=useState(initialDate),[clock,setClock]=useState(''),[detailSelection,setDetail]=useState<CalendarEvent|null>(null);
  const reduce=useReducedMotion();
  useEffect(()=>{const tick=()=>{setToday(dhakaToday());setClock(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',hour:'2-digit',minute:'2-digit'}).format(new Date()));};tick();const timer=setInterval(tick,60000);return()=>clearInterval(timer);},[]);
  const filtered=useMemo(()=>filterEvents(events,batch,query),[events,batch,query]);
+ const detail=detailSelection?filtered.find(event=>event.id===detailSelection.id)??null:null;
  const batches=useMemo(()=>Array.from(new Map(events.filter(e=>e.batchId).map(e=>[e.batchId,e.batchName])).entries()),[events]);
  const days=view==='week'?Array.from({length:7},(_,i)=>addDays(date,i-((new Date(date+'T00:00:00Z').getUTCDay()+1)%7))):monthDays(date);
  const agenda=filtered.filter(e=>e.endDate>=date.slice(0,7)+'-01'&&e.startDate<=addDays(date.slice(0,7)+'-01',new Date(Number(date.slice(0,4)),Number(date.slice(5,7)),0).getDate()-1)).sort((a,b)=>a.startDate.localeCompare(b.startDate));
