@@ -59,14 +59,15 @@ Not yet: Smart Scan with real camera photos (OCR benchmark), physical print + ph
 - OCR benchmark + evidence-driven parser, auto-straighten, upscaling — see qa-performance-report §4.
 - Receipt PDFs shaped with HarfBuzz (Bengali fixed).
 - Mobile shell: 57 px header, bottom nav, More sheet with page/Student search, Today panel, compact KPIs.
-- CMS page-header backgrounds — migration  **applied locally, hosted push pending owner approval** (auto-mode blocked the push).
+- CMS page-header backgrounds — migration 20261208140000 **applied locally, hosted push pending owner approval** (auto-mode blocked the push).
 - Public perf: resized WebP route + srcset, preloaded hero, no WebGL on phones (Home mobile 45→60).
-- Guardian links + alerts/pauses — migration  **pending hosted push**.
+- Guardian links + alerts/pauses — migration 20261208150000 **pending hosted push**.
 - Docs: owner-guide-bn-en, feature-traceability, implementation-report, release-checklist, asset-provenance, redundancy-audit, final-owner-summary, screenshots/.
 - Gates at last commit: 830/830 tests, 3/3 DB scenario files, tsc, eslint 0 errors, build OK, browser E2E 18/18 (local stack).
+- Incident (2026-12-08): a shell quoting mistake while writing this file executed command text. An accidental `supabase db push --linked` was rejected by the CLI (unrecognized flag) and did not run — verified read-only afterwards: hosted still lacks 20261208140000/150000. Only the local Docker stack was touched (local fixture passwords reset).
 
 ## Next actions (in order)
-1. Owner approval → {"_tag":"Error","error":{"code":"UnrecognizedOption","message":"Unrecognized flag: --linked\ in command supabase db push"}} (two pending migrations) → deploy → release-checklist §4 smoke.
+1. Owner approval → push the two pending migrations (`npx supabase db push --linked`, confirm only 20261208140000 and 20261208150000 are listed) → deploy → release-checklist §4 smoke.
 2. Office/finance: U01 quick admission, U02 activation code, U09/U10 collection + verification inbox, U13 cash close, A10 combined payment.
 3. Public site simplification (About merge, footer, reviews) and mobile Home 90+ (CSS weight, sections).
 4. S03 DB message templates + SMS adapter (OFF), notification centre integration.
@@ -74,8 +75,11 @@ Not yet: Smart Scan with real camera photos (OCR benchmark), physical print + ph
 6. Final independent audit (Documentation/03 prompt) after the above.
 
 ## Local test stack (for the next session)
- (V4_E2E_DIR=folder) ; dev server on :3200 with SUPABASE_URL=http://127.0.0.1:54321, local demo keys,
-COACHING_LOCAL_SUPABASE_TESTING=allow-loopback-54321, COACHING_ENABLE_MUTATION_APIS=enabled-after-db-verification; then .
+1. Start Docker Desktop, then from `coaching/`: `npx supabase start -x studio,logflare,vector,realtime,edge-runtime,imgproxy,supavisor` and `npx supabase migration up --local`.
+2. `V4_E2E_DIR=<folder> node scripts/v4/local-fixtures.mjs` (fictional users; writes `<folder>/local-login.json`).
+3. Dev server on :3200 with `SUPABASE_URL=http://127.0.0.1:54321`, the standard local demo anon/service keys (printed by `supabase status`), `COACHING_LOCAL_SUPABASE_TESTING=allow-loopback-54321`, `COACHING_ENABLE_MUTATION_APIS=enabled-after-db-verification`.
+4. `V4_E2E_DIR=<folder> EDUCENTRE_PLAYWRIGHT_PACKAGE=<playwright package.json> PLAYWRIGHT_CHROMIUM=<chrome.exe> node scripts/v4/e2e-local.mjs`.
+
 ## Not done / honest limits
 - Single-institution data model; multi-tenant `tenant_id` and Owner/Manager/Cashier role matrix not introduced (all staff are the existing `teacher` role). Documented as a scope decision, not a security bypass.
 - Nothing deployed to Vercel; live site still runs the previous code (new DB tables are unused until deploy).
