@@ -1,4 +1,5 @@
 import {youtubeVideoId} from './cms-video.mjs';
+import {calendarEventSchema,validEvents} from './academic-calendar.mjs';
 /** Reference semantic fields. This is UI/schema configuration, never operational data. */
 const string=(title,maxLength=160)=>({type:'string',title,maxLength,pattern:'^[^\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]*$'});
 const object=(properties,title)=>({type:'object',title,properties,additionalProperties:false});
@@ -54,6 +55,7 @@ Object.assign(forms.ABOUT_METRICS.section.properties.metrics.items.properties,{i
 add('HOME_LAYOUT','Homepage arrangement','footer',{"sectionOrder":{"type":"array","title":"Section order","items":{"oneOf":[{"type":"string","title":"Section","enum":["HOME_HERO","HOME_STATS","HOME_FEATURED_COURSES","HOME_WHY_CHOOSE","HOME_TEACHER","HOME_TOP_STUDENTS","HOME_STUDENT_SUCCESS","HOME_YOUTUBE_CLASSES","HOME_TESTIMONIALS","HOME_NEWS_EVENTS","HOME_GALLERY"]},{"type":"string","title":"Custom section","pattern":"^section:[0-9a-f-]{36}$"}]},"maxItems":60,"uniqueItems":true},"hiddenSections":{"type":"array","title":"Hidden homepage sections","items":{"oneOf":[{"type":"string","title":"Section","enum":["HOME_HERO","HOME_STATS","HOME_FEATURED_COURSES","HOME_WHY_CHOOSE","HOME_TEACHER","HOME_TOP_STUDENTS","HOME_STUDENT_SUCCESS","HOME_YOUTUBE_CLASSES","HOME_TESTIMONIALS","HOME_NEWS_EVENTS","HOME_GALLERY"]},{"type":"string","title":"Custom section","pattern":"^section:[0-9a-f-]{36}$"}]},"maxItems":60,"uniqueItems":true}});
 forms.GLOBAL_FOOTER.section.properties.appearance=object({visualStyle:{type:'string',title:'Website visual style',enum:['premium','classic']},enableMotion:{type:'boolean',title:'Enable subtle website motion'}},'Website appearance');
 forms.GLOBAL_FOOTER.section.properties.interfaceLabels=object(Object.fromEntries(['brandTagline','academicMenu','dashboardButton','mobileDashboard','footerExplore','footerAcademics','footerContact','portalLink','backToTop','skipContent','viewCard','exploreMore','viewCourse','previousCourse','nextCourse','pauseRotation','resumeRotation','programLabel','galleryEyebrow','newsEyebrow','reviewsEyebrow','resultsEyebrow','coursesEyebrow','benefitsEyebrow','discoverEyebrow','videoEyebrow','videoEmpty','allCourses','allReviews','exploreGallery','explorePage','searchPage','findContent','searchHint'].map(key=>[key,string(key.replace(/([A-Z])/g,' $1'),300)])),'Website interface labels');
+forms.CALENDAR_CARD.section.properties.events={type:'array',title:'Calendar events',items:calendarEventSchema,maxItems:100};
 export const CMS_FORMS=Object.freeze(forms);
 export function validateSchema(value,schema){
  if(schema.oneOf)return schema.oneOf.filter(x=>validateSchema(value,x)).length===1;
@@ -65,7 +67,7 @@ export function validateSchema(value,schema){
  return schema.type==='integer'&&Number.isSafeInteger(value)&&value>=schema.minimum&&value<=schema.maximum;
 }
 export function safeContentUrl(value){if(value==='')return true;if(/^\/(?!\/)[^\\\s]*$/.test(value))return true;try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port;}catch{return false;}}
-export function validateCmsFields(key,value,item=false){if(key==='HOME_YOUTUBE_CLASSES'&&!item&&Array.isArray(value?.classes)&&value.classes.some(row=>row.url&&!youtubeVideoId(row.url)))return false;return Boolean(CMS_FORMS[key]&&JSON.stringify(value).length<=60000&&validateSchema(value,CMS_FORMS[key][item?'item':'section']));}
+export function validateCmsFields(key,value,item=false){if(key==='CALENDAR_CARD'&&!item&&value?.events!==undefined&&!validEvents(value.events))return false;if(key==='HOME_YOUTUBE_CLASSES'&&!item&&Array.isArray(value?.classes)&&value.classes.some(row=>row.url&&!youtubeVideoId(row.url)))return false;return Boolean(CMS_FORMS[key]&&JSON.stringify(value).length<=60000&&validateSchema(value,CMS_FORMS[key][item?'item':'section']));}
 export function formForTarget(target){
  if(!target?.slug)return null;
  const exactTargets={'about-page-summary-metrics-strip':'ABOUT_METRICS','about-page-education-timeline':'ABOUT_EDUCATION','about-page-research-publications':'ABOUT_PUBLICATIONS','about-page-industrial-training-banner':'ABOUT_TRAINING','about-page-projects-grid':'ABOUT_PROJECTS','about-page-technical-skills':'ABOUT_SKILLS'};

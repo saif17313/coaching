@@ -1,4 +1,5 @@
 'use client';
+import {readApiJson} from '@/client/api-response.mjs';
 import {useEffect,useRef} from 'react';
 import {useRouter} from 'next/navigation';
 /** Published-only polling: after a CMS publish, active visitors see the latest safe snapshot.
@@ -16,7 +17,7 @@ export function PublishedRefresh({slug,revision,settingsRevision,fingerprint=nul
     if(fingerprint){
      const response=await fetch('/api/v1/public/site-revisions',{cache:'no-store',signal:controller.signal});
      if(!active||!response.ok)return;
-     const value=await response.json(),next=value?.data?.fingerprint;
+     const value=await readApiJson(response),next=value?.data?.fingerprint;
      const expected=JSON.parse(watched) as Record<string,number|null>;
      const changed=Object.entries(expected).some(([key,rev])=>(value?.data?.pages?.[key]??null)!==rev);
      if(value?.success===true&&typeof next==='string'&&/^[0-9a-f]{32}$/.test(next)&&(next!==fingerprint||changed||value.data.settingsRevision!==settingsRevision))router.refresh();
@@ -27,7 +28,7 @@ export function PublishedRefresh({slug,revision,settingsRevision,fingerprint=nul
      fetch('/api/v1/public/site-settings',{cache:'no-store',signal:controller.signal})
     ]);
     if(!active||!p.ok||!s.ok)return;
-    const [page,settings]=await Promise.all([p.json(),s.json()]);
+    const [page,settings]=await Promise.all([readApiJson(p),readApiJson(s)]);
     const nextPage=page?.success===true?page?.data?.revision:null;
     const nextSettings=settings?.success===true?settings?.data?.revision:null;
     if(typeof nextPage==='number'&&nextPage!==revision||typeof nextSettings==='number'&&nextSettings!==settingsRevision){

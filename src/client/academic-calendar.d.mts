@@ -1,0 +1,12 @@
+export type CalendarEvent={id:string;title:string;description:string;startDate:string;endDate:string;kind:'holiday'|'exam'|'event'|'deadline';batchId:string;batchName:string;startTime:string;endTime:string};
+export const CALENDAR_KINDS:CalendarEvent['kind'][];
+export const calendarEventSchema:unknown;
+export function validDate(value:unknown):boolean;
+export function addDays(date:string,n:number):string;
+export function dhakaToday(now?:Date):string;
+export function eventError(event:CalendarEvent):string|null;
+export function validEvents(events:unknown):events is CalendarEvent[];
+export function eventsOn(events:CalendarEvent[],date:string):CalendarEvent[];
+export function monthDays(date:string):string[];
+export function filterEvents(events:CalendarEvent[],batch?:string,query?:string):CalendarEvent[];
+export function calendarIcs(events:CalendarEvent[],now?:Date):string;

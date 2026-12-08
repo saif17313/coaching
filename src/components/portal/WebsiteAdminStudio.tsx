@@ -1,4 +1,5 @@
 'use client';
+import {MAX_UPLOAD_BYTES,readApiJson} from '@/client/api-response.mjs';
 import type {CmsDesign} from '@/client/cms-design.mjs';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 
@@ -12,6 +13,7 @@ import {formForTarget} from '@/client/cms-fields.mjs';
 import {saveCmsDraft,type CmsDraftStep} from '@/client/cms-save-draft.mjs';
 
 import {CmsContextWorkspace} from './CmsContextWorkspace';
+import {PromotionAdmin} from './PromotionAdmin';
 import type {CmsNode} from '@/client/cms-tree.mjs';
 
 type Item={id:string;order:number;title:string;description:string;url:string|null;mediaId:string|null;visible:boolean;metadata?:Record<string,unknown>;design?:CmsDesign};
@@ -44,7 +46,10 @@ function safeMedia(input:unknown):Media[]{
   return r as Media;
  });
 }
-export function WebsiteAdminStudio({target}:{target?:{id?:string;sectionId?:string;surface?:'home'|'page';schemaKey?:string|null;slug:string|null;kind:string|null;match:string|null;label:string;tab:'content'|'media'|'settings';requestId:number}}){
+export function WebsiteAdminStudio(props:Parameters<typeof WebsiteCmsStudio>[0]){
+ return props.target?.id==='global-promotional-offers'?<PromotionAdmin/>:<WebsiteCmsStudio {...props}/>;
+}
+function WebsiteCmsStudio({target}:{target?:{id?:string;sectionId?:string;surface?:'home'|'page';schemaKey?:string|null;slug:string|null;kind:string|null;match:string|null;label:string;tab:'content'|'media'|'settings';requestId:number}}){
  const [tab,setTab]=useState<Tab>('content');const [pages,setPages]=useState<Listing[]>([]);const [page,setPage]=useState<Page|null>(null);const [selectedSection,setSelectedSection]=useState('');const [selectedItem,setSelectedItem]=useState('');
  const [contextFocus,setContextFocus]=useState<CmsNode|null>(null);
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -71,7 +76,7 @@ export function WebsiteAdminStudio({target}:{target?:{id?:string;sectionId?:stri
   const sequence=++statusSequence.current;
   try{
    const response=await fetch('/api/v1/teacher/website/write-status',{cache:'no-store',credentials:'same-origin',signal});
-   const json:unknown=await response.json();
+   const json:unknown=await readApiJson(response);
    if(signal?.aborted||sequence!==statusSequence.current)return;
    if(response.status===401){setWriteStatus('unauthenticated');return;}
    if(response.status===403){setWriteStatus('forbidden');return;}
@@ -189,12 +194,12 @@ export function WebsiteAdminStudio({target}:{target?:{id?:string;sectionId?:stri
  const publish=()=>{if(!page||!canPublish||!window.confirm(`Publish /${page.slug} revision ${page.draftRevision}? The website becomes publicly visible.`))return;void run(async()=>{
   await cmsFetch('publish',{pageId:page.id,payload:{expectedRevision:page.draftRevision}});
   const response=await fetch(`/api/v1/public/site-pages/${encodeURIComponent(page.slug)}`,{cache:'no-store'});
-  const result=await response.json();
+  const result=await readApiJson(response);
   if(!response.ok||result?.success!==true||result.data?.revision!==page.draftRevision)throw Error('Publication was accepted, but public read-back did not confirm the revision. Reload before retrying.');
  },page.id,false,'Published revision confirmed through the public API. Visitors receive the published content.');};
  const archive=()=>{if(!page||!window.confirm(`Archive /${page.slug}? Visitors will no longer see this page.`))return;const archived=page.id;void run(async()=>{await cmsFetch('archive',{pageId:archived,payload:{expectedRevision:page.draftRevision}});setPage(null);},null,false,'Page archived. It is no longer publicly available.');};
  const updateSettings=(e:FormEvent)=>{e.preventDefault();if(!global)return;void run(async()=>{await cmsFetch('settingsUpdate',{payload:{expectedRevision:global.revision,settings}});await refreshSettings();},null);};
- const publishSettings=()=>{if(!global||global.revision===global.publishedRevision||JSON.stringify(settings)!==JSON.stringify(global.settings)||!window.confirm('Publish global website settings?'))return;void run(async()=>{await cmsFetch('settingsPublish',{payload:{expectedRevision:global.revision}});await refreshSettings();},null,false,'Global website settings published and read back from Supabase.');};
+ const publishSettings=()=>{if(!global||global.revision===global.publishedRevision||JSON.stringify(settings)!==JSON.stringify(global.settings)||!window.confirm('Publish global website settings?'))return;void run(async()=>{await cmsFetch('settingsPublish',{payload:{expectedRevision:global.revision}});await refreshSettings();},null,false,'Global website settings published successfully.');};
 
  async function selectContext(node:CmsNode){
   const next=page?.id===node.pageId?page:await choosePage(node.pageId);if(!next)return;
@@ -212,6 +217,6 @@ export function WebsiteAdminStudio({target}:{target?:{id?:string;sectionId?:stri
  changeDesign={design=>{if(selected)setDesignPreview({sectionId:selected.id,itemId:selectedItem||null,design});}} changeSection={value=>setSection(previous=>({...previous,kind:value.kind??previous.kind,heading:value.heading??previous.heading,body:value.body??previous.body,visible:value.visible??previous.visible}))} changeItem={value=>setItem(previous=>({...previous,title:value.title??previous.title,description:value.description??previous.description,url:value.url??previous.url,visible:value.visible??previous.visible}))}
  changeFields={(key,value)=>{if(!selected)return;setTypedDirty(true);setTypedPreview({sectionId:selected.id,itemId:selectedItem,key,value});}} changePage={value=>{if(value.title!==undefined)setTitle(value.title);if(value.seoTitle!==undefined)setSeoTitle(value.seoTitle);if(value.seoDescription!==undefined)setSeoDescription(value.seoDescription);}}
  createPage={(slug,title)=>{const id=crypto.randomUUID();void run(()=>cmsFetch('pageCreate',{payload:{id,slug,title,seoTitle:title,seoDescription:''}}),id);}} createSection={(kind,heading,key)=>void addSection(kind,heading,key)} createItem={()=>{if(!page||!selected||unsaved)return;const id=crypto.randomUUID();void run(async()=>{await cmsFetch('item',{pageId:page.id,sectionId:selected.id,itemId:id,payload:{expectedRevision:page.draftRevision,order:Math.max(-1,...selected.items.map(i=>i.order))+1,title:'New card',description:'',url:null,visible:true}});setSelectedItem(id);setItem({title:'New card',description:'',url:'',visible:true});setContextFocus({id:'item:'+id,pageId:page.id,sectionId:selected.id,itemId:id,type:'item',label:'New card'});},page.id,false,'Card created. Add its text and image, then save draft.');}} reorder={moveContent} saveHomeLayout={(order,hidden)=>void saveHomeLayout(order,hidden)} duplicate={(section,item)=>void duplicate(section,item)} hide={hide} remove={(section,card)=>{if(!page||unsaved)return;void run(async()=>{await cmsFetch('organize',{pageId:page.id,payload:{action:card?'item.delete':'section.delete',sectionId:section.id,itemId:card?.id??null,orderIds:null,expectedRevision:page.draftRevision}});setSelectedItem('');setItem(emptyItem);if(!card){setSelectedSection('');setSection(emptySection);setContextFocus({id:'page:'+page.id,pageId:page.id,type:'page',label:page.title});return;}setContextFocus({id:'section:'+section.id,pageId:page.id,sectionId:section.id,type:'section',label:section.heading});},page.id,false,'Deleted from the draft. Publish this page to update visitors.');}}
- upload={async(file,alt)=>{if(!file.size||file.size>5242880||!['image/png','image/jpeg','image/webp','image/avif'].includes(file.type)||alt.trim().length<2)throw Error('Choose an image up to 5 MiB and descriptive alternative text.');await run(async()=>{const response=await fetch('/api/v1/teacher/website/media/upload',{method:'POST',headers:{'Content-Type':file.type,'x-musa-ui':'1','Idempotency-Key':crypto.randomUUID(),'x-media-id':crypto.randomUUID(),'x-media-alt':alt.trim()},body:file});if(!response.ok)throw cmsResponseError(response.status,await response.json());},page?.id??null,true,'Image uploaded privately. Choose an image field to attach it.');}}
- attach={(itemId,mediaId)=>setMediaPreview({itemId,mediaId})} changeSettings={setSettings} saveSettings={updateSettings} publishSettings={publishSettings} archive={archive} retry={()=>void checkWriteStatus()}/>;
+ upload={async(file,alt)=>{if(!file.size||file.size>MAX_UPLOAD_BYTES||!['image/png','image/jpeg','image/webp','image/avif'].includes(file.type)||alt.trim().length<2)throw Error('Choose an image up to 4 MB and descriptive alternative text.');await run(async()=>{const response=await fetch('/api/v1/teacher/website/media/upload',{method:'POST',headers:{'Content-Type':file.type,'x-musa-ui':'1','Idempotency-Key':crypto.randomUUID(),'x-media-id':crypto.randomUUID(),'x-media-alt':alt.trim()},body:file});if(!response.ok)throw cmsResponseError(response.status,await readApiJson(response));},page?.id??null,true,'Image uploaded privately. Choose an image field to attach it.');}}
+ attach={(itemId,mediaId)=>setMediaPreview({itemId,mediaId})} changeSettings={setSettings} saveSettings={updateSettings} publishSettings={publishSettings} archive={archive} calendarSaved={()=>void run(async()=>{},page?.id??null,false,'Calendar draft saved. Publish this page to update visitors.')} retry={()=>void checkWriteStatus()}/>;
 }

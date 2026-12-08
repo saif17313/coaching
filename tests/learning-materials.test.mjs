@@ -31,3 +31,7 @@ test('material commands require complete payloads and optimistic concurrency; DB
  const body={action:'publish',materialId:id,uploadId:null,title:null,description:null,releaseAt:null,expectedUpdatedAt:'2026-10-20T16:00:00.123456Z'};assert.equal(validMaterialCommand(body),true);assert.equal(validMaterialCommand({...body,expectedUpdatedAt:null}),false);assert.equal(validMaterialCommand({...body,unexpected:true}),false);
  const route=createLearningMaterialRoute('write',{verify,call:async()=>{throw Object.assign(Error('conflict'),{code:'REVISION_CONFLICT',status:409});}});const r=await route(request('POST',JSON.stringify(body),{'Content-Type':'application/json'}),ctx);assert.equal(r.status,409);assert.equal((await r.json()).error.code,'REVISION_CONFLICT');
 });
+
+test('PDF uploads above 4 MB are rejected before Storage, with or without Content-Length',async()=>{
+ for(const headers of [{},{'content-length':'4000001'}]){let uploaded=false;const route=createLearningMaterialRoute('upload',{verify,upload:async()=>{uploaded=true;}});const response=await route(request('POST',new Uint8Array(4000001),headers),ctx);assert.equal(response.status,413);assert.equal((await response.json()).error.code,'INVALID_MATERIAL_SIZE');assert.equal(uploaded,false);}
+});

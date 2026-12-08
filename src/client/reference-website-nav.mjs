@@ -462,6 +462,15 @@ export const WEBSITE_MENU = Object.freeze([
     "title": "Global",
     "items": [
       {
+        "id": "global-promotional-offers",
+        "label": "Promotional offers",
+        "slug": null,
+        "kind": null,
+        "match": null,
+        "parity": "full",
+        "tab": "settings"
+      },
+      {
         "id": "global-global-settings",
         "label": "Global Settings",
         "slug": null,

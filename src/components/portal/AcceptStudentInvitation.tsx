@@ -1,4 +1,5 @@
 'use client';
+import {readApiJson} from '@/client/api-response.mjs';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import Link from '@/components/common/ProgressLink';
 export function AcceptStudentInvitation(){
@@ -13,7 +14,7 @@ export function AcceptStudentInvitation(){
  async function save(event:FormEvent){event.preventDefault();if(busy)return;if(password!==confirm){setError('The two passwords must match.');return;}setBusy(true);setError('');
   try{
    const response=await fetch('/api/portal/auth/accept-invite',{method:'POST',headers:{'Content-Type':'application/json','x-musa-ui':'1'},body:JSON.stringify({accessToken:token.current,password}),cache:'no-store'});
-   const result=await response.json();if(!response.ok||result?.success!==true)throw Error(result?.error?.code==='INVITATION_EXPIRED'?'This invitation expired. Request a new invitation from your Teacher.':result?.error?.code==='PASSWORD_POLICY_REJECTED'?'Choose another password that meets the password policy.':'The password could not be saved. Try again when Auth is available.');
+   const result=await readApiJson(response);if(!response.ok||result?.success!==true)throw Error(result?.error?.code==='INVITATION_EXPIRED'?'This invitation expired. Request a new invitation from your Teacher.':result?.error?.code==='PASSWORD_POLICY_REJECTED'?'Choose another password that meets the password policy.':'The password could not be saved. Try again when Auth is available.');
    token.current='';setAvailable(false);setPassword('');setConfirm('');setNotice(result.data.message);
   }catch(e){setError((e as Error).message);}finally{setBusy(false);}
  }

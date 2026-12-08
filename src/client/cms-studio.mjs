@@ -1,3 +1,4 @@
+import {readApiJson} from './api-response.mjs';
 import {validateCmsDesign} from './cms-design.mjs';
 /** Part P: validated request boundary for the teacher CMS. Uses existing proxy/JWT/RPC routes. */
 import {validateCmsFields} from './cms-fields.mjs';
@@ -19,19 +20,19 @@ export class CmsRequestError extends Error {
 export function cmsResponseError(status,value){
  const code=typeof value?.error?.code==='string'&&/^[A-Z0-9_]{2,80}$/.test(value.error.code)?value.error.code:'REQUEST_FAILED';
  const messages={
-  MUTATIONS_DISABLED:'The running server is read-only. Start RUN_EDUCENTRE_DEV_WRITES.ps1 -Start to enable the reviewed DEV gate.',
+  MUTATIONS_DISABLED:'Saving is temporarily unavailable. Please try again later.',
   ALREADY_PUBLISHED:'This saved revision is already published. Save your changes as a draft before publishing.',
   REVISION_CONFLICT:'Another edit changed this record. Reload the latest draft and review your changes before saving again.',
   IDEMPOTENCY_CONFLICT:'This operation ID was already used for different changes. Reload and review the operation before retrying.',
-  CMS_RPC_UNAVAILABLE:'The CMS database function is unavailable. Verify the installed Supabase migrations; restarting the server will not repair a missing function.',
-  CMS_PERMISSION_DENIED:'The database denied access to this CMS operation. Review the RPC grants and active Teacher permissions.',
+  CMS_RPC_UNAVAILABLE:'Website changes could not be saved. Please contact the administrator if this continues.',
+  CMS_PERMISSION_DENIED:'Your account cannot make this website change. Please contact the administrator.',
   MEDIA_PUBLIC_IN_USE:'This image is in published content. Remove it and publish that change before archiving it.',
   MEDIA_DRAFT_IN_USE:'This image is attached to a private draft, profile or document. Remove its assignment before archiving it.',
   MEDIA_NOT_VERIFIED:'The selected media could not be verified in Storage. Choose a verified image before publishing.',
   SECTION_KEY_REQUIRED:'Save the section’s content form before editing its individual content details.',
   INVALID_CONTENT_REFERENCE:'Choose records that are currently published in the corresponding source page.',
  };
- const message=messages[code]??(status===401?'Session expired. Sign in again.':status===403?'Access denied. Confirm active teacher account.':status===503?'Write service unavailable. Supabase could not complete the request. Recheck backend access; the runtime gate alone does not prove a mutation can succeed.':status===409?'The record changed or conflicts with existing content. Reload and review before retrying.':status===400?'Invalid input. Check the field values and try again.':`Request failed (${status}).`);
+ const message=messages[code]??(status===401?'Session expired. Sign in again.':status===403?'Access denied. Confirm active teacher account.':status===503?'Saving is temporarily unavailable. Refresh and check your changes before trying again.':status===409?'The record changed or conflicts with existing content. Reload and review before retrying.':status===400?'Invalid input. Check the field values and try again.':`Request failed (${status}).`);
  return new CmsRequestError(code,status,message);
 }
 function validSettings(x){return exact(x,['siteTitle','tagline','contactEmail','contactPhone','footerText','logoMediaId'])&&string(x.siteTitle,160,2)&&string(x.tagline,160)&&string(x.footerText,1000)&&!/[<>]/.test(x.siteTitle+x.tagline+x.footerText)&&string(x.contactEmail,254,3)&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.contactEmail)&&(x.contactPhone===null||string(x.contactPhone,20,7))&&(x.logoMediaId===null||id(x.logoMediaId));}
@@ -96,7 +97,7 @@ export async function cmsFetch(kind,params={},fetcher=globalThis.fetch,uuid=glob
   headers['x-musa-ui']='1';headers['Idempotency-Key']=key;headers['Content-Type']='application/json';
  }
  const result=await fetcher(r.path,{method:r.method,cache:'no-store',credentials:'same-origin',headers,...(r.body!==null?{body:JSON.stringify(r.body)}:{})});
- let value;try{value=await result.json();}catch{err('Invalid server response.');}
+ const value=await readApiJson(result,{rejectHttpErrors:false});
  if(!result.ok)throw cmsResponseError(result.status,value);
  if(value?.success!==true||!has(value,'data'))err('Unexpected response envelope.');
  return value.data;

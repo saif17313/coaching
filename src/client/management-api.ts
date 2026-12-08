@@ -1,3 +1,4 @@
+import {readApiJson, MAX_UPLOAD_BYTES} from './api-response.mjs';
 /** Browser helpers for the Teacher management API and Student academic reads. */
 const ERRORS:Record<string,string>={
  SESSION_IN_FUTURE:'A class can only be marked completed on or after its date.',INVALID_SESSION_TRANSITION:'The class already has that status.',INVALID_SESSION:'Check the class date and times (the end must be after the start).',
@@ -14,7 +15,7 @@ const ERRORS:Record<string,string>={
 export const friendlyError=(code:string)=>ERRORS[code]??code.replaceAll('_',' ').toLowerCase();
 
 async function parse(response:Response){
- const body=await response.json().catch(()=>null) as {success?:boolean;data?:unknown;error?:{code?:string}}|null;
+ const body=await readApiJson(response,{rejectHttpErrors:false}) as {success?:boolean;data?:unknown;error?:{code?:string}}|null;
  if(!response.ok||!body?.success)throw new Error(friendlyError(body?.error?.code??`HTTP_${response.status}`));
  return body.data;
 }
@@ -29,7 +30,7 @@ export async function managementCommand<T=unknown>(action:string,body:unknown,op
 }
 export async function uploadImage(file:File,alt:string):Promise<string>{
  if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Choose a JPG, PNG or WEBP image.');
- if(file.size>5*1024*1024)throw new Error('Images must be 5 MB or smaller.');
+ if(file.size>MAX_UPLOAD_BYTES)throw new Error('Images must be 4 MB or smaller.');
  const response=await fetch('/api/v1/teacher/website/media/upload',{method:'POST',headers:{'Content-Type':file.type,'x-musa-ui':'1','Idempotency-Key':crypto.randomUUID(),'x-media-id':crypto.randomUUID(),'x-media-alt':alt},body:file});
  const data=await parse(response) as {id?:unknown};if(typeof data?.id!=='string')throw new Error('Upload was not confirmed.');return data.id;
 }

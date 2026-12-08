@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { NavigationProgressBar } from '@/components/common/NavigationProgressBar';
 import { EduCentrePreloader } from '@/components/common/EduCentrePreloader';
 import { brandSerif } from '@/components/common/brand-fonts';
+import {PromotionPopup} from '@/components/website/PromotionPopup';
 
 export const metadata: Metadata = {
   title: { default: 'EduCentre | Learning Studio', template: '%s | EduCentre' },
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <NavigationProgressBar />
         </Suspense>
         {children}
+        <PromotionPopup />
       </body>
     </html>
   );

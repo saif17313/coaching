@@ -1,3 +1,4 @@
+import {readApiJson} from './api-response.mjs';
 /** Part O client request contract. Browser cookie is injected only by the existing Next proxy. */
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const STATUSES=['pending','active','disabled','rejected'];
@@ -41,16 +42,14 @@ function queryString(scope,offset,filter){
 function message(result,status){
  const code=result?.error?.code;
  if(status===401)return 'Your session expired. Sign in again.';
- if(status===403)return 'Permission denied. Check teacher account and CSRF origin.';
- if(status===503)return code==='MUTATIONS_DISABLED'?'This server is read-only. The reviewed write session must be enabled before saving.':'The service is temporarily unavailable. Your changes could not be confirmed; reload before retrying.';
+ if(status===403)return 'Permission denied. Your account cannot make this change.';
+ if(status===503)return code==='MUTATIONS_DISABLED'?'Saving is temporarily unavailable. Please try again later.':'The service is temporarily unavailable. Your changes could not be confirmed; reload before retrying.';
  if(typeof code==='string'&&/^[A-Z][A-Z0-9_]{1,80}$/.test(code))return code.toLowerCase().replaceAll('_',' ');
  return `Operation failed (HTTP ${status}).`;
 }
 async function transport(path,init,fetchImpl){
  const response=await fetchImpl(path,{...init,cache:'no-store',credentials:'same-origin'});
- const type=response.headers.get('content-type')||'';
- let json=null;
- if(type.includes('application/json')){try{json=await response.json();}catch{throw Error('Invalid server response.');}}
+ const json=await readApiJson(response,{rejectHttpErrors:false});
  if(!response.ok)throw Error(message(json,response.status));
  if(!json||json.success!==true||!Object.hasOwn(json,'data'))throw Error('Unexpected server response.');
  return json.data;

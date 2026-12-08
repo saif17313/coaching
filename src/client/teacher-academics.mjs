@@ -1,3 +1,4 @@
+import {readApiJson} from './api-response.mjs';
 /** Part R Teacher Academic Studio: browser-only contract. Auth stays in HttpOnly cookie. */
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ID=x=>typeof x==='string'&&UUID.test(x);
@@ -36,14 +37,13 @@ function safeMessage(json,status){
  const c=json?.error?.code;
  if(status===401)return 'Session expired. Please sign in again.';
  if(status===403)return 'This operation is not authorized.';
- if(status===503)return c==='MUTATIONS_DISABLED'?'This server is read-only. The reviewed write session must be enabled before saving.':'The service is temporarily unavailable. Your changes could not be confirmed; reload before retrying.';
+ if(status===503)return c==='MUTATIONS_DISABLED'?'Saving is temporarily unavailable. Please try again later.':'The service is temporarily unavailable. Your changes could not be confirmed; reload before retrying.';
  if(typeof c==='string'&&/^[A-Z][A-Z0-9_]{1,70}$/.test(c))return c.replaceAll('_',' ').toLowerCase();
  return `Request failed (HTTP ${status}).`;
 }
 async function transport(url,init,fetchImpl){
  const res=await fetchImpl(url,{...init,credentials:'same-origin',cache:'no-store'});
- let data=null;
- if((res.headers.get('content-type')||'').includes('application/json')){try{data=await res.json();}catch{throw Error('Unexpected response format.');}}
+ const data=await readApiJson(res,{rejectHttpErrors:false});
  if(!res.ok)throw Error(safeMessage(data,res.status));
  if(!data||data.success!==true||!Object.hasOwn(data,'data'))throw Error('Unexpected API response.');
  return data.data;

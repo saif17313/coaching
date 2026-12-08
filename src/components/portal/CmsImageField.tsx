@@ -1,4 +1,5 @@
 'use client';
+import {MAX_UPLOAD_BYTES,readApiJson} from '@/client/api-response.mjs';
 import {useState,useRef} from 'react';
 import Image from 'next/image';
 
@@ -45,8 +46,8 @@ export function CmsImageField({
       setError('Please select a JPEG, PNG, WebP or AVIF image.');
       return;
     }
-    if (file.size > 5242880) {
-      setError('Image must be under 5 MB in size.');
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError('Image must be under 4 MB in size.');
       return;
     }
 
@@ -69,7 +70,7 @@ export function CmsImageField({
         body: file
       });
 
-      const body = await response.json();
+      const body = await readApiJson(response);
       if (!response.ok || !body.success || typeof body.data?.id !== 'string') {
         throw new Error(body.error?.code ?? 'UPLOAD_FAILED');
       }
@@ -192,7 +193,7 @@ export function CmsImageField({
                   {uploading ? (
                     <span className="portal-spinner" />
                   ) : (
-                    <span>📁 Click to choose an image (up to 5MB)</span>
+                    <span>📁 Click to choose an image (up to 4 MB)</span>
                   )}
                 </span>
               </label>

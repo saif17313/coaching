@@ -5,5 +5,5 @@ import nextTs from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "node_modules/**", "coverage/**", "out/**", "dist/**", "payload/**", "**/payload/**", "installer.cjs", ".claude/**"]),
+  globalIgnores([".next/**", "node_modules/**", "coverage/**", "out/**", "dist/**", "payload/**", "**/payload/**", "installer.cjs", ".claude/**", ".tmp-build/**", "*_PACKAGE/**", "EduCentre_Integration_Package/**", "MUSA_CLOUD_DRYRUN_FIX/**", ".tmp-*.mjs", "EDUCENTRE_WRITE_PROFILE_INSTALL.cjs", "COMMIT_MUSA_FEATUREWISE_LOCAL.mjs"]),
 ]);

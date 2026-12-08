@@ -1,0 +1,11 @@
+export type PromotionPoster={id:string;title:string;imageId:string;alt:string;link:string;buttonLabel:string;startsAt:string|null;endsAt:string|null;enabled:boolean};
+export type PromotionsConfig={enabled:boolean;delaySeconds:number;slideSeconds:number;transition:'fade'|'slide'|'none';transitionMs:number;frequency:'visit'|'session'|'day';posters:PromotionPoster[]};
+export type PromotionsState={revision:number;publishedRevision:number|null;publishedAt:string|null;draft:PromotionsConfig;published:PromotionsConfig|null};
+export function defaultPromotions():PromotionsConfig;
+export function safePromotionLink(value:unknown):boolean;
+export function validatePromotions(value:unknown,options?:{allowEmpty?:boolean}):PromotionsConfig;
+export function activePosters(config:PromotionsConfig,now?:number):PromotionPoster[];
+export function toDhakaInput(iso:string|null):string;
+export function fromDhakaInput(value:string):string|null;
+export function dhakaDay(now?:number):string;
+export function posterSchedule(poster:PromotionPoster,now?:number):string;

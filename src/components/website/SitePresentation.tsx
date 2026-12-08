@@ -25,6 +25,9 @@ import {buildPublishedDirectory} from '@/client/public-discovery.mjs';
 import {publicItemLink} from '@/client/public-item-links.mjs';
 import {siteSans,siteSerif} from './site-fonts';
 import './brand-experience.css';
+import './reference-polish.css';
+import {AcademicCalendar} from './AcademicCalendar';
+import {dhakaToday,validEvents} from '@/client/academic-calendar.mjs';
 
 // Shifat's Tales public information architecture and homepage sequence, with independent EduCentre styling.
 // All site-specific claims, images and links below come from published CMS snapshots.
@@ -88,6 +91,7 @@ function ContactSection({section,ui,site}:{section:SiteSection;ui:InterfaceLabel
  </section>;
 }
 function InfoSection({section,slug,ui={},site={}}:{section:SiteSection;slug:string;ui?:InterfaceLabels;site?:SiteFacts}){
+ if(section.kind==='academic-calendar')return <section className="tale-block" id={`section-${section.id}`}><AcademicCalendar events={validEvents(section.content?.events)?section.content.events:[]} initialDate={dhakaToday()} heading={section.heading||'Academic calendar'}/>{(section.body||section.items.length>0)&&<details className="ec-cal-legacy"><summary>Academic information &amp; notices</summary>{section.body&&<p>{section.body}</p>}{section.items.map(item=><article key={item.id}><h3>{item.title}</h3><p>{item.description}</p></article>)}</details>}</section>;
  if(!section.sectionKey&&['rich-text','materials','routine','academic-calendar'].includes(section.kind)&&section.items.some(item=>item.mediaId))return <Cards section={section} kind={section.kind} ui={ui} page={slug}/>;
  if(!section.sectionKey&&section.kind==='contact')return <ContactSection section={section} ui={ui} site={site}/>;
  if(section.kind==='hero')return <section className="tale-interior-hero" id={`section-${section.id}`}><span className="tale-eyebrow">EDUCENTRE / {slug.replaceAll('-',' ').toUpperCase()}</span><h1>{typeof section.content?.headline==='string'&&section.content.headline||section.heading}</h1>{(section.content?.description||section.body)&&<p>{typeof section.content?.description==='string'&&section.content.description||section.body}</p>}{section.sectionKey&&<TypedContent section={section} omit={['headline','description']}/> }<span className="tale-interior-decoration" aria-hidden="true">✦</span></section>;

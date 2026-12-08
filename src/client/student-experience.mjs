@@ -1,3 +1,4 @@
+import {readApiJson} from './api-response.mjs';
 /** Part T student experience contracts. Trust the server's signed cookie / JWT gateway, not browser claims. */
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const id=x=>typeof x==='string'&&UUID.test(x);
@@ -32,13 +33,12 @@ function problem(response,status){
  if(status===401)return 'Session expired. Sign in again.';
  if(status===403)return 'This account cannot access the requested record.';
  if(status===404)return 'The record is unavailable for your account.';
- if(status===503)return code==='MUTATIONS_DISABLED'?'This server is read-only. The reviewed write session must be enabled before saving.':'The service is temporarily unavailable. Your changes could not be confirmed; reload before retrying.';
+ if(status===503)return code==='MUTATIONS_DISABLED'?'Saving is temporarily unavailable. Please try again later.':'The service is temporarily unavailable. Your changes could not be confirmed; reload before retrying.';
  return typeof code==='string'&&/^[A-Z][A-Z0-9_]{1,70}$/.test(code)?code.replaceAll('_',' ').toLowerCase():`Request failed (HTTP ${status}).`;
 }
 async function transfer(url,init,fetchImpl){
  const res=await fetchImpl(url,{...init,credentials:'same-origin',cache:'no-store'});
- let body=null;
- if((res.headers.get('content-type')||'').includes('application/json')){try{body=await res.json();}catch{throw Error('Invalid server response.');}}
+ const body=await readApiJson(res,{rejectHttpErrors:false});
  if(!res.ok)throw Error(problem(body,res.status));
  if(!body||body.success!==true||!Object.hasOwn(body,'data'))throw Error('Unexpected response from the student service.');
  return body.data;
