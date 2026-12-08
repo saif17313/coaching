@@ -26,3 +26,6 @@
 .tale-site section.v4-page-hero.has-photo h1,.tale-site section.v4-page-hero.has-photo h1 *{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important}
 .tale-site section.v4-page-hero.has-photo p,.tale-site section.v4-page-hero.has-photo .v4-breadcrumb{color:rgba(255,255,255,.93)!important;-webkit-text-fill-color:currentColor}
 .tale-site section.v4-page-hero.has-photo .tale-eyebrow{color:#f3dfae!important}
+/* WCAG 2.2 target size: carousel dots get a 24px hit area without changing their visual size. */
+.tale-site .tale-carousel-dots button{position:relative;min-width:24px;min-height:24px;background-clip:content-box;padding:8px;box-sizing:content-box}
+.tale-site .tale-carousel-dots{gap:4px}

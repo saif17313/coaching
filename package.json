@@ -31,6 +31,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "regenerator-runtime": "^0.14.1",
+    "sharp": "^0.35.5",
     "tesseract.js": "^7.0.0",
     "three": "^0.186.1"
   },
