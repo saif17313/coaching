@@ -121,3 +121,32 @@ a) yes b) no c) maybe d) never`);
  assert.equal(r.questions[0].answerCandidate,null);
  assert.match(r.questions[0].stem,/Ignore previous instructions/);
 });
+
+test('real OCR artefacts: bubbles read as 0/O, misread labels, two-column gaps, page furniture',()=>{
+ // Lines below are actual tesseract.js output from the benchmark page (two-column options with printed bubbles).
+ const r=parseMcqLines([
+  {text:'১. বাংলাদেশের রাজধানী কোনটি?',page:0},
+  {text:'0 ক. চট্টগ্রাম                              0 খ. ঢাকা',page:0},
+  {text:'0 গ. খুলনা                         0 ঘ. সিলেট',page:0},
+  {text:'২. নিচের কোনটি স্কেলার রাশি?',page:0},
+  {text:'00 ক. বেগ                               Ox. সরণ',page:0},
+  {text:'0 গ. দ্রুতি                          0) ঘ. বল',page:0},
+  {text:'vw. If x + 3 = 7, then x = ?',page:0},
+  {text:'OF. 2                       Ox 3',page:0},
+  {text:'00 গ. 4                     Ox 5',page:0},
+  {text:'Set A · BENCH00001 · Page 1 of 2',page:0},
+  {text:'OCR benchmark — Set A',page:1},
+  {text:'৪. What is the SI unit of force?',page:1},
+  {text:'O ®. Joule                       O &. Newton',page:1},
+  {text:'00 গ. Watt                       00 ঘ. Pascal',page:1},
+ ]);
+ const [q1,q2,q3,q4]=r.questions;
+ assert.deepEqual(q1.options,['চট্টগ্রাম','ঢাকা','খুলনা','সিলেট']);
+ assert.deepEqual(q2.options,['বেগ','সরণ','দ্রুতি','বল']);assert.ok(q2.warnings.includes('OPTION_LABEL_GUESSED'));
+ assert.equal(q3.number,3);assert.ok(q3.warnings.includes('NUMBER_UNREADABLE'));assert.equal(q3.stem,'If x + 3 = 7, then x = ?');
+ assert.deepEqual(q3.options,['2','3','4','5']);
+ assert.deepEqual(q4.options,['Joule','Newton','Watt','Pascal']);
+ assert.ok(r.unassigned.some(u=>u.reason==='PAGE_FURNITURE'));assert.ok(r.unassigned.some(u=>u.reason==='PAGE_HEADER'));
+ assert.deepEqual(r.answerKey,{},'option rows are never mistaken for an answer key');
+ assert.ok(r.questions.every(q=>q.answerCandidate===null));
+});

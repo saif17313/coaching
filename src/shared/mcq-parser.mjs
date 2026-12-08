@@ -34,6 +34,43 @@ function referencedRange(text){
  return null;
 }
 
+// Printed answer bubbles are often read by OCR as 0, 00, O, 0), (), ©, ® before the label.
+const BUBBLE=String.raw`(?:[○◯〇●□◌]|[0Oo০]{1,2}\)?|\(\s*\)|[©®@])`;
+const SEG_OPT=new RegExp(String.raw`^(?:${BUBBLE}\s*)?[(\[]?\s*(\S)\s*[).।:\]]\s*(.*)$`);
+const SEG_BUBBLE=new RegExp(String.raw`^${BUBBLE}\s*(?=[(\[]?\s*\S\s*[).।:\]])`);
+const SEG_LOOSE=new RegExp(String.raw`^${BUBBLE}\s*[(\[]?\s*(\S)\s+(\S.*)$`);
+const PAGE_FURNITURE=/(?:\bPage|পৃষ্ঠা)\s*[0-9০-৯]+\s*(?:of|\/|এর)\s*[0-9০-৯]+/i;
+/**
+ * Layout-aware split: a line made only of option segments separated by wide gaps (two-column layouts).
+ * When a bubble is clearly present but OCR misread the label letter, the next expected label is used and the
+ * option is flagged OPTION_LABEL_GUESSED for review. Returns null when the line is not purely options.
+ */
+function gapSegments(raw,expectNext){
+ const segs=String(raw??'').split(/\s{3,}|\t+/).map(x=>x.trim()).filter(Boolean);
+ if(!segs.length||segs.length>4)return null;
+ const out=[];let want=expectNext;
+ for(const seg of segs){
+  // Strict "label + delimiter", or — only when a bubble is present — "bubble label text" with the dot lost by OCR.
+  const strict=SEG_OPT.exec(seg),loose=strict?null:SEG_LOOSE.exec(seg),m=strict??loose;if(!m)return null;
+  const bubble=strict?SEG_BUBBLE.test(seg):true;let idx=labelIndex(m[1]),guessed=false;
+  if(idx!==want){
+   if(bubble&&want<=4){idx=want;guessed=true;}
+   else if(!(out.length===0&&idx>want&&idx<=4))return null;
+  }
+  if(splitOptions(m[2],idx+1).length)return null; // more markers inside: inline options, handled by splitOptions
+  out.push({idx,body:m[2].trim(),guessed});want=idx+1;
+ }
+ return out;
+}
+function addSegments(q,segs){
+ for(const o of segs){
+  if(o.idx>=4){q.warnings.push('EXTRA_OPTION');q.extra=(q.extra??[]).concat(o.body);q.current='extra';continue;}
+  if(q.optionLabels.includes(o.idx))q.warnings.push('OPTION_REPEATED');
+  if(o.guessed)q.warnings.push('OPTION_LABEL_GUESSED');
+  q.options.push([o.body]);q.optionLabels.push(o.idx);q.current='option';
+ }
+}
+
 function splitOptions(text,expectNext){
  // Finds option markers in order (a→b→c→d) inside one line. Returns [{index,label,start,contentStart}].
  const found=[];OPT_ANY.lastIndex=0;let m;
@@ -52,13 +89,22 @@ export function parseMcqLines(lines,{lowConfidence=70}={}){
   if(stimulus&&(!stimulus.range||(no>=stimulus.range[0]&&no<=stimulus.range[1]))){cur.stimulus=stimulus;stimulus.used.push(no);}
   if(stimulus&&stimulus.range&&no>=stimulus.range[1])stimulus=null;
   if(lastNo&&no!==lastNo+1)cur.warnings.push(no>lastNo?'NUMBER_GAP':'NUMBER_ORDER');lastNo=no;};
- const indexed=lines.map((l,i)=>({...l,i,text:String(l.text??'').normalize('NFC').replace(/\s+/g,' ').trim()})).filter(l=>l.text);
- for(const l of indexed){
+ const indexed=lines.map((l,i)=>({...l,i,raw:String(l.text??'').normalize('NFC').replace(/\r?\n/g,' ').trim(),text:String(l.text??'').normalize('NFC').replace(/\s+/g,' ').trim()})).filter(l=>l.text);
+ let lastPage=null,pageStart=false;
+ for(let k=0;k<indexed.length;k++){const l=indexed[k];
   const text=l.text,low=typeof l.conf==='number'&&l.conf<lowConfidence;
+  // Page furniture ("Page 1 of 2") and the repeated header at the top of a new page are kept aside, not merged.
+  if(PAGE_FURNITURE.test(text)){pushUnassigned(l,'PAGE_FURNITURE');continue;}
+  if(l.page!==undefined&&l.page!==lastPage){pageStart=lastPage!==null;lastPage=l.page;}
+  if(pageStart){
+   if(Q_START.test(text)||OPT_AT_START.test(text)||gapSegments(l.raw,cur?Math.min(cur.options.length,4):0))pageStart=false;
+   else{pushUnassigned(l,'PAGE_HEADER');continue;}
+  }
   // Printed answer key section.
   if(KEY_HEADER.test(text))inKey=true;
-  const pairs=[...toAsciiDigits(text).matchAll(KEY_PAIR)];
-  const keyish=pairs.length>=2&&!OPT_AT_START.test(text)&&!Q_START.test(text)&&pairs.map(p=>p[0]).join('').length>=text.replace(/\s/g,'').length*0.6;
+  // Key pairs use real question numbers (≥1); a line starting with a bubble (0/O) and a label is an option row.
+  const pairs=[...toAsciiDigits(text).matchAll(KEY_PAIR)].filter(p=>+p[1]>=1);
+  const keyish=pairs.length>=2&&!OPT_AT_START.test(text)&&!SEG_BUBBLE.test(text)&&!Q_START.test(text)&&pairs.map(p=>p[0]).join('').length>=text.replace(/\s/g,'').length*0.6;
   if((inKey&&!OPT_AT_START.test(text))||keyish){
    if(pairs.length){for(const p of pairs){const n=+p[1],idx=labelIndex(p[2]);if(idx>=0&&idx<4)keyCandidates.set(n,{index:idx,line:l.i,text});}continue;}
    if(inKey&&!Q_START.test(text))continue;
@@ -82,8 +128,14 @@ export function parseMcqLines(lines,{lowConfidence=70}={}){
    if(HEADING.test(text)){pushUnassigned(l,'HEADING');continue;}
    pushUnassigned(l,'BEFORE_FIRST_QUESTION');continue;
   }
+  // A complete question followed by a non-option line whose next line starts options: the number was unreadable.
+  if(cur.options.length>=4&&cur.current==='option'&&!gapSegments(l.raw,4)&&indexed[k+1]&&gapSegments(indexed[k+1].raw,0)){
+   newQuestion(lastNo+1,l,text.replace(/^\S{1,4}[.)।:]\s+/,''));cur.warnings.push('NUMBER_UNREADABLE');if(low)cur.lowConf=true;continue;
+  }
   cur.lines.push(l.i);if(low)cur.lowConf=true;
   const next=cur.options.length;
+  const segs=next<5?gapSegments(l.raw,Math.min(next,4)):null;
+  if(segs){addSegments(cur,segs);continue;}
   const opts=splitOptions(text,Math.min(next,4));
   if(opts.length&&(opts[0].start===0||text.slice(0,opts[0].start).trim()==='')){addOptions(cur,text,opts);continue;}
   if(opts.length&&cur.current!=='stem'){ // tail of previous option followed by new markers on the same line
@@ -126,4 +178,4 @@ export const parseMcqText=(text,opts)=>parseMcqLines(String(text??'').split(/\r?
 export const PARSE_WARNING_TEXT={STEM_EMPTY:'Question text not found.',OPTION_MISSING:'Fewer than four options were found — add the missing ones.',OPTION_ORDER:'Option labels were out of order.',
  OPTION_REPEATED:'An option label appeared twice.',OPTION_DUPLICATE:'Two options look the same.',EXTRA_OPTION:'A fifth option was found (kept aside, not imported).',
  CHECK_MATH:'Contains formulas or symbols — compare with the photo and fix with the math tool.',LOW_CONFIDENCE:'Some text was hard to read — compare with the photo.',
- CHECK_STIMULUS:'Shared passage attached — check it belongs to this question.',NUMBER_GAP:'Question numbers skip here — a question may be missing.',NUMBER_ORDER:'Question number is out of order.'};
+ CHECK_STIMULUS:'Shared passage attached — check it belongs to this question.',OPTION_LABEL_GUESSED:'An option label was hard to read; its position was used — check the order.',NUMBER_UNREADABLE:'The question number could not be read; check this is a new question.',NUMBER_GAP:'Question numbers skip here — a question may be missing.',NUMBER_ORDER:'Question number is out of order.'};
