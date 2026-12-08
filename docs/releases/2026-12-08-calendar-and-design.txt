@@ -1,0 +1,24 @@
+﻿EduCentre public design and academic calendar — 8 December 2026
+
+Design
+Centred poster carousel based on the public Effy Edu client site, with a large active card, tilted neighbouring cards, keyboard/swipe controls and reduced-motion support. Existing page order, copy, links and CMS content remain in place. Card headings and spacing are aligned; no generated course-art fallback is displayed.
+Reference: https://shifatstales.com (Effy Tech's published client reference). The old Effy demo URL returned an empty response/404 during review.
+
+Calendar administration
+Open /portal?cmsPage=academic-calendar, choose Add event, enter a title, event type, dates and All batches or an actual batch, then Save calendar draft. Publish page to expose the saved calendar. Select an existing event to edit/delete. The event form blocks publishing until it is saved or cancelled. Existing general academic notices remain below the calendar.
+Types: Holiday, Exam, Event, Deadline. Multi-day inclusive date ranges, optional times in Asia/Dhaka, month/week/agenda, today, month jump, search, batch filter, event detail and ICS export. Up to 100 events and one year per event. All-batch events remain visible when a specific batch is selected.
+Dates and selected batch names are public after publication. Batch calendars do not expose roster or student information. No unconfirmed holidays have been published. No student financial or academic records changed.
+The paper-holder appearance uses CSS depth and shadows; view transitions use Motion. Clock uses Dhaka time. Published updates use the existing 30-second/focus refresh, not websocket push. ICS files import into Google Calendar or Outlook; no Google account connection or two-way synchronization is claimed. Calendar notices do not automatically cancel class sessions or change attendance/billing. Weekly recurrence is not implemented.
+
+Data and access
+Optional events collection in CALENDAR_CARD content; one atomic CMS fields write with optimistic revision checks, existing teacher authentication, CSRF checks, mutation gate and existing draft/publication separation. Additive database migration 20261208000100 applied to the linked project and registered in migration history. Existing sections and items retained. Test events created privately and removed; never published.
+
+Photography
+Three downloaded Unsplash photographs uploaded through the authenticated Website Admin media workflow and published into 12 fields across about, courses, class-routine, materials and projects. Source URLs and authors: 2026-12-08-photo-sources.json. Unsplash license: https://unsplash.com/license. Existing gallery photos and real instructor portrait retained. Stock photography illustrates subjects; it does not represent the coaching centre's facilities or enrolled students. Existing sample labels and unverified official claims remain unchanged.
+
+Validation
+796 automated tests passed in the isolated release checkout. TypeScript, production build and production dependency audit passed (0 vulnerabilities). ESLint: no errors, existing repository warnings. Browser checks at 390, 768 and 1440 pixels: no horizontal overflow, carousel navigation/details, calendar view switching/date navigation. Authenticated admin create, batch selection, edit, delete, read-back, publish-form guard and ICS download verified. Test-only events removed.
+Security maintenance required for release: Next.js/eslint-config-next 16.4.2 to 16.4.6; cross-spawn lockfile to patched 7.1.2. Same minor framework series retained.
+
+Release isolation
+Built from 9725b400367347743038272a75c6d3abec6d9ab6 in a separate worktree. Unrelated pre-existing working-tree changes were preserved and excluded from this release.
