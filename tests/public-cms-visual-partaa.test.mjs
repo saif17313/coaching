@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('Part AA homepage hero uses independently published media or local cinematic fallback',()=>{
  const x=read('src/components/website/SitePresentation.tsx');
@@ -18,11 +18,11 @@ test('Part AA public visual shell keeps published CMS and no direct table writes
  assert.match(css,/\.tale-uses-published-hero/);
  assert.match(css,/prefers-reduced-motion:reduce/);
 });
-test('Part AA carousel uses verified uploaded image first, then decorative course artworks',()=>{
+test('Carousel uses uploaded photographs with a text fallback',()=>{
  const x=read('src/components/website/ReferenceCourseCarousel.tsx');
  assert.match(x,/item\.mediaId&&MEDIA_ID\.test\(item\.mediaId\)/);
- assert.match(x,/musa-course-art-\$\{\(index%4\)\+1\}\.webp/);
- for(let i=1;i<=4;i++)assert.equal(existsSync(new URL(`../public/images/musa-course-art-${i}.webp`,import.meta.url)),true);
+ assert.doesNotMatch(x,/musa-course-art/);
+ assert.match(x,/tale-carousel-fallback/);
 });
 test('Part AA read-only check has no POST/PATCH/mutation gate',()=>{
  const p=read('RUN_MUSA_PUBLIC_CMS_READONLY_AUDIT.ps1');

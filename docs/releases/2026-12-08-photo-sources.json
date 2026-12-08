@@ -1,0 +1,23 @@
+[
+  {
+    "key": "math",
+    "author": "Anoushka Puri",
+    "page": "https://unsplash.com/photos/a-close-up-of-electronics-f1YfrZ1o2r8",
+    "photo": "photo-1632571401005-458e9d244591",
+    "alt": "Calculator and study tools for mathematics practice"
+  },
+  {
+    "key": "books",
+    "author": "Zoshua Colah",
+    "page": "https://unsplash.com/photos/a-library-filled-with-numerous-books-D986zlYJSAc",
+    "photo": "photo-1741795746404-41018f3f7327",
+    "alt": "Bookshelves for academic reading and study resources"
+  },
+  {
+    "key": "science",
+    "author": "National Cancer Institute",
+    "page": "https://unsplash.com/photos/silhouette-of-person-using-microscope-ct10qdGv1hQ",
+    "photo": "photo-1630959305606-3123a081dada",
+    "alt": "Microscope and optics in a real science laboratory"
+  }
+]
