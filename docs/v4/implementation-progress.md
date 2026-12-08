@@ -87,7 +87,13 @@ Migration `20261208180000_v4_student_access_codes.sql` — **applied locally, ho
 - Office: ID cards → Student → Recovery code (identity note required; only for a verified login; code shown once). Student: `/portal/recover` (Student ID + code + new password; policy ≥10 chars, not only digits, not the ID). Route uses the server key, per-IP and per-ID rate limits, identical failure replies; DB: hashed code, 2 h, 5 attempts → locked, single use, crash-safe "redeeming" state, audit of issue/failed/used.
 - Gates: 838/838 tests, 6/6 DB scenario files, tsc, eslint 0 errors, build OK; browser: wrong code refused, right code works once, old session signed out, old password refused, new password signs in with Student ID.
 
+### Deployment + Student form (2026-12-09)
+- Owner approved: migrations 20261208140000…180000 pushed to the live project (`npx supabase db push --remote`, dry run first; now up to date at 180000). Main fast-forwarded to the V4 branch (merge of origin/main first; a local-demo key line from the shell incident was scrubbed from unpushed history before pushing). Vercel production (educentre-iota.vercel.app) serves V4: /portal/recover, /verify, /share, /site/* all 200.
+- Student admission form (owner's paper form) + Student-ID login activation — commit 6b6e104, migration `20261208190000_v4_student_form_and_id_login.sql` **applied locally only; live push blocked by auto-mode pending explicit owner approval**. Do NOT fast-forward main before that migration is live (the code-entry route expects the new redeem result; recovery would fail).
+- Browser (local): office Quick admission → activation code → Student activates with ID + code → signs in with Student ID → fills form (92%) → guardian locked; all 13 Student pages open without errors.
+
 ## Next actions (in order)
+0. Owner approval → `npx supabase db push --remote --dry-run` (expect only 20261208190000) → push → fast-forward main → wait for Vercel → smoke /portal/recover and Student form.
 1. Owner approval → push the five pending migrations (`npx supabase db push --linked`, confirm only 20261208140000, 20261208150000, 20261208160000, 20261208170000 and 20261208180000 are listed) → deploy → release-checklist §4 smoke.
 2. Owner decision on no-email activation (blocked by Supabase Auth; options in the owner guide §13).
 3. Public site simplification (About merge, footer, reviews) and mobile Home 90+ (CSS weight, sections).
