@@ -13,6 +13,9 @@ type Summary={excusedInDenominator:boolean;batches:{batchId:string;batch:string;
 /** Teacher → ID cards: find a Student's card, open a scanned card, print cards in bulk. */
 export function IdCardsWorkspace({batches}:{batches:{id:string;name:string}[]}){
  const [q,setQ]=useState(''),[list,setList]=useState<Dir['students']>([]),[selected,setSelected]=useState<string|null>(null),[error,setError]=useState('');
+ // Opened from global search: the chosen Student's card and attendance.
+ useEffect(()=>{const pick=(id:string)=>{if(/^[0-9a-f-]{36}$/i.test(id))setSelected(id);};let stored='';try{stored=sessionStorage.getItem('v4.openStudent')??'';sessionStorage.removeItem('v4.openStudent');}catch{}
+  if(stored)void Promise.resolve().then(()=>pick(stored));const on=(e:Event)=>pick(String((e as CustomEvent).detail??''));window.addEventListener('educentre:open-student',on);return()=>window.removeEventListener('educentre:open-student',on);},[]);
  useEffect(()=>{const token=new URL(location.href).searchParams.get('scanToken');if(!token)return;
   managementRead<{studentId:string}>('resolve-token',{token}).then(r=>setSelected(r.studentId)).catch(e=>setError(friendlyError((e as Error).message)));},[]);
  useEffect(()=>{const c=new AbortController();const t=window.setTimeout(()=>{managementRead<Dir>('students',{q:q.trim(),limit:20,offset:0},'teacher',c.signal).then(d=>{if(!c.signal.aborted)setList(d.students);}).catch(e=>{if(!c.signal.aborted)setError(friendlyError((e as Error).message));});},250);
