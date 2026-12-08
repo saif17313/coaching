@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {readApiJson} from '@/client/api-response.mjs';
 import {friendlyError,managementCommand,managementRead} from '@/client/management-api';
 import './v4-workspace.css';
+import './access.css';
 
 type State={login:{state:'none'|'reserved'|'invited'|'linked';email:string};idLogin:boolean;studentNumber:string|null;latest:null|{purpose:'recovery'|'activation';status:string;expiresAt:string;attempts:number;createdAt:string;usedAt:string|null;createdBy:string}};
 const when=(iso:string)=>new Date(iso).toLocaleString('en-GB',{timeZone:'Asia/Dhaka',dateStyle:'medium',timeStyle:'short'});
@@ -38,29 +39,49 @@ export function AccessCodePanel({studentId,studentName}:{studentId:string;studen
 
 const PROBLEM:Record<string,string>={PASSWORD_TOO_SHORT:'Use at least 10 characters.',PASSWORD_ONLY_DIGITS:'Do not use only numbers.',PASSWORD_TOO_SIMPLE:'Use more different characters.',PASSWORD_CONTAINS_ID:'Do not put your Student ID in the password.',
  PASSWORD_INVALID:'Use 10–72 normal characters.',PASSWORD_REJECTED:'This password was not accepted. Choose a different one.',CODE_NOT_ACCEPTED:'The Student ID or code is not correct, or the code has expired. After 5 wrong tries the code stops working — ask the office for a new one.',
- TOO_MANY_ATTEMPTS:'Too many attempts. Wait a few minutes and try again.',INVALID_RECOVERY:'Check the Student ID (10 digits) and the 12-character code.',WRITE_SERVICE_UNAVAILABLE:'This service is not available right now.',AUTH_UNAVAILABLE:'This service is not available right now. Try again later.'};
-/** U02 (Student side): Student ID + office code → new password. */
+ TOO_MANY_ATTEMPTS:'Too many attempts. Wait a few minutes and try again.',INVALID_RECOVERY:'Check the Student ID (10 digits) and the 12-character code.',INVALID_EMAIL:'Enter a valid email address.',
+ WRITE_SERVICE_UNAVAILABLE:'This service is not available right now.',AUTH_UNAVAILABLE:'This service is not available right now. Try again later.',PORTAL_ORIGIN_NOT_CONFIGURED:'Email reset is not set up yet. Ask the site administrator.'};
+async function post(path:string,body:unknown){
+ const r=await fetch(path,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','x-musa-ui':'1'},body:JSON.stringify(body)});
+ const j=await readApiJson(r,{rejectHttpErrors:false}) as {success?:boolean;data?:{activated?:boolean};error?:{code?:string}}|null;
+ if(!r.ok||!j?.success)throw new Error(PROBLEM[j?.error?.code??'']??PROBLEM.AUTH_UNAVAILABLE);return j.data??{};
+}
+/** Account access page: Students use an office code (activation or reset); staff/admin get an email link. */
 export function RecoverWithCode(){
- const [studentNumber,setStudentNumber]=useState(''),[code,setCode]=useState(''),[password,setPassword]=useState(''),[again,setAgain]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[done,setDone]=useState<null|'activated'|'changed'>(null);
- async function submit(e:FormEvent){e.preventDefault();setError('');if(password!==again){setError('The two passwords are different.');return;}setBusy(true);
-  try{const r=await fetch('/api/v1/public/account/recover',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','x-musa-ui':'1'},body:JSON.stringify({studentNumber:studentNumber.trim(),code:code.trim(),password})});
-   const j=await readApiJson(r,{rejectHttpErrors:false}) as {success?:boolean;data?:{activated?:boolean};error?:{code?:string}}|null;
-   if(!r.ok||!j?.success){const c=j?.error?.code??'AUTH_UNAVAILABLE';setError(PROBLEM[c]??PROBLEM.AUTH_UNAVAILABLE);return;}
-   setDone(j.data?.activated?'activated':'changed');setPassword('');setAgain('');setCode('');}
-  catch{setError(PROBLEM.AUTH_UNAVAILABLE);}finally{setBusy(false);}}
- if(done)return <div className="portal-login-screen"><div className="portal-login-wrap recover-wrap"><div className="portal-login-card"><h1>{done==='activated'?'Your login is ready':'Password changed'}</h1><p>{done==='activated'?'লগইন চালু হয়েছে। Sign in with your Student ID and the password you just chose, then complete your admission form.':'পাসওয়ার্ড বদলানো হয়েছে। Sign in with your Student ID and the new password. Other devices were signed out.'}</p>
-  <Link className="portal-primary" href="/portal">Go to sign in</Link></div></div></div>;
- return <div className="portal-login-screen"><div className="portal-login-wrap recover-wrap"><div className="portal-login-card">
-  <h1>Activate or reset login · লগইন চালু / পাসওয়ার্ড</h1>
-  <p>First time, or forgot your password? Get a code from the coaching office (they will check who you are). Enter it here with your Student ID and choose your password.</p>
-  <form onSubmit={e=>void submit(e)} className="portal-login-form">
+ const [tab,setTab]=useState<'student'|'staff'>('student');
+ const [studentNumber,setStudentNumber]=useState(''),[code,setCode]=useState(''),[password,setPassword]=useState(''),[again,setAgain]=useState(''),[email,setEmail]=useState('');
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[done,setDone]=useState<null|'activated'|'changed'|'sent'>(null);
+ async function submitStudent(e:FormEvent){e.preventDefault();setError('');if(password!==again){setError('The two passwords are different.');return;}setBusy(true);
+  try{const d=await post('/api/v1/public/account/recover',{studentNumber:studentNumber.trim(),code:code.trim(),password});setDone(d.activated?'activated':'changed');setPassword('');setAgain('');setCode('');}
+  catch(x){setError((x as Error).message);}finally{setBusy(false);}}
+ async function submitStaff(e:FormEvent){e.preventDefault();setError('');setBusy(true);
+  try{await post('/api/portal/auth/password-reset-request',{email:email.trim()});setDone('sent');}catch(x){setError((x as Error).message);}finally{setBusy(false);}}
+ const title=done==='activated'?'Your login is ready':done==='changed'?'Password changed':done==='sent'?'Check your email':'Account access';
+ const lead=done==='activated'?'লগইন চালু হয়েছে। Sign in with your Student ID and the password you just chose, then complete your admission form.'
+  :done==='changed'?'পাসওয়ার্ড বদলানো হয়েছে। Sign in with your Student ID and the new password. Other devices were signed out.'
+  :done==='sent'?`If ${email.trim()} belongs to an account, a reset link is on its way. Open it on this device within one hour. Check spam too.`
+  :'First time, or forgot your password? Choose who you are.';
+ return <main className="acc-screen"><section className="acc-card" aria-labelledby="acc-title">
+  <span className="acc-mark" aria-hidden="true">{done?'✓':'🔑'}</span>
+  <h1 id="acc-title">{title}</h1><p className="acc-lead">{lead}</p>
+  {!done&&<div className="acc-tabs" role="tablist" aria-label="Account type">
+   <button type="button" role="tab" aria-selected={tab==='student'} className={tab==='student'?'is-on':''} onClick={()=>{setTab('student');setError('');}}>Student<small>শিক্ষার্থী</small></button>
+   <button type="button" role="tab" aria-selected={tab==='staff'} className={tab==='staff'?'is-on':''} onClick={()=>{setTab('staff');setError('');}}>Staff / Admin<small>শিক্ষক / অফিস</small></button></div>}
+  {!done&&tab==='student'&&<form onSubmit={e=>void submitStudent(e)} className="acc-form">
+   <p className="acc-hint">Get a code from the coaching office — they check who you are first. It works for a first login and for a forgotten password.</p>
    <label>Student ID (10 digits)<input inputMode="numeric" autoComplete="username" value={studentNumber} onChange={e=>setStudentNumber(e.target.value)} required maxLength={14} placeholder="1000000001"/></label>
-   <label>Code from the office<input autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} value={code} onChange={e=>setCode(e.target.value.toUpperCase())} required maxLength={16} placeholder="XXXX-XXXX-XXXX"/></label>
-   <label>New password<input type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={10} maxLength={72}/></label>
-   <label>New password again<input type="password" autoComplete="new-password" value={again} onChange={e=>setAgain(e.target.value)} required minLength={10} maxLength={72}/></label>
-   <p className="portal-form-note">At least 10 characters, not only numbers, and not your Student ID.</p>
-   {error&&<div className="portal-alert" role="alert">{error}</div>}
-   <button type="submit" className="portal-primary" disabled={busy}>{busy?'Checking…':'Save password'}</button>
-  </form>
-  <Link href="/portal" className="portal-back">← Back to sign in</Link></div></div></div>;
+   <label>Code from the office<input autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} value={code} onChange={e=>setCode(e.target.value.toUpperCase())} required maxLength={16} placeholder="XXXX-XXXX-XXXX" className="acc-code"/></label>
+   <div className="acc-two"><label>New password<input type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={10} maxLength={72}/></label>
+    <label>Again<input type="password" autoComplete="new-password" value={again} onChange={e=>setAgain(e.target.value)} required minLength={10} maxLength={72}/></label></div>
+   <p className="acc-hint">At least 10 characters, not only numbers, and not your Student ID.</p>
+   {error&&<p className="acc-alert" role="alert">{error}</p>}
+   <button type="submit" className="acc-primary" disabled={busy}>{busy?'Checking…':'Save password'}</button></form>}
+  {!done&&tab==='staff'&&<form onSubmit={e=>void submitStaff(e)} className="acc-form">
+   <p className="acc-hint">Enter the email you sign in with. We will email a link to set a new password.</p>
+   <label>Email<input type="email" autoComplete="email" inputMode="email" value={email} onChange={e=>setEmail(e.target.value)} required maxLength={254} placeholder="name@example.com"/></label>
+   {error&&<p className="acc-alert" role="alert">{error}</p>}
+   <button type="submit" className="acc-primary" disabled={busy}>{busy?'Sending…':'Email me a reset link'}</button>
+   <p className="acc-hint">No access to that email any more? The site owner can reset it in the Supabase dashboard (Authentication → Users).</p></form>}
+  <Link href="/portal" className="acc-back">← Back to sign in</Link>
+ </section></main>;
 }
