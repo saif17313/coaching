@@ -81,9 +81,15 @@ Migration `20261208170000_v4_quick_admission.sql` — **applied locally, hosted 
 - Partial failure: if the Student is created but details fail, the screen says so and "Try again" reuses the same record (no second Student).
 - Gates: 835/835 tests + new command tests, 5/5 DB scenario files, tsc, eslint 0 errors, build OK; browser at 390 px: create → batch → fee ৳2,000 → collect ৳1,000 → enrollment refused before review (explained) → approve application → approve enrollment → admitted; second run showed the sibling hint.
 
+### Login recovery slice (2026-12-09) — U02 (supported part)
+Migration `20261208180000_v4_student_access_codes.sql` — **applied locally, hosted push pending owner approval**.
+- Verified on the local Auth server: no user can be created without email or phone (blocker for no-email activation, documented, not worked around); an admin password change revokes existing access and refresh tokens.
+- Office: ID cards → Student → Recovery code (identity note required; only for a verified login; code shown once). Student: `/portal/recover` (Student ID + code + new password; policy ≥10 chars, not only digits, not the ID). Route uses the server key, per-IP and per-ID rate limits, identical failure replies; DB: hashed code, 2 h, 5 attempts → locked, single use, crash-safe "redeeming" state, audit of issue/failed/used.
+- Gates: 838/838 tests, 6/6 DB scenario files, tsc, eslint 0 errors, build OK; browser: wrong code refused, right code works once, old session signed out, old password refused, new password signs in with Student ID.
+
 ## Next actions (in order)
-1. Owner approval → push the four pending migrations (`npx supabase db push --linked`, confirm only 20261208140000, 20261208150000, 20261208160000 and 20261208170000 are listed) → deploy → release-checklist §4 smoke.
-2. Office/finance remaining: U02 activation code (check Supabase Auth constraints first; document a blocker rather than weaken auth).
+1. Owner approval → push the five pending migrations (`npx supabase db push --linked`, confirm only 20261208140000, 20261208150000, 20261208160000, 20261208170000 and 20261208180000 are listed) → deploy → release-checklist §4 smoke.
+2. Owner decision on no-email activation (blocked by Supabase Auth; options in the owner guide §13).
 3. Public site simplification (About merge, footer, reviews) and mobile Home 90+ (CSS weight, sections).
 4. S03 DB message templates + SMS adapter (OFF), notification centre integration.
 5. Role matrix (Owner/Cashier/Receptionist), fixture archiving, readable audit log, password change.

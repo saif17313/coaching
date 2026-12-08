@@ -117,3 +117,8 @@
 .today-classes b{grid-row:span 2;font-variant-numeric:tabular-nums;color:#0a5f5a}
 .today-classes small{font-weight:700}.today-classes .is-done{color:#176b45}.today-classes .is-part{color:#8a5a06}.today-classes .is-todo{color:#b3382c}
 .today-alert{margin:0;padding:8px 10px;border-radius:10px;background:#fff4e0;color:#7a4a00;font-weight:650;font-size:.86rem}
+/* U02 recovery code */
+.v4-code{display:grid;gap:8px;padding:14px;border-radius:16px;background:#fff8ec;border:1px solid #f1d9ae}
+.v4-code p{margin:0}
+.v4-code-value{display:block;font:800 clamp(1.5rem,7vw,2.1rem)/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--v4-ink);text-align:center;padding:10px;background:#fff;border-radius:12px;user-select:all}
+.v4-muted-line{margin:0;color:var(--v4-muted);font-size:.85rem}

@@ -5,6 +5,7 @@ import {ProfileAvatar} from './ProfileAvatar';
 import {BulkIdCards,StudentIdCardPanel} from './StudentIdCard';
 import {STATUS_META} from './TeacherAttendance';
 import {GuardianSharePanel} from './GuardianAlerts';
+import {AccessCodePanel} from './AccessRecovery';
 import './v4-workspace.css';
 
 type Dir={students:{id:string;fullName:string;admissionRoll:string;className:string;photoMediaId:string|null;lifecycleStatus:string}[]};
@@ -26,7 +27,7 @@ export function IdCardsWorkspace({batches}:{batches:{id:string;name:string}[]}){
    <p>Every Student has one permanent QR (reissued only if a card is lost). The same card works for every batch they join.</p></div></header>
   <BulkIdCards batches={batches}/>
   {error&&<div className="portal-alert" role="alert">{error}</div>}
-  {selected?<><button type="button" className="portal-secondary" onClick={()=>setSelected(null)}>← All Students</button><StudentIdCardPanel studentId={selected} role="teacher"/><StudentAttendanceSummary studentId={selected}/><GuardianSharePanel studentId={selected} studentName={list.find(s=>s.id===selected)?.fullName??'Student'}/></>
+  {selected?<><button type="button" className="portal-secondary" onClick={()=>setSelected(null)}>← All Students</button><StudentIdCardPanel studentId={selected} role="teacher"/><StudentAttendanceSummary studentId={selected}/><GuardianSharePanel studentId={selected} studentName={list.find(s=>s.id===selected)?.fullName??'Student'}/><AccessCodePanel studentId={selected} studentName={list.find(s=>s.id===selected)?.fullName??'Student'}/></>
    :<><label className="v4-search"><span className="sr-only">Search Students</span><input type="search" placeholder="Search name, Student ID or phone" value={q} onChange={e=>setQ(e.target.value)}/></label>
     <ul className="v4-rows">{list.map(s=><li key={s.id}><button type="button" className="v4-row v4-row-button" onClick={()=>setSelected(s.id)}>
      <ProfileAvatar src={s.photoMediaId?`/api/v1/teacher/students/${s.id}/photo`:null} name={s.fullName} size={40}/>
