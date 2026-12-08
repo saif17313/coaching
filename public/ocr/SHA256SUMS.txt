@@ -1,0 +1,6 @@
+576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d *worker.min.js
+eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680 *core/tesseract-core-lstm.wasm.js
+861a536cf9ef8e63cb644d57bab39c388f37f7d6b6f60024b741c5f6b39a59b3 *core/tesseract-core-relaxedsimd-lstm.wasm.js
+c58b46a4c796c0b8afccf77591d5b875b6896b45d402bbce8caa6f5362447b38 *core/tesseract-core-simd-lstm.wasm.js
+208ddcd96a4e809d9029428b5dc22ab95dcbe2af36f9184889f9cb6d0d6329ec *lang/ben.traineddata.gz
+5cb2ab73ba04df1c37c0124373291700fb58ffbc459f61c92d9294bc9c7d1f0a *lang/eng.traineddata.gz

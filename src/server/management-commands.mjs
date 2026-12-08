@@ -46,6 +46,21 @@ export const TEACHER_READS={
  'student-exam-history':{rpc:'coaching_teacher_student_exam_history',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
  sessions:sessionRange,
  dashboard:{rpc:'coaching_teacher_dashboard_analytics',keys:['period'],args:q=>({p_period:filter(q,'period',v=>v===''||PERIOD.test(v))})},
+ 'attendance-day':{rpc:'coaching_attendance_day',keys:['date'],args:q=>({p_date:filter(q,'date',v=>DATE.test(v))})},
+ 'attendance-roster':{rpc:'coaching_attendance_roster',keys:['sessionId'],args:q=>({p_session_id:requiredUuid(q,'sessionId')})},
+ 'attendance-summary':{rpc:'coaching_attendance_summary',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
+ settings:{rpc:'coaching_settings_read',keys:[],args:()=>({})},
+ 'id-card':{rpc:'coaching_student_id_card',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
+ 'id-cards':{rpc:'coaching_student_id_cards',keys:['batchId','limit','offset'],args:q=>({p_batch_id:optionalUuid(q,'batchId'),...page(q,200)})},
+ 'resolve-token':{rpc:'coaching_resolve_student_token',keys:['token'],args:q=>({p_token:filter(q,'token',v=>TOKEN.test(v))})},
+ 'questions':{rpc:'coaching_question_list',keys:['batchId','subjectId','unitId','status','ready','q','limit','offset'],args:q=>({p_batch_id:requiredUuid(q,'batchId'),p_subject_id:optionalUuid(q,'subjectId'),
+  p_unit_id:optionalUuid(q,'unitId'),p_status:filter(q,'status',v=>['','draft','active','archived'].includes(v)),p_ready:filter(q,'ready',v=>['','ready','incomplete'].includes(v)),p_search:filter(q,'q',search).trim(),...page(q,100)})},
+ 'question':{rpc:'coaching_question_get',keys:['questionId'],args:q=>({p_question_id:requiredUuid(q,'questionId')})},
+ 'paper-pool':{rpc:'coaching_paper_pool',keys:['batchId','subjectId'],args:q=>({p_batch_id:requiredUuid(q,'batchId'),p_subject_id:requiredUuid(q,'subjectId')})},
+ 'papers':{rpc:'coaching_paper_list',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
+ 'paper':{rpc:'coaching_paper_get',keys:['paperId'],args:q=>({p_paper_id:requiredUuid(q,'paperId'),p_set_ids:null})},
+ 'set-key':{rpc:'coaching_paper_set_key',keys:['token','code'],args:q=>{const token=q.get('token')??'',code=q.get('code')??'';
+  if(!!token===!!code||(token&&!TOKEN.test(token))||(code&&!/^[A-Za-z0-9]{10}$/.test(code)))fail(400,'INVALID_FILTER');return {p_token:token||null,p_code:code||null};}},
  'finance-trend':{rpc:'coaching_teacher_finance_trend',keys:['months'],args:q=>({p_months:Number(filter(q,'months',v=>v===''||/^([3-9]|1\d|2[0-4])$/.test(v))||'12')})},
 };
 
@@ -54,6 +69,8 @@ export const STUDENT_READS={
  sessions:sessionRange,
  syllabus:{rpc:'coaching_batch_syllabus_progress',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
  'batch-profile':{rpc:'coaching_batch_profile',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
+ 'attendance-summary':{rpc:'coaching_attendance_summary',keys:[],args:()=>({p_student_id:null})},
+ 'id-card':{rpc:'coaching_student_id_card',keys:[],args:()=>({p_student_id:null})},
 };
 
 export function parseRead(table,action,query){
@@ -137,8 +154,41 @@ export const TEACHER_COMMANDS={
      &&(b.data.parentId===undefined||b.data.parentId===''||isUuid(b.data.parentId))&&(b.data.weight===undefined||int(b.data.weight,1,100))
      &&['plannedStart','plannedEnd'].every(key=>b.data[key]===undefined||b.data[key]===''||DATE.test(b.data[key]))&&(b.data.notes===undefined||longText(b.data.notes,1000))),
   args:(b,op)=>({p_action:b.action,p_unit_id:b.unitId??null,p_subject_id:b.subjectId??null,p_data:b.data,p_operation_id:op})},
+ 'attendance-mark':{rpc:'coaching_attendance_mark',valid:b=>only(b,['sessionId','marks','reason'])&&isUuid(b.sessionId)&&Array.isArray(b.marks)&&b.marks.length>=1&&b.marks.length<=120
+   &&b.marks.every(m=>only(m,['studentId','status','expectedRevision'])&&isUuid(m.studentId)&&oneOf(m.status,['present','late','absent','excused'])&&(m.expectedRevision===undefined||int(m.expectedRevision,0,1000000)))
+   &&new Set(b.marks.map(m=>m.studentId)).size===b.marks.length&&(b.reason===undefined||text(b.reason,300)),
+  args:(b,op)=>({p_session_id:b.sessionId,p_marks:b.marks,p_reason:(b.reason??'').trim(),p_operation_id:op})},
+ 'attendance-scan':{rpc:'coaching_attendance_scan',valid:b=>only(b,['token','sessionId'])&&typeof b.token==='string'&&TOKEN.test(b.token)&&(b.sessionId===undefined||b.sessionId===null||isUuid(b.sessionId)),
+  args:(b,op)=>({p_token:b.token,p_session_id:b.sessionId??null,p_operation_id:op})},
+ 'attendance-finalize':{rpc:'coaching_attendance_finalize',valid:b=>only(b,['sessionId','unmarked'])&&isUuid(b.sessionId)&&oneOf(b.unmarked,['keep','absent']),
+  args:(b,op)=>({p_session_id:b.sessionId,p_unmarked:b.unmarked,p_operation_id:op})},
+ 'attendance-leave':{rpc:'coaching_attendance_leave_write',valid:b=>only(b,['action','leaveId','data'])&&(b.action==='create'?b.leaveId===undefined&&only(b.data,['studentId','from','to','note'])&&isUuid(b.data.studentId)
+    &&DATE.test(b.data.from??'')&&DATE.test(b.data.to??'')&&b.data.to>=b.data.from&&(b.data.note===undefined||text(b.data.note,300)):b.action==='cancel'&&isUuid(b.leaveId)&&only(b.data,[])),
+  args:(b,op)=>({p_action:b.action,p_leave_id:b.leaveId??null,p_data:b.data,p_operation_id:op})},
+ 'settings-write':{rpc:'coaching_settings_write',valid:b=>only(b,['key','patch','revision'])&&oneOf(b.key,['attendance','studentId','questionBank','smartScan','papers'])&&plain(b.patch)
+   &&Object.keys(b.patch).length>=1&&Object.keys(b.patch).length<=20&&Object.values(b.patch).every(v=>typeof v==='boolean'||Number.isSafeInteger(v)||(typeof v==='string'&&v.length<=1000))&&int(b.revision,0,1000000000),
+  args:(b,op)=>({p_key:b.key,p_patch:b.patch,p_expected_revision:b.revision,p_operation_id:op})},
+ 'id-token':{rpc:'coaching_student_id_token_write',valid:b=>only(b,['studentId','action','reason'])&&isUuid(b.studentId)&&oneOf(b.action,['revoke','reissue'])&&text(b.reason,300,3),
+  args:(b,op)=>({p_student_id:b.studentId,p_action:b.action,p_reason:b.reason.trim(),p_operation_id:op})},
+ 'question-write':{rpc:'coaching_question_write',valid:b=>only(b,['action','questionId','data','version'])&&oneOf(b.action,['create','update','status','duplicate'])&&plain(b.data)
+   &&(b.action==='create'?b.questionId===undefined:isUuid(b.questionId))&&(b.version===undefined||int(b.version,1,100000)),
+  args:(b,op)=>({p_action:b.action,p_question_id:b.questionId??null,p_data:b.data,p_expected_version:b.version??null,p_operation_id:op})},
+ 'question-import':{rpc:'coaching_question_import',valid:b=>only(b,['batchId','subjectId','unitId','items','meta'])&&isUuid(b.batchId)&&isUuid(b.subjectId)&&(b.unitId===undefined||b.unitId===null||isUuid(b.unitId))
+   &&Array.isArray(b.items)&&b.items.length>=1&&b.items.length<=60&&plain(b.meta),
+  args:(b,op)=>({p_batch_id:b.batchId,p_subject_id:b.subjectId,p_unit_id:b.unitId??null,p_items:b.items,p_meta:b.meta,p_operation_id:op})},
+ 'question-duplicates':{rpc:'coaching_question_duplicates',valid:b=>only(b,['subjectId','contents'])&&isUuid(b.subjectId)&&Array.isArray(b.contents)&&b.contents.length<=100,
+  args:b=>({p_subject_id:b.subjectId,p_contents:b.contents})},
+ 'paper-generate':{rpc:'coaching_paper_generate',valid:b=>plain(b)&&isUuid(b.batchId)&&isUuid(b.subjectId)&&int(b.count,1,200)&&int(b.setCount,1,200)&&text(b.title,160,2),
+  args:(b,op)=>({p_data:b,p_operation_id:op})},
+ 'paper-status':{rpc:'coaching_paper_status',valid:b=>only(b,['paperId','status'])&&isUuid(b.paperId)&&oneOf(b.status,['final','archived']),args:(b,op)=>({p_paper_id:b.paperId,p_status:b.status,p_operation_id:op})},
+ 'paper-set-revoke':{rpc:'coaching_paper_set_revoke',valid:b=>only(b,['setId','reason'])&&isUuid(b.setId)&&text(b.reason,300,3),args:(b,op)=>({p_set_id:b.setId,p_reason:b.reason.trim(),p_operation_id:op})},
+ 'paper-grade':{rpc:'coaching_paper_grade',valid:b=>only(b,['setId','examId','studentId','answers','submit'])&&isUuid(b.setId)&&isUuid(b.examId)&&isUuid(b.studentId)
+   &&Array.isArray(b.answers)&&b.answers.length>=1&&b.answers.length<=300&&b.answers.every(x=>int(x,-1,3))&&typeof b.submit==='boolean',
+  args:(b,op)=>({p_set_id:b.setId,p_exam_id:b.examId,p_student_id:b.studentId,p_answers:b.answers,p_submit:b.submit,p_operation_id:op})},
 };
 
+/** Larger JSON bodies for question content and Smart Scan imports; everything else stays at 12 KB. */
+export const BODY_LIMITS={'question-write':70000,'question-import':700000,'question-duplicates':250000,'paper-generate':24000};
 export function parseCommand(action,body,operation){
  const entry=Object.hasOwn(TEACHER_COMMANDS,action)?TEACHER_COMMANDS[action]:null;if(!entry)fail(404,'UNKNOWN_ACTION');
  if(!isUuid(operation))fail(400,'INVALID_OPERATION_ID');
@@ -154,6 +204,11 @@ const KNOWN=new Map(Object.entries({
  INVALID_CONCESSION:400,STUDENT_NOT_ENROLLED:409,CONCESSION_OVERLAP:409,CONCESSION_NOT_ACTIVE:409,INVALID_INPUT:400,
  INVALID_EXAM:400,EXAM_NOT_EDITABLE:409,MARKS_EXCEED_MAX:400,COVERAGE_SUBJECT_MISMATCH:400,INVALID_RESULT:400,EXAM_NOT_SCHEDULED:409,EXAM_NOT_HELD:409,
  STUDENT_NOT_ACTIVE:409,RESULT_ALREADY_PUBLISHED:409,
+ TOKEN_INVALID:404,TOKEN_REVOKED:409,ATTENDANCE_DISABLED:409,SESSION_CANCELLED:409,STUDENT_NOT_ELIGIBLE:409,CORRECTION_REASON_REQUIRED:400,ALREADY_FINALIZED:409,INVALID_ATTENDANCE:400,
+ SETTINGS_REVISION_CONFLICT:409,INVALID_SETTINGS:400,NOT_FOUND:404,
+ QUESTION_BANK_DISABLED:409,INVALID_QUESTION:400,QUESTION_NOT_FOUND:404,QUESTION_VERSION_CONFLICT:409,QUESTION_NOT_READY:409,SMART_SCAN_DISABLED:409,INVALID_IMPORT:400,
+ INVALID_PAPER:400,INSUFFICIENT_QUESTIONS:409,SETS_EXCEED_PERMUTATIONS:409,INCLUDED_QUESTION_NOT_ELIGIBLE:409,PAPER_NOT_FOUND:404,INVALID_PAPER_TRANSITION:409,SET_NOT_FOUND:404,
+ GRADING_DISABLED:409,INVALID_GRADING:400,GRADING_ALREADY_SUBMITTED:409,INVALID_MEDIA:400,MEDIA_STORAGE_NOT_VERIFIED:409,
  INVALID_SESSION:400,INVALID_SESSION_TRANSITION:409,SESSION_NOT_FOUND:404,SESSION_IN_FUTURE:409,
  INVALID_SYLLABUS:400,PARENT_SUBJECT_MISMATCH:400,SYLLABUS_DEPTH_EXCEEDED:409,SYLLABUS_TOO_LARGE:409,COMPLETION_IN_FUTURE:400,INVALID_FILTER:400,
 }));

@@ -7,3 +7,5 @@ export const TEACHER_COMMANDS:Record<string,Command>;
 export function parseRead(table:Record<string,Entry>,action:string,query:URLSearchParams):{rpc:string;args:Record<string,unknown>};
 export function parseCommand(action:string,body:unknown,operation:string):{rpc:string;args:Record<string,unknown>};
 export function managementFailure(status:number,body:unknown):{status:number;code:string};
+export const TOKEN:RegExp;
+export const BODY_LIMITS:Record<string,number>;
