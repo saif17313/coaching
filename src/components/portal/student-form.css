@@ -1,0 +1,45 @@
+/* Student admission form (owner's paper form). Mobile-first, app-like cards, 16px inputs (no iOS zoom). */
+.sf{--sf-ink:#0b2a3a;--sf-muted:#5b7380;--sf-line:#dbe6e9;--sf-accent:#0a6f68;--sf-soft:#eef6f4;display:grid;gap:12px;padding-bottom:86px;max-width:760px}
+.sf-hero{display:grid;grid-template-columns:64px minmax(0,1fr) 58px;gap:12px;align-items:center;padding:16px;border-radius:22px;color:#fff;
+ background:radial-gradient(120% 140% at 0% 0%,#14806f 0%,#0b4a5c 55%,#0b2a3a 100%);box-shadow:0 18px 40px -22px #0b2a3acc}
+.sf-hero-text{min-width:0}.sf-kicker{font-size:.68rem;letter-spacing:.14em;font-weight:800;opacity:.8}
+.sf-hero h2{margin:2px 0;font-size:1.2rem;line-height:1.2;overflow-wrap:anywhere}.sf-hero p{margin:0;font-size:.82rem;opacity:.9}.sf-hero b{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.sf-ring{--p:0;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#f4c95d calc(var(--p)*1%),#ffffff33 0)}
+.sf-ring span{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#0b3a48;font-weight:800;font-size:.8rem}
+.sf-note{margin:0;padding:10px 12px;border-radius:14px;background:#fff8e6;color:#6b4a00;font-size:.86rem}
+.sf-card{margin:0;border:1px solid var(--sf-line);border-radius:20px;background:#fff;padding:14px;display:grid;gap:10px;box-shadow:0 10px 26px -24px #0b2a3a}
+.sf-card legend{float:left;width:100%;padding:0;margin:0 0 2px;font-weight:800;font-size:.95rem;color:var(--sf-ink)}
+.sf-card legend+*{clear:both}
+.sf-field{display:grid;gap:4px;font-size:.78rem;font-weight:700;color:var(--sf-muted);min-width:0}
+.sf-field em{font-style:normal;color:#9a6b00}
+.sf-field input,.sf-field textarea,.sf-field select{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--sf-line);border-radius:14px;background:#fbfdfd;font-size:16px;font-weight:500;color:var(--sf-ink);transition:border-color .15s,box-shadow .15s}
+.sf-field textarea{min-height:64px;resize:vertical;font-family:inherit}
+.sf-field input:focus,.sf-field textarea:focus,.sf-field select:focus{outline:none;border-color:var(--sf-accent);box-shadow:0 0 0 3px #0a6f6826;background:#fff}
+.sf-field input[readonly]{background:#f3f6f7;color:var(--sf-muted)}
+.sf-field small{font-weight:500;color:var(--sf-muted)}
+.sf-two,.sf-three{display:grid;gap:10px}
+@media(min-width:560px){.sf-two{grid-template-columns:1fr 1fr}.sf-three{grid-template-columns:1fr 1.2fr 1fr}}
+.sf-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sf-chips button{min-height:42px;min-width:58px;padding:0 14px;border-radius:99px;border:1px solid var(--sf-line);background:#fff;font-weight:700;color:var(--sf-muted);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.sf-chips button.is-on{background:var(--sf-accent);border-color:var(--sf-accent);color:#fff}
+.sf-chips button:focus-visible,.sf-exam-toggle input:focus-visible{outline:3px solid #f4c95d;outline-offset:2px}
+.sf-exam{border:1px dashed var(--sf-line);border-radius:16px;padding:10px 12px}
+.sf-exam.is-on{border-style:solid;background:var(--sf-soft)}
+.sf-exam-toggle{display:flex;align-items:center;gap:10px;min-height:32px;cursor:pointer}.sf-exam-toggle input{width:20px;height:20px;accent-color:var(--sf-accent)}
+.sf-exam-toggle b{color:var(--sf-ink)}.sf-exam-toggle small{color:var(--sf-muted)}
+.sf-exam-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.sf-wide{grid-column:1/-1}
+@media(min-width:620px){.sf-exam-grid{grid-template-columns:2fr 1fr .8fr .7fr}.sf-wide{grid-column:auto}}
+.sf-office{background:linear-gradient(180deg,#fffdf3,#fff7dc);border-color:#f0e2b1}
+.sf-office h3{margin:0;font-size:.9rem}.sf-office dl{margin:0;display:grid;gap:6px}
+.sf-office dl div{display:grid;grid-template-columns:minmax(0,40%) 1fr;gap:8px;font-size:.85rem}.sf-office dt{color:var(--sf-muted)}.sf-office dd{margin:0;font-weight:700;color:var(--sf-ink);overflow-wrap:anywhere}
+.sf-savebar{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:18px;
+ background:#ffffffe6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--sf-line);box-shadow:0 14px 30px -20px #0b2a3a99;font-size:.85rem;color:var(--sf-muted)}
+.sf-savebar.is-dirty{border-color:#f4c95d}.sf-savebar .portal-primary{min-height:44px;padding:0 20px}
+@media(min-width:901px){.sf-savebar{bottom:12px}}
+.sf-skeleton{display:grid;gap:12px}.sf-skeleton span{height:120px;border-radius:20px;background:linear-gradient(90deg,#eef3f4,#f7fafa,#eef3f4);background-size:200% 100%;animation:sf-shine 1.2s linear infinite}
+@keyframes sf-shine{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.sf-skeleton span{animation:none}.sf-field input,.sf-chips button{transition:none}}
+/* Override global portal label/checkbox styles inside exam rows. */
+.sf .sf-exam .sf-exam-toggle{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;text-align:left;width:100%;margin:0}
+.sf .sf-exam .sf-exam-toggle input[type=checkbox]{flex:0 0 auto;width:20px;height:20px;min-height:0;margin:0;padding:0}
+.sf .sf-exam .sf-exam-toggle small{margin-left:auto}

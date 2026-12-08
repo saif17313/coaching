@@ -9,9 +9,10 @@ const reply=(status:number,body:Record<string,unknown>)=>Response.json(body,{sta
 const deny=(status:number,code:string)=>reply(status,{success:false,error:{code}});
 
 /**
- * U02: Student ID + one-time office code → new password. Works only for Students whose login (email) is already
- * verified; the database checks the code (hashed, single use, 5 attempts, 2 hours). Changing the password through
- * the Auth admin API also ends every existing session of that user. Every failure looks the same to the caller.
+ * U02: Student ID + one-time office code → the Student chooses a password. Activation code (no login yet, 7 days):
+ * creates the login with the Student's permanent id. Recovery code (verified login, 2 hours): changes the password,
+ * which also ends every existing session. The database checks the code (hashed, single use, 5 attempts).
+ * Every failure looks the same to the caller.
  */
 export async function POST(request:Request){
  if(!allowedBrowserMutation({method:'POST',origin:request.headers.get('origin'),url:request.url,marker:request.headers.get('x-musa-ui'),fetchSite:request.headers.get('sec-fetch-site')}))return deny(403,'CSRF_CHECK_FAILED');
@@ -29,15 +30,22 @@ export async function POST(request:Request){
  const rpc=async(name:string,args:Record<string,unknown>)=>{const r=await fetch(new URL(`/rest/v1/rpc/${name}`,root),{method:'POST',headers:admin,body:JSON.stringify(args),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
   if(!r.ok)throw new Error('RPC_FAILED');return r.json() as Promise<unknown>;};
  try{
-  const check=await rpc('coaching_access_code_redeem',{p_student_number:body.studentNumber,p_code:body.code}) as {ok?:boolean;studentId?:string;codeId?:string}|null;
-  if(!check?.ok||typeof check.studentId!=='string'||typeof check.codeId!=='string')return deny(400,'CODE_NOT_ACCEPTED');
+  const check=await rpc('coaching_access_code_redeem',{p_student_number:body.studentNumber,p_code:body.code}) as {ok?:boolean;studentId?:string;codeId?:string;purpose?:string;loginEmail?:string|null}|null;
+  if(!check?.ok||typeof check.studentId!=='string'||typeof check.codeId!=='string'||!['recovery','activation'].includes(check.purpose??''))return deny(400,'CODE_NOT_ACCEPTED');
+  const activation=check.purpose==='activation';
+  // Activation: the internal address is <StudentID>@student-id.invalid (reserved domain, never mailed); the Auth user
+  // gets the Student's permanent id, so every existing record already belongs to it.
+  if(activation&&(typeof check.loginEmail!=='string'||check.loginEmail!==`${body.studentNumber}@student-id.invalid`)){await rpc('coaching_access_code_finish',{p_code_id:check.codeId,p_success:false}).catch(()=>null);return deny(503,'AUTH_UNAVAILABLE');}
   let changed=false;
   try{
-   const r=await fetch(new URL(`/auth/v1/admin/users/${check.studentId}`,root),{method:'PUT',headers:admin,body:JSON.stringify({password:body.password}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+   const r=activation
+    ?await fetch(new URL('/auth/v1/admin/users',root),{method:'POST',headers:admin,body:JSON.stringify({id:check.studentId,email:check.loginEmail,email_confirm:true,password:body.password}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)})
+    :await fetch(new URL(`/auth/v1/admin/users/${check.studentId}`,root),{method:'PUT',headers:admin,body:JSON.stringify({password:body.password}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+   if(activation&&r.ok){const u=await r.clone().json().catch(()=>null) as {id?:string}|null;if(u?.id!==check.studentId){changed=false;await rpc('coaching_access_code_finish',{p_code_id:check.codeId,p_success:false}).catch(()=>null);return deny(502,'AUTH_LINK_UNCONFIRMED');}}
    changed=r.ok;
    if(!changed){await rpc('coaching_access_code_finish',{p_code_id:check.codeId,p_success:false}).catch(()=>null);return deny(r.status===422?400:503,r.status===422?'PASSWORD_REJECTED':'AUTH_UNAVAILABLE');}
   }catch{if(!changed)await rpc('coaching_access_code_finish',{p_code_id:check.codeId,p_success:false}).catch(()=>null);return deny(503,'AUTH_UNAVAILABLE');}
   await rpc('coaching_access_code_finish',{p_code_id:check.codeId,p_success:true}).catch(()=>null);
-  return reply(200,{success:true,data:{changed:true}});
+  return reply(200,{success:true,data:{changed:true,activated:activation}});
  }catch{return deny(503,'AUTH_UNAVAILABLE');}
 }

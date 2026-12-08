@@ -65,3 +65,16 @@ test('quick admission reads and first-charge command validate strictly',()=>{
  assert.equal(parseRead(TEACHER_READS,'admission-status',new URLSearchParams('studentId='+id)).rpc,'coaching_admission_status');
  assert.throws(()=>parseRead(TEACHER_READS,'admission-unfinished',new URLSearchParams('all=1')),/INVALID_FILTER/);
 });
+
+test('Student form: Student table accepts only my-form; staff need student-form; strict fields',async()=>{
+ const {STUDENT_COMMANDS,validStudentForm}=await import('../src/server/management-commands.mjs');
+ const row={exam:'SSC',institution:'Khulna Zilla School',board:'Jashore',passingYear:2024,gpa:'4.50'};
+ const s=parseCommand('my-form',{data:{section:'B',email:'a@b.co',exams:[row]},expectedRevision:3},op,STUDENT_COMMANDS);
+ assert.equal(s.rpc,'coaching_student_form_write');assert.equal(s.args.p_student_id,null,'always own record');
+ assert.throws(()=>parseCommand('my-form',{data:{section:'B'},expectedRevision:3},op),/UNKNOWN_ACTION/,'not a staff command');
+ assert.throws(()=>parseCommand('student-form',{studentId:id,data:{section:'B'},expectedRevision:1},op,STUDENT_COMMANDS),/UNKNOWN_ACTION/,'Students cannot name another Student');
+ assert.equal(parseCommand('student-form',{studentId:id,data:{guardianMobile:'01711000000'},expectedRevision:1},op).args.p_student_id,id);
+ assert.equal(validStudentForm({exams:[{...row,gpa:'5.5'}]}),false);assert.equal(validStudentForm({exams:[{...row,gpa:'5'}]}),true);
+ assert.equal(validStudentForm({exams:[row,row]}),false,'one row per exam');assert.equal(validStudentForm({email:'nope'}),false);assert.equal(validStudentForm({email:''}),true);
+ assert.equal(validStudentForm({accountStatus:'active'}),false);assert.equal(validStudentForm({fullName:'A'}),false);
+});

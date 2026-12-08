@@ -73,6 +73,7 @@ export const TEACHER_READS={
  'admission-dedupe':{rpc:'coaching_admission_dedupe',keys:['name','phone','guardianMobile'],args:q=>({p_name:filter(q,'name',v=>text(v,160)).trim(),p_phone:filter(q,'phone',v=>text(v,30)),p_guardian_mobile:filter(q,'guardianMobile',v=>text(v,30))})},
  'admission-status':{rpc:'coaching_admission_status',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
  'admission-unfinished':{rpc:'coaching_admission_unfinished',keys:[],args:()=>({})},
+ 'student-form':{rpc:'coaching_student_form_read',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
  'access-code-state':{rpc:'coaching_access_code_state',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
  'cash-day':{rpc:'coaching_cash_day',keys:['date'],args:q=>({p_date:filter(q,'date',v=>DATE.test(v))})},
  'finance-trend':{rpc:'coaching_teacher_finance_trend',keys:['months'],args:q=>({p_months:Number(filter(q,'months',v=>v===''||/^([3-9]|1\d|2[0-4])$/.test(v))||'12')})},
@@ -215,6 +216,8 @@ export const TEACHER_COMMANDS={
   args:(b,op)=>({p_student_id:b.studentId,p_batch_id:b.batchId,p_period:b.period,p_include_admission:b.includeAdmission,p_operation_id:op})},
  'access-code':{rpc:'coaching_access_code_write',valid:b=>only(b,['action','studentId','note'])&&oneOf(b.action,['issue','revoke'])&&isUuid(b.studentId)&&text(b.note??'',200)&&(b.action==='revoke'||(b.note??'').trim().length>=3),
   args:(b,op)=>({p_action:b.action,p_student_id:b.studentId,p_identity_note:(b.note??'').trim(),p_operation_id:op})},
+ 'student-form':{rpc:'coaching_student_form_write',valid:b=>only(b,['studentId','data','expectedRevision'])&&isUuid(b.studentId)&&int(b.expectedRevision,0,1000000000)&&validStudentForm(b.data),
+  args:(b,op)=>({p_student_id:b.studentId,p_data:b.data,p_expected_revision:b.expectedRevision,p_operation_id:op})},
  'cash-close':{rpc:'coaching_cash_close_write',valid:b=>only(b,['action','date','openingMinor','countedMinor','reason','expectedRevision'])&&DATE.test(b.date??'')&&int(b.expectedRevision,0,100000)&&text(b.reason??'',500)
    &&(b.action==='close'?int(b.openingMinor,0,100000000000)&&int(b.countedMinor,0,100000000000):b.action==='reopen'&&b.openingMinor===undefined&&b.countedMinor===undefined&&(b.reason??'').trim().length>=5),
   args:(b,op)=>({p_action:b.action,p_date:b.date,p_opening_minor:b.openingMinor??null,p_counted_minor:b.countedMinor??null,p_reason:(b.reason??'').trim(),p_expected_revision:b.expectedRevision,p_operation_id:op})},
@@ -224,10 +227,35 @@ export const TEACHER_COMMANDS={
   args:(b,op)=>({p_action:b.action,p_pause_id:b.pauseId??null,p_data:b.data,p_operation_id:op})},
 };
 
+const FORM_TEXT={fullName:160,phone:30,presentAddress:1000,schoolName:200,className:80,guardianName:160,guardianOccupation:100,guardianMobile:30,relationship:80,schoolRoll:30,shift:30,section:30,email:254};
+const thisYear=()=>new Date().getUTCFullYear();
+/** The owner's admission form: exact keys, lengths, email shape, JSC/SSC/HSC rows (GPA 0–5 with up to 2 decimals). */
+export function validStudentForm(data){
+ if(!plain(data)||!Object.keys(data).length)return false;
+ for(const [key,value] of Object.entries(data)){
+  if(key==='exams'){
+   if(!Array.isArray(value)||value.length>3)return false;
+   const seen=new Set();
+   for(const row of value){if(!only(row,['exam','institution','board','passingYear','gpa'])||Object.keys(row).length!==5||!oneOf(row.exam,['JSC','SSC','HSC'])||seen.has(row.exam)||!text(row.institution,200)||!text(row.board,60)
+     ||!(row.passingYear===null||int(row.passingYear,1990,thisYear()))||!(row.gpa===null||row.gpa===''||(typeof row.gpa==='string'&&/^[0-5](\.\d{1,2})?$/.test(row.gpa)&&Number(row.gpa)<=5)))return false;seen.add(row.exam);}
+   continue;
+  }
+  if(!Object.hasOwn(FORM_TEXT,key)||!text(value,FORM_TEXT[key]))return false;
+ }
+ if('fullName' in data&&data.fullName.trim().length<2)return false;
+ if(data.email&&data.email.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim()))return false;
+ return true;
+}
+/** Student self-service writes (their own record only; the database re-checks ownership). */
+export const STUDENT_COMMANDS={
+ 'my-form':{rpc:'coaching_student_form_write',valid:b=>only(b,['data','expectedRevision'])&&int(b.expectedRevision,0,1000000000)&&validStudentForm(b.data),
+  args:(b,op)=>({p_student_id:null,p_data:b.data,p_expected_revision:b.expectedRevision,p_operation_id:op})},
+};
+
 /** Larger JSON bodies for question content and Smart Scan imports; everything else stays at 12 KB. */
 export const BODY_LIMITS={'question-write':70000,'question-import':700000,'question-duplicates':250000,'paper-generate':24000};
-export function parseCommand(action,body,operation){
- const entry=Object.hasOwn(TEACHER_COMMANDS,action)?TEACHER_COMMANDS[action]:null;if(!entry)fail(404,'UNKNOWN_ACTION');
+export function parseCommand(action,body,operation,table=TEACHER_COMMANDS){
+ const entry=Object.hasOwn(table,action)?table[action]:null;if(!entry)fail(404,'UNKNOWN_ACTION');
  if(!isUuid(operation))fail(400,'INVALID_OPERATION_ID');
  if(!entry.valid(body))fail(400,'INVALID_INPUT');
  return {rpc:entry.rpc,args:entry.args(body,operation)};
@@ -249,7 +277,7 @@ const KNOWN=new Map(Object.entries({
  INVALID_SESSION:400,INVALID_SESSION_TRANSITION:409,SESSION_NOT_FOUND:404,SESSION_IN_FUTURE:409,
  INVALID_SYLLABUS:400,PARENT_SUBJECT_MISMATCH:400,SYLLABUS_DEPTH_EXCEEDED:409,SYLLABUS_TOO_LARGE:409,COMPLETION_IN_FUTURE:400,INVALID_FILTER:400,
  INVALID_PAYMENT:400,ALLOCATION_TOTAL_MISMATCH:400,PAYMENT_EXCEEDS_BALANCE:409,PAYMENT_REFERENCE_EXISTS:409,DUE_NOT_FOUND:404,PAYMENT_REPORT_NOT_FOUND:404,PAYMENT_REPORT_REVIEWED:409,
- REVISION_CONFLICT:409,CASH_DAY_CLOSED:409,CHARGE_ALREADY_ASSIGNED:409,LOGIN_NOT_LINKED:409,IDENTITY_NOTE_REQUIRED:400,CASH_DAY_NOT_CLOSED:409,CASH_REASON_REQUIRED:400,
+ REVISION_CONFLICT:409,CASH_DAY_CLOSED:409,CHARGE_ALREADY_ASSIGNED:409,LOGIN_NOT_LINKED:409,LOGIN_INVITE_PENDING:409,GUARDIAN_LOCKED:409,INVALID_EMAIL:400,INVALID_EXAM:400,ADMISSION_NOT_CREATED:409,IDENTITY_NOTE_REQUIRED:400,CASH_DAY_NOT_CLOSED:409,CASH_REASON_REQUIRED:400,
 }));
 /** Maps a PostgREST RPC error body to a safe status/code; unknown errors never leak details. */
 export function managementFailure(status,body){

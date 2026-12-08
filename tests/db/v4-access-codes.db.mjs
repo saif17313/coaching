@@ -20,7 +20,7 @@ const SN=await num(S);
 
 // Issue: needs an identity note and a verified login; the code is returned once, stored only as a hash.
 await assert.rejects(as(db,T,`select public.coaching_access_code_write('issue',$1,'',$2)`,[S,id()]),/IDENTITY_NOTE_REQUIRED/);
-await assert.rejects(as(db,T,`select public.coaching_access_code_write('issue',$1,'Saw birth certificate',$2)`,[offline,id()]),/LOGIN_NOT_LINKED/,'no fake identity for Students without a login');
+assert.equal((await as(db,T,`select public.coaching_access_code_write('issue',$1,'Saw birth certificate',$2) r`,[offline,id()]))[0].r.purpose,'activation','no login yet → Student-ID activation code (owner decision 2026-12-09)');
 const op=id();const r=(await as(db,T,`select public.coaching_access_code_write('issue',$1,'Saw Student in person',$2) r`,[S,op]))[0].r;
 assert.match(r.code,/^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/);
 const replay=(await as(db,T,`select public.coaching_access_code_write('issue',$1,'Saw Student in person',$2) r`,[S,op]))[0].r;
@@ -55,5 +55,5 @@ assert.equal((await server(`select public.coaching_access_code_redeem($1,$2) r`,
 const r4=(await as(db,T,`select public.coaching_access_code_write('issue',$1,'Again in person',$2) r`,[S,id()]))[0].r;
 await as(db,T,`select public.coaching_access_code_write('revoke',$1,'',$2)`,[S,id()]);
 assert.equal((await server(`select public.coaching_access_code_redeem($1,$2) r`,[SN,r4.code]))[0].r.ok,false,'revoked');
-assert.equal((await q(`select count(*)::int n from public.student_access_codes where status in ('active','redeeming')`))[0].n,0);
+assert.equal((await q(`select count(*)::int n from public.student_access_codes where student_id=$1 and status in ('active','redeeming')`,[S]))[0].n,0);
 console.log('access codes: all scenario assertions passed');
