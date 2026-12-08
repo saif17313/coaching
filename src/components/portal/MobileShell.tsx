@@ -4,6 +4,7 @@ import {managementRead} from '@/client/management-api';
 import {PortalIcon} from './PortalPrimitives';
 import {ProfileAvatar} from './ProfileAvatar';
 import './mobile-shell.css';
+import './portal-app.css';
 
 type Page={id:string;label:string;category:string};
 type Role='teacher'|'student';
