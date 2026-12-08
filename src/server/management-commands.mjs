@@ -63,6 +63,8 @@ export const TEACHER_READS={
  'paper':{rpc:'coaching_paper_get',keys:['paperId'],args:q=>({p_paper_id:requiredUuid(q,'paperId'),p_set_ids:null})},
  'set-key':{rpc:'coaching_paper_set_key',keys:['token','code'],args:q=>{const token=q.get('token')??'',code=q.get('code')??'';
   if(!!token===!!code||(token&&!TOKEN.test(token))||(code&&!/^[A-Za-z0-9]{10}$/.test(code)))fail(400,'INVALID_FILTER');return {p_token:token||null,p_code:code||null};}},
+ 'guardian-shares':{rpc:'coaching_guardian_share_list',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
+ alerts:{rpc:'coaching_alerts_current',keys:[],args:()=>({})},
  'finance-trend':{rpc:'coaching_teacher_finance_trend',keys:['months'],args:q=>({p_months:Number(filter(q,'months',v=>v===''||/^([3-9]|1\d|2[0-4])$/.test(v))||'12')})},
 };
 
@@ -187,6 +189,14 @@ export const TEACHER_COMMANDS={
  'paper-grade':{rpc:'coaching_paper_grade',valid:b=>only(b,['setId','examId','studentId','answers','submit'])&&isUuid(b.setId)&&isUuid(b.examId)&&isUuid(b.studentId)
    &&Array.isArray(b.answers)&&b.answers.length>=1&&b.answers.length<=300&&b.answers.every(x=>int(x,-1,3))&&typeof b.submit==='boolean',
   args:(b,op)=>({p_set_id:b.setId,p_exam_id:b.examId,p_student_id:b.studentId,p_answers:b.answers,p_submit:b.submit,p_operation_id:op})},
+ 'guardian-share':{rpc:'coaching_guardian_share_write',valid:b=>only(b,['action','studentId','linkId','fields','hours','note'])&&(b.action==='create'?isUuid(b.studentId)&&b.linkId===undefined&&Array.isArray(b.fields)&&b.fields.length>=1&&b.fields.length<=4
+   &&b.fields.every(f=>oneOf(f,['attendance','results','routine','fees']))&&new Set(b.fields).size===b.fields.length&&[24,72,168,720].includes(b.hours)&&(b.note===undefined||text(b.note,200))
+   :b.action==='revoke'&&isUuid(b.linkId)&&b.studentId===undefined&&(b.note===undefined||text(b.note,200))),
+  args:(b,op)=>({p_action:b.action,p_student_id:b.studentId??null,p_link_id:b.linkId??null,p_fields:b.fields??null,p_hours:b.hours??null,p_note:(b.note??'').trim(),p_operation_id:op})},
+ 'alert-pause':{rpc:'coaching_alert_pause_write',valid:b=>only(b,['action','pauseId','data'])&&(b.action==='create'?b.pauseId===undefined&&only(b.data,['studentId','type','from','to','reason'])&&isUuid(b.data.studentId)
+   &&oneOf(b.data.type,['all','absence','low_attendance','overdue_fees'])&&DATE.test(b.data.from??'')&&(b.data.to===undefined||b.data.to===''||(DATE.test(b.data.to)&&b.data.to>=b.data.from))&&text(b.data.reason,300,3)
+   :b.action==='cancel'&&isUuid(b.pauseId)&&only(b.data,[])),
+  args:(b,op)=>({p_action:b.action,p_pause_id:b.pauseId??null,p_data:b.data,p_operation_id:op})},
 };
 
 /** Larger JSON bodies for question content and Smart Scan imports; everything else stays at 12 KB. */

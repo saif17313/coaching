@@ -1,6 +1,6 @@
 import 'server-only';
 /** Anonymous, allow-listed verification lookups (Student ID card, question-paper set). No auth, no personal data beyond the projection. */
-const ALLOWED=new Set(['coaching_public_verify_student','coaching_public_verify_paper_set']);
+const ALLOWED=new Set(['coaching_public_verify_student','coaching_public_verify_paper_set','coaching_public_guardian_view']);
 function config(){const raw=process.env.SUPABASE_URL,key=process.env.SUPABASE_ANON_KEY;
  if(!raw||!key||key.length>4096||/[\x00-\x20\x7f]/.test(key))return null;
  let root:URL;try{root=new URL(raw);}catch{return null;}
@@ -8,7 +8,7 @@ function config(){const raw=process.env.SUPABASE_URL,key=process.env.SUPABASE_AN
  const local=process.env.NODE_ENV==='development'&&process.env.COACHING_LOCAL_SUPABASE_TESTING==='allow-loopback-54321'&&root.protocol==='http:'&&root.hostname==='127.0.0.1'&&root.port==='54321';
  if(!(hosted||local)||root.username||root.password||root.pathname!=='/'||root.search||root.hash)return null;return {root,key};}
 export const TOKEN_PATTERN=/^[A-Za-z0-9_-]{40,64}$/;
-export async function publicVerify(name:'coaching_public_verify_student'|'coaching_public_verify_paper_set',token:string):Promise<Record<string,unknown>|null>{
+export async function publicVerify(name:'coaching_public_verify_student'|'coaching_public_verify_paper_set'|'coaching_public_guardian_view',token:string):Promise<Record<string,unknown>|null>{
  if(!ALLOWED.has(name))return null;
  if(!TOKEN_PATTERN.test(token))return {status:'invalid'};
  const c=config();if(!c)return null;

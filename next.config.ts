@@ -22,6 +22,11 @@ const nextConfig: NextConfig = {
         { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
         { key: "Referrer-Policy", value: "no-referrer" },
       ] },
+      { source: "/share/:path*", headers: [
+        { key: "Cache-Control", value: "private, no-store" },
+        { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+        { key: "Referrer-Policy", value: "no-referrer" },
+      ] },
       // Self-hosted OCR engine and language models: public, versioned by package, cached for a week.
       { source: "/ocr/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }] },
     ];
