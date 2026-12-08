@@ -74,5 +74,24 @@ actual camera photo is still pending (owner device).
 Manual entry of a 4-option MCQ with formula in the editor: E2E step completes in ≈15 s scripted; human timing not measured. Scan import
 saves typing but every card still needs a teacher check and an explicit answer.
 
-## 5. Not yet measured (pending)
-Lighthouse / PageSpeed for public and portal pages; physical print + QR scan; real Android camera; screen-reader pass; 200% zoom.
+## 5. Public site performance (Lighthouse 12.8.2, median of 3 runs, mobile = default throttled Moto G Power profile)
+PageSpeed Insights API was tried first and returned **HTTP 429 (daily anonymous quota exceeded)**, so Lighthouse (same engine) was run locally.
+Baseline = deployed live site (old build). Before/after = local production build of this branch against the same live CMS content (public reads only).
+
+| Page | Form | Live baseline | Local before fixes | Local after fixes |
+|---|---|---|---|---|
+| Home | mobile perf / LCP / TBT / weight | 43 / 14.3 s / 1400 ms / 3.3 MB | 45 / 15.8 s / 1650 ms / 3.3 MB | **60 / 5.0 s / 843 ms / 0.75 MB** |
+| Home | desktop perf / LCP | 71 / 2.7 s | 67 / 2.9 s | 67–82 / 1.2–1.6 s (3D variance) |
+| Home | a11y / BP / SEO | 96 / 100 / 91 | 96 / 100 / 91 | **100** / 100 / 91 |
+| About | mobile / desktop | 72 / 95 | — | **84 / 99** |
+| Courses | mobile / desktop | — | — | 84 / 97 |
+| Contact | mobile / desktop | — | — | 58 / 99 (mobile TBT ~1 s, not yet investigated) |
+| /verify/student (invalid token) | mobile / desktop | — | — | 89 / 100 (SEO 60 by design: noindex) |
+
+Fixes: preloaded hero portrait (was lazy), resized WebP + srcset for published images, no WebGL on phones, meta description fallback, 24 px carousel targets.
+**SEO 91** remains a lab artefact: Next 16 streams metadata to non-bot user agents (Lighthouse included); Google/Bing crawlers receive blocking metadata (Next default bot list). We did not add a Lighthouse-specific path.
+Remaining mobile cost on Home: style/layout ~1.3 s and main-thread other ~1.4 s from large stylesheets and many home sections — needs the planned public-site simplification; 90+ on mobile not reached.
+Field (CrUX) data: not available for this origin in this session.
+
+## 6. Not yet measured (pending)
+Authenticated portal Lighthouse; physical print + phone QR scan of papers and ID cards; real Android camera OCR; screen-reader pass; 200% zoom; landscape.

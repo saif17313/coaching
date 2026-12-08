@@ -52,19 +52,30 @@ Bugs found and fixed by this run: undefined `TOKEN` (QR scan/key lookup returned
 Not yet: Smart Scan with real camera photos (OCR benchmark), physical print + phone scan.
 
 ### Verification at this checkpoint
-- `npm test`: **827/827 pass** · `npx tsc --noEmit`: pass · `npx eslint src tests scripts`: 0 errors (30 warnings) · `next build`: pass.
+- `npm test`: **830/830 pass** · `npx tsc --noEmit`: pass · `npx eslint src tests scripts`: 0 errors (30 warnings) · `next build`: pass.
 - `npm run test:db`: replays all migrations on PGlite and runs V4 scenarios (also run by `npm test`).
 
-## Next actions (in order)
-1. Commit slice; browser test portal pages with a local dev server + teacher account (Playwright at `%TEMP%\educentre-audit-tools`). Requires `COACHING_ENABLE_MUTATION_APIS` for writes.
-2. OCR benchmark with ground truth; fix parser/preprocessing from evidence.
-3. Fix receipt PDF Bengali shaping using `src/server/pdf/text-engine.mjs`.
-4. Mobile shell: bottom nav + More, compact header, global search (V3-05, §7).
-5. Public website upgrade (V3-04): per-page header backgrounds (CMS), About dedupe, footer redesign, reviews, image-overlay depth cards; remove WebGL from critical path if measured.
-6. S05 guardian share link, S04 alerts/pause, S03 templates + SMS adapter OFF.
-7. U01–U14/A-series office & finance upgrades (largest remaining scope).
-8. Lighthouse/PSI, audit (03 prompt), owner guide bn/en, release checklist.
+### Later slices (2026-12-08)
+- OCR benchmark + evidence-driven parser, auto-straighten, upscaling — see qa-performance-report §4.
+- Receipt PDFs shaped with HarfBuzz (Bengali fixed).
+- Mobile shell: 57 px header, bottom nav, More sheet with page/Student search, Today panel, compact KPIs.
+- CMS page-header backgrounds — migration  **applied locally, hosted push pending owner approval** (auto-mode blocked the push).
+- Public perf: resized WebP route + srcset, preloaded hero, no WebGL on phones (Home mobile 45→60).
+- Guardian links + alerts/pauses — migration  **pending hosted push**.
+- Docs: owner-guide-bn-en, feature-traceability, implementation-report, release-checklist, asset-provenance, redundancy-audit, final-owner-summary, screenshots/.
+- Gates at last commit: 830/830 tests, 3/3 DB scenario files, tsc, eslint 0 errors, build OK, browser E2E 18/18 (local stack).
 
+## Next actions (in order)
+1. Owner approval → {"_tag":"Error","error":{"code":"UnrecognizedOption","message":"Unrecognized flag: --linked\ in command supabase db push"}} (two pending migrations) → deploy → release-checklist §4 smoke.
+2. Office/finance: U01 quick admission, U02 activation code, U09/U10 collection + verification inbox, U13 cash close, A10 combined payment.
+3. Public site simplification (About merge, footer, reviews) and mobile Home 90+ (CSS weight, sections).
+4. S03 DB message templates + SMS adapter (OFF), notification centre integration.
+5. Role matrix (Owner/Cashier/Receptionist), fixture archiving, readable audit log, password change.
+6. Final independent audit (Documentation/03 prompt) after the above.
+
+## Local test stack (for the next session)
+ (V4_E2E_DIR=folder) ; dev server on :3200 with SUPABASE_URL=http://127.0.0.1:54321, local demo keys,
+COACHING_LOCAL_SUPABASE_TESTING=allow-loopback-54321, COACHING_ENABLE_MUTATION_APIS=enabled-after-db-verification; then .
 ## Not done / honest limits
 - Single-institution data model; multi-tenant `tenant_id` and Owner/Manager/Cashier role matrix not introduced (all staff are the existing `teacher` role). Documented as a scope decision, not a security bypass.
 - Nothing deployed to Vercel; live site still runs the previous code (new DB tables are unused until deploy).
