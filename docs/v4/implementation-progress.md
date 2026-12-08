@@ -92,8 +92,12 @@ Migration `20261208180000_v4_student_access_codes.sql` — **applied locally, ho
 - Student admission form (owner's paper form) + Student-ID login activation — commit 6b6e104, migration `20261208190000_v4_student_form_and_id_login.sql` **applied locally only; live push blocked by auto-mode pending explicit owner approval**. Do NOT fast-forward main before that migration is live (the code-entry route expects the new redeem result; recovery would fail).
 - Browser (local): office Quick admission → activation code → Student activates with ID + code → signs in with Student ID → fills form (92%) → guardian locked; all 13 Student pages open without errors.
 
+### Live (2026-12-09, later)
+- Owner approved 20261208190000 → pushed live (dry-run first); main fast-forwarded; Student form + Student-ID activation deployed.
+- Account access page redesigned (Student code / Staff email tabs); staff email reset (generic reply, rate limits, recovery links handled on /portal/accept-invite; staff 12+ chars) — verified locally with the mail catcher. Production needs `<origin>/portal/accept-invite` in Supabase Auth redirect URLs (already used by invitations).
+- Website app layer: phone dock, desktop tilt/glare + magnetic buttons, scroll progress, hero glide (transform only); calendar upcoming strip, today glow, swipe, phone agenda default, dots. Lighthouse local build vs live content: home 79/97, calendar 86/100, a11y 100.
+
 ## Next actions (in order)
-0. Owner approval → `npx supabase db push --remote --dry-run` (expect only 20261208190000) → push → fast-forward main → wait for Vercel → smoke /portal/recover and Student form.
 1. Owner approval → push the five pending migrations (`npx supabase db push --linked`, confirm only 20261208140000, 20261208150000, 20261208160000, 20261208170000 and 20261208180000 are listed) → deploy → release-checklist §4 smoke.
 2. Owner decision on no-email activation (blocked by Supabase Auth; options in the owner guide §13).
 3. Public site simplification (About merge, footer, reviews) and mobile Home 90+ (CSS weight, sections).
