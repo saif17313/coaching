@@ -25,7 +25,10 @@ type Tab='bank'|'scan'|'generate'|'papers'|'key';
 
 /** Teacher → Question bank & papers (MCQ only): authoring, Smart Scan import, sets, PDFs, answer keys, grading. */
 export function QuestionBankWorkspace({batches}:{batches:{id:string;name:string}[]}){
- const [batchId,setBatchId]=useState(batches[0]?.id??''),[syllabus,setSyllabus]=useState<Syllabus|null>(null),[subjectId,setSubjectId]=useState('');
+ // Remembers the last batch/subject on this device (never overrides an explicit choice).
+ const [batchId,setBatchIdState]=useState(()=>{try{const v=localStorage.getItem('qb.batch');if(v&&batches.some(b=>b.id===v))return v;}catch{}return batches[0]?.id??'';}),[syllabus,setSyllabus]=useState<Syllabus|null>(null),[subjectId,setSubjectIdState]=useState(()=>{try{return localStorage.getItem('qb.subject')??'';}catch{return '';}});
+ const setBatchId=(v:string)=>{setBatchIdState(v);try{localStorage.setItem('qb.batch',v);}catch{}};
+ const setSubjectId=(v:string|((p:string)=>string))=>setSubjectIdState(prev=>{const next=typeof v==='function'?v(prev):v;try{localStorage.setItem('qb.subject',next);}catch{}return next;});
  const [settings,setSettings]=useState<Settings|null>(null),[tab,setTab]=useState<Tab>('bank'),[notice,setNotice]=useState(''),[error,setError]=useState('');
  const [keyToken,setKeyToken]=useState<string|null>(null);
  useEffect(()=>{if(!batchId&&batches[0])void Promise.resolve().then(()=>setBatchId(batches[0].id));},[batches,batchId]);

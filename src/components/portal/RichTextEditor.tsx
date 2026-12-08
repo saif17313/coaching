@@ -18,7 +18,7 @@ export function MathView({src}:{src:string}){return <span dangerouslySetInnerHTM
 function serialize(root:HTMLElement):RichDoc{
  const blocks:RichDoc['blocks']=[];let loose:Inline[]|null=null;
  const walk=(node:Node,marks:Set<Mark>,out:Inline[])=>{
-  if(node.nodeType===Node.TEXT_NODE){const v=(node.nodeValue??'').replace(/ /g,' ').replace(/​/g,'');if(v)out.push({t:'text',v,m:[...marks]});return;}
+  if(node.nodeType===Node.TEXT_NODE){const v=(node.nodeValue??'').replace(/ /g,' ').replace(/​/g,'').replace(/ {2,}/g,' ');if(v)out.push({t:'text',v,m:[...marks]});return;}
   if(!(node instanceof HTMLElement))return;
   if(node.classList.contains('rt-math')){out.push({t:'math',v:node.dataset.math??''});return;}
   const tag=node.tagName;if(tag==='BR'){out.push({t:'br'});return;}
@@ -80,8 +80,20 @@ export function RichTextEditor({value,onChange,label,placeholder,minRows=2,compa
  const insertMath=(src:string)=>{
   const el=mathEl.current;mathEl.current=null;
   if(el){el.dataset.math=src;el.innerHTML=mathHtml(src);el.setAttribute('aria-label',`Formula ${src} (press Enter to edit)`);setMath(null);emit();return;}
-  restore();const span=`<span class="rt-math" contenteditable="false" data-math="${esc(src)}" tabindex="0" role="button" aria-label="Formula ${esc(src)} (press Enter to edit)">${mathHtml(src)}</span>&nbsp;`;
-  document.execCommand('insertHTML',false,span);setMath(null);emit();};
+  // Insert with the Range API (execCommand('insertHTML') can split the paragraph around a non-editable span).
+  restore();const root=ref.current;if(!root)return;
+  const span=document.createElement('span');span.className='rt-math';span.contentEditable='false';span.dataset.math=src;span.tabIndex=0;span.setAttribute('role','button');
+  span.setAttribute('aria-label',`Formula ${src} (press Enter to edit)`);span.innerHTML=mathHtml(src);
+  const space=document.createTextNode(' ');const sel=window.getSelection();
+  let range=sel&&sel.rangeCount&&root.contains(sel.getRangeAt(0).startContainer)?sel.getRangeAt(0):null;
+  if(!range){range=document.createRange();const last=root.lastElementChild??root;range.selectNodeContents(last);range.collapse(false);}
+  range.deleteContents();
+  const host=range.startContainer===root?(root.lastElementChild&&root.lastElementChild.tagName==='P'?root.lastElementChild:null):null;
+  if(host){range.selectNodeContents(host);range.collapse(false);}
+  const br=range.startContainer instanceof HTMLElement?range.startContainer.querySelector(':scope > br:only-child'):null;if(br)br.remove();
+  range.insertNode(space);range.insertNode(span);
+  const after=document.createRange();after.setStartAfter(space);after.collapse(true);sel?.removeAllRanges();sel?.addRange(after);
+  void esc;setMath(null);emit();};
  const onKey=(e:KeyboardEvent<HTMLDivElement>)=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='m'){e.preventDefault();keep();mathEl.current=null;setMath({src:''});}
   const t=e.target as HTMLElement;if(e.key==='Enter'&&t.classList?.contains('rt-math')){e.preventDefault();mathEl.current=t;setMath({src:t.dataset.math??''});}

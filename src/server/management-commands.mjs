@@ -7,6 +7,8 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const PERIOD=/^\d{4}-(0[1-9]|1[0-2])$/;
 const DATE=/^\d{4}-\d{2}-\d{2}$/;
 const CONTROL=/[\x00-\x1f\x7f]/;
+/** Opaque Student ID / paper-set token (base64url, 40–64 chars). */
+export const TOKEN=/^[A-Za-z0-9_-]{40,64}$/;
 export const isUuid=value=>typeof value==='string'&&UUID.test(value);
 const plain=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const text=(value,max,min=0)=>typeof value==='string'&&value.length<=max&&value.trim().length>=min&&!CONTROL.test(value);

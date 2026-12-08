@@ -1,5 +1,5 @@
 /* Question bank, rich-text/math editor, Smart Scan & Import, papers and grading. Mobile-first. */
-.qb{--qb-line:#dcebe7;--qb-ink:#0b2c40;--qb-muted:#5a7682;--qb-brand:#0a5f5a;--qb-gold:#c9a24a}
+:root{--qb-line:#dcebe7;--qb-ink:#0b2c40;--qb-muted:#5a7682;--qb-brand:#0a5f5a;--qb-gold:#c9a24a}
 .qb-scope{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .qb-scope label,.qb-meta label,.ss-setup label,.qb-gen label,.qb-key label{display:grid;gap:4px;font-weight:650;font-size:.86rem}
 .qb select,.qb input:not([type=checkbox]):not([type=radio]):not([type=range]),.qb textarea,.v4-sheet textarea{min-height:44px;padding:8px 10px;border:1px solid var(--qb-line,#dcebe7);border-radius:10px;font-size:16px;background:#fff;color:inherit;font-family:inherit}

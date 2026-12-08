@@ -21,3 +21,4 @@ Thumbs.db
 # Local-only tool configuration (may contain access tokens)
 .mcp.json
 .claude/settings.local.json
+.tmp-v4-e2e/

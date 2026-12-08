@@ -40,8 +40,19 @@ Migration `20261208130000_v4_question_bank_papers.sql` — **db-applied** 2026-1
 - `src/client/ocr-engine.ts` (one worker per session, stages, cancel, terminate), `src/client/image-tools.ts` (EXIF-safe decode, rotate/deskew/enhance/threshold, crop, compress, sharpness), `src/shared/mcq-parser.mjs` (deterministic; never guesses answers; printed key = candidate only).
 - Tests: `tests/mcq-parser.test.mjs` (10). **OCR accuracy/mobile benchmark: pending** (plan: render known-truth pages with the PDF engine, degrade, run tesseract.js in Node + throttled Playwright).
 
+### Browser verification (2026-12-08, isolated local Supabase in Docker, fictional data)
+Hosted DB was not used for write tests (it is the live site's data). `scripts/v4/local-fixtures.mjs` + `scripts/v4/e2e-local.mjs`, Next dev on :3200 with `COACHING_LOCAL_SUPABASE_TESTING`.
+**18/18 steps pass**: attendance day view; roster mark-all/absent/save/finalize (DB: absent,present,present + finalized); quick scan with
+overlapping Physics+Math → choose sheet → Math recorded Late via QR; ID card QR; feature settings save (revision++); MCQ with inline formula
+via editor (active, ready); paste-text import (2 drafts, 1 ready after confirming printed-key suggestion); 3 shuffled sets via UI + paper/key
+PDF download (rendered, options shuffled per set); answer key by set code; desktop pages no overflow; Student My attendance / My ID card;
+Student → teacher APIs 403; public Student verify valid without PII; public set page without answers.
+Bugs found and fixed by this run: undefined `TOKEN` (QR scan/key lookup returned 503); CSS tokens not available in portalled screens
+(selected P/L/A/E invisible); formula insert split paragraphs (now Range API); switch rows stacked; batch/subject now remembered.
+Not yet: Smart Scan with real camera photos (OCR benchmark), physical print + phone scan.
+
 ### Verification at this checkpoint
-- `npm test`: **825/825 pass** · `npx tsc --noEmit`: pass · `npx eslint src tests scripts`: 0 errors (30 warnings) · `next build`: pass.
+- `npm test`: **827/827 pass** · `npx tsc --noEmit`: pass · `npx eslint src tests scripts`: 0 errors (30 warnings) · `next build`: pass.
 - `npm run test:db`: replays all migrations on PGlite and runs V4 scenarios (also run by `npm test`).
 
 ## Next actions (in order)
