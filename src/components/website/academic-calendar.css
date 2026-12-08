@@ -8,3 +8,28 @@
 @media(max-width:1000px){.ec-cal-layout{grid-template-columns:minmax(0,1fr)}.ec-cal-sidebar{border-left:0;border-top:1px solid var(--cal-line);border-radius:0 0 24px 24px}.ec-cal-day{min-height:98px}.ec-cal-board{border-radius:0}.ec-cal-legend{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:600px){.ec-cal-header{padding:28px 14px 20px;gap:12px}.ec-cal-header p{font-size:11px}.ec-cal-clock{display:none}.ec-cal-tools{padding:18px 12px 14px;gap:12px}.ec-cal-navigation{gap:4px}.ec-cal-navigation h3{font-size:15px;margin-left:5px}.ec-cal-views{width:100%}.ec-cal-views button{flex:1}.ec-cal-filters{padding:0 12px 18px;gap:7px}.ec-cal-filters label{flex:1;min-width:100px}.ec-cal-day{min-height:85px;padding:5px 2px}.ec-calendar .ec-cal-event{font-size:9px;padding:3px 1px}.ec-cal-weekdays span{font-size:10px}.ec-cal-agenda{padding:10px}.ec-calendar .ec-cal-agenda-event{gap:10px;padding:10px}.ec-cal-agenda-event em{display:none}.ec-cal-form-grid{grid-template-columns:1fr}.ec-cal-form{padding:16px}.ec-calendar{border-radius:18px}.ec-cal-grid.is-week .ec-cal-day{min-height:220px}}
 @media(prefers-reduced-motion:reduce){.ec-calendar *{transition:none!important;animation:none!important}}
+/* V4 enhancements: upcoming strip with countdowns, today glow, phone-friendly month cells. */
+.ec-cal-upcoming{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:10px;padding:14px 22px 4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.ec-cal-upcoming::-webkit-scrollbar{display:none}
+.ec-cal-up{scroll-snap-align:start;display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;padding:10px;border-radius:16px;border:1px solid var(--cal-line);background:#fff;text-align:left;cursor:pointer;
+ box-shadow:0 10px 24px -20px #16314e;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s}
+.ec-cal-up:hover{transform:translateY(-2px);box-shadow:0 16px 30px -20px #16314e}
+.ec-cal-up-date{display:grid;place-items:center;height:52px;border-radius:12px;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.06em;background:linear-gradient(150deg,#1d4f7a,#16314e)}
+.ec-cal-up-date b{font-size:20px;line-height:1;letter-spacing:0}
+.ec-cal-up.is-holiday .ec-cal-up-date{background:linear-gradient(150deg,#e0614f,#b3392b)}.ec-cal-up.is-exam .ec-cal-up-date{background:linear-gradient(150deg,#4a5fd6,#2f3fa0)}
+.ec-cal-up.is-event .ec-cal-up-date{background:linear-gradient(150deg,#1f9a72,#137052)}.ec-cal-up.is-deadline .ec-cal-up-date{background:linear-gradient(150deg,#9a5bd0,#6b3aa0)}
+.ec-cal-up-text{display:grid;gap:3px;min-width:0}.ec-cal-up-text strong{font-size:14px;color:var(--cal-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ec-cal-up-text small{font-size:12px;color:var(--cal-muted);font-weight:600}
+.ec-cal-up-empty{margin:0;padding:12px 14px;border-radius:14px;background:#f4f7fa;color:var(--cal-muted);font-size:13px}
+.ec-calendar [aria-current="date"],.ec-calendar .is-today{position:relative}
+.ec-calendar .is-today::after{content:"";position:absolute;inset:3px;border-radius:12px;box-shadow:0 0 0 2px #1d4f7a,0 0 18px #1d4f7a44;pointer-events:none;animation:ec-today 2.4s ease-in-out infinite}
+@keyframes ec-today{50%{box-shadow:0 0 0 2px #1d4f7a,0 0 26px #1d4f7a66}}
+@media(max-width:640px){
+ .ec-calendar{border-radius:20px;margin:18px 0 30px}
+ .ec-cal-header{padding:26px 16px 16px;gap:12px}.ec-cal-clock{display:none}
+ .ec-cal-upcoming{padding:12px 12px 2px;grid-auto-columns:82%}
+ .ec-calendar .ec-cal-event{font-size:0;padding:0;width:8px;height:8px;min-height:0;border-radius:50%;display:inline-block;margin:1px}
+ .ec-calendar .ec-cal-event i{display:none}
+}
+@media(prefers-reduced-motion:reduce){.ec-calendar .is-today::after{animation:none}.ec-cal-up{transition:none}}
+@media(max-width:640px){.ec-calendar .ec-cal-event{background:#1d4f7a}.ec-calendar .ec-cal-event.is-holiday{background:#e0614f}.ec-calendar .ec-cal-event.is-exam{background:#4a5fd6}.ec-calendar .ec-cal-event.is-event{background:#1f9a72}.ec-calendar .ec-cal-event.is-deadline{background:#9a5bd0}}
+.ec-calendar .is-outside .ec-cal-date{color:#5f7184}
