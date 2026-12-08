@@ -1,0 +1,95 @@
+/* EduCentre premium layer (2026-12-09): illustrated page headers, light CTA band, premium course carousel,
+   calendar polish. Builds on the existing navy/teal/gold tokens. Motion = transform/opacity only; off for reduced motion. */
+.tale-site{--pp-ink:#12304d;--pp-teal:#0f7a6c;--pp-navy:#16314e;--pp-gold:#c9a24a;--pp-muted:#58708a}
+
+/* ---------- Interior page header (no photo): aurora mesh + page-themed scene ---------- */
+.tale-site .v4-page-hero.has-scene{min-height:clamp(300px,32vw,420px);display:grid;align-items:center;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;
+ padding:clamp(40px,6vw,84px) max(20px,calc((100% - 1192px)/2)) clamp(44px,6vw,80px)!important;border-bottom:0!important;
+ background:radial-gradient(38% 70% at 86% 22%,rgba(15,122,108,.20),transparent 70%),radial-gradient(32% 60% at 70% 92%,rgba(201,162,74,.20),transparent 70%),
+  radial-gradient(40% 80% at 4% 100%,rgba(29,79,122,.10),transparent 70%),linear-gradient(135deg,#fbfaf5 0%,#f1f7f5 55%,#eef3f8 100%)!important}
+.tale-site .v4-page-hero.has-scene::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background-image:radial-gradient(rgba(18,48,77,.13) 1px,transparent 1.4px);background-size:22px 22px;
+ -webkit-mask-image:radial-gradient(70% 90% at 80% 40%,#000 20%,transparent 75%);mask-image:radial-gradient(70% 90% at 80% 40%,#000 20%,transparent 75%)}
+.tale-site .v4-page-hero.has-scene::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;width:auto;background:linear-gradient(90deg,transparent,rgba(201,162,74,.55),transparent)}
+.tale-site .v4-page-hero.has-scene h1{margin:0;color:var(--pp-ink);font-size:clamp(2.1rem,1.4rem + 3vw,3.7rem);line-height:1.04;letter-spacing:-.02em;text-wrap:balance}
+.tale-site .v4-page-hero.has-scene p{margin:0;color:var(--pp-muted);font-size:clamp(1rem,.95rem + .3vw,1.14rem);max-width:58ch}
+.tale-site .v4-page-hero.has-scene .tale-eyebrow{display:inline-flex;align-items:center;gap:8px;justify-self:start;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.7);
+ border:1px solid rgba(201,162,74,.35);color:#8a6a1f;letter-spacing:.14em;font-size:.7rem;backdrop-filter:blur(6px)}
+.tale-site .v4-page-hero.has-scene .tale-eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--pp-teal);box-shadow:0 0 0 4px rgba(15,122,108,.15)}
+
+.phs{position:relative;justify-self:center;width:clamp(240px,30vw,380px);aspect-ratio:1;display:grid;place-items:center;pointer-events:none}
+.phs-orb{position:absolute;inset:12%;border-radius:50%;background:radial-gradient(circle at 32% 28%,#ffffff 0%,#dff1ec 28%,#9fd2c6 60%,#2f8d82 100%);
+ box-shadow:inset -18px -24px 50px rgba(12,58,72,.35),inset 10px 10px 30px rgba(255,255,255,.8),0 40px 80px -30px rgba(12,58,72,.55)}
+.phs-ring{position:absolute;inset:2%;border-radius:50%;border:1.5px dashed rgba(18,48,77,.22)}
+.phs-core{position:relative;z-index:2;width:34%;aspect-ratio:1;display:grid;place-items:center;border-radius:28%;color:var(--pp-navy);
+ background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(255,255,255,.65));border:1px solid rgba(255,255,255,.9);box-shadow:0 24px 40px -20px rgba(12,40,64,.55),inset 0 1px 0 #fff;backdrop-filter:blur(8px)}
+.phs-core svg{width:56%;height:56%}
+.phs-chip{position:absolute;z-index:3;padding:9px 14px;border-radius:14px;font:700 .82rem/1 var(--font-site-sans,system-ui),sans-serif;color:var(--pp-ink);white-space:nowrap;
+ background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);box-shadow:0 16px 30px -18px rgba(12,40,64,.5);backdrop-filter:blur(10px)}
+.phs-chip-0{top:8%;left:-4%}.phs-chip-1{top:42%;right:-8%}.phs-chip-2{bottom:6%;left:10%}
+.phs-chip-0::before,.phs-chip-1::before,.phs-chip-2::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.phs-chip-0::before{background:var(--pp-teal)}.phs-chip-1::before{background:var(--pp-gold)}.phs-chip-2::before{background:#4a6fd6}
+@media (prefers-reduced-motion:no-preference){
+ .phs-ring{animation:phs-spin 48s linear infinite}
+ .phs-core{animation:phs-float 7s ease-in-out infinite}
+ .phs-chip-0{animation:phs-float 6s ease-in-out infinite}.phs-chip-1{animation:phs-float 7.5s .8s ease-in-out infinite}.phs-chip-2{animation:phs-float 6.8s 1.6s ease-in-out infinite}
+ @keyframes phs-spin{to{transform:rotate(360deg)}}
+ @keyframes phs-float{50%{transform:translateY(-10px)}}
+}
+@media(max-width:760px){
+ .tale-site .v4-page-hero.has-scene{grid-template-columns:1fr;min-height:0;gap:14px;padding-top:34px!important;padding-bottom:30px!important}
+ .phs{width:100%;max-width:340px;aspect-ratio:auto;height:118px;justify-self:start}
+ .phs-orb,.phs-ring{display:none}
+ .phs-core{position:absolute;left:0;top:50%;width:64px;margin-top:-32px;border-radius:20px}
+ .phs-chip{position:absolute}.phs-chip-0{top:6px;left:80px}.phs-chip-1{top:44px;left:150px;right:auto}.phs-chip-2{bottom:4px;left:86px}
+}
+
+/* ---------- Page chips bar: slimmer, glassy ---------- */
+.tale-site .musa-discover{border-radius:18px;background:rgba(255,255,255,.78);backdrop-filter:blur(12px);border:1px solid rgba(18,48,77,.08);box-shadow:0 14px 30px -24px rgba(12,40,64,.5)}
+
+/* ---------- CTA band: light, premium (was full navy) ---------- */
+.tale-site .tale-block.tale-banner{position:relative;isolation:isolate;overflow:hidden;color:var(--pp-ink)!important;text-align:center;border-radius:30px!important;
+ border:1.5px solid transparent!important;
+ background:linear-gradient(#fffdf8,#fffdf8) padding-box,linear-gradient(120deg,rgba(15,122,108,.55),rgba(201,162,74,.75),rgba(29,79,122,.55)) border-box!important;
+ box-shadow:0 40px 80px -50px rgba(12,40,64,.55)!important;padding:clamp(40px,6vw,72px) clamp(20px,5vw,64px)!important}
+.tale-site .tale-block.tale-banner::before{content:"";position:absolute;inset:-30%;z-index:-1;pointer-events:none;
+ background:radial-gradient(30% 40% at 18% 30%,rgba(15,122,108,.16),transparent 70%),radial-gradient(28% 38% at 82% 70%,rgba(201,162,74,.22),transparent 70%),radial-gradient(24% 30% at 60% 10%,rgba(74,111,214,.10),transparent 70%)}
+.tale-site .tale-block.tale-banner::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+ background-image:radial-gradient(rgba(18,48,77,.12) 1px,transparent 1.4px);background-size:20px 20px;-webkit-mask-image:linear-gradient(180deg,transparent,#000 40%,transparent);mask-image:linear-gradient(180deg,transparent,#000 40%,transparent)}
+.tale-site .tale-banner h2{color:var(--pp-ink)!important;font-size:clamp(1.7rem,1.2rem + 2.2vw,2.8rem);letter-spacing:-.02em;text-wrap:balance;margin:14px auto 10px;max-width:22ch}
+.tale-site .tale-banner p{color:var(--pp-muted)!important;max-width:56ch;margin:0 auto}
+.tale-site .tale-banner-mark{display:inline-grid;place-items:center;padding:8px;border-radius:20px;background:#fff;box-shadow:0 16px 30px -18px rgba(12,40,64,.5),0 0 0 6px rgba(201,162,74,.12)}
+.tale-site .tale-banner-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:22px}
+.tale-site .tale-banner-actions a{min-height:48px;display:inline-flex;align-items:center;gap:10px;padding:0 22px;border-radius:99px;font-weight:800;text-decoration:none;transition:transform .18s,box-shadow .18s}
+.tale-site .tale-banner-actions a.tale-banner-primary{color:#fff!important;background:linear-gradient(135deg,var(--pp-teal),var(--pp-navy))!important;border:0!important;box-shadow:0 18px 32px -18px rgba(12,40,64,.8)}
+.tale-site .tale-banner-actions a.tale-banner-secondary{color:var(--pp-ink)!important;background:rgba(255,255,255,.85)!important;border:1px solid rgba(18,48,77,.16)!important}
+.tale-site .tale-banner-actions a:hover{transform:translateY(-2px)}
+.tale-site .tale-banner-actions a:focus-visible{outline:3px solid var(--pp-gold);outline-offset:3px}
+
+/* ---------- Home course carousel: premium glass cards ---------- */
+.tale-site .tale-carousel-card{border-radius:26px!important;overflow:hidden;box-shadow:0 34px 60px -34px rgba(10,30,52,.75),inset 0 0 0 1px rgba(255,255,255,.14)!important}
+.tale-site .tale-carousel-card::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 22%),linear-gradient(0deg,rgba(8,22,40,.55),transparent 55%)}
+.tale-site .tale-carousel-card.is-current{box-shadow:0 44px 80px -36px rgba(10,30,52,.85),0 0 0 2px rgba(201,162,74,.55),inset 0 0 0 1px rgba(255,255,255,.2)!important}
+.tale-site .tale-carousel-copy{position:relative;z-index:2}
+.tale-site .tale-carousel-controls button{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.9);border:1px solid rgba(18,48,77,.12);box-shadow:0 12px 24px -16px rgba(12,40,64,.6);transition:transform .15s}
+.tale-site .tale-carousel-controls button:hover{transform:translateY(-2px)}
+.tale-site .tale-carousel-dots{gap:8px}
+.tale-site .tale-carousel-dots button{width:10px!important;height:10px!important;border-radius:99px!important;background:#cfd9e3!important;transition:width .3s,background .3s}
+.tale-site .tale-carousel-dots button[aria-current="true"],.tale-site .tale-carousel-dots button[aria-pressed="true"],.tale-site .tale-carousel-dots button.is-active{width:34px!important;background:linear-gradient(90deg,var(--pp-teal),var(--pp-gold))!important}
+
+/* ---------- Calendar polish ---------- */
+.tale-site .ec-cal-header{background:linear-gradient(120deg,#f6fbf9,#eef4fa 60%,#fbf7ee)!important}
+.tale-site .ec-cal-filters label>.sr-only{position:static;width:auto;height:auto;margin:0 0 6px;overflow:visible;clip:auto;white-space:normal;display:block;
+ font:800 10.5px/1.2 var(--font-site-sans,system-ui),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--pp-muted)}
+.tale-site .ec-cal-filters input,.tale-site .ec-cal-filters select{min-height:44px;border-radius:12px!important;border:1px solid #d9e3ec!important;background:#fbfdfe!important;font-size:14px}
+.tale-site .ec-cal-filters input:focus,.tale-site .ec-cal-filters select:focus{outline:none;border-color:var(--pp-teal)!important;box-shadow:0 0 0 4px rgba(15,122,108,.14)}
+.tale-site .ec-calendar .ec-cal-day{transition:background .15s}
+.tale-site .ec-calendar .ec-cal-day:hover{background:#f4f9fb}
+.tale-site .ec-calendar .ec-cal-day:nth-child(7n){background:#fcfaf4}
+.tale-site .ec-calendar .ec-cal-date{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center}
+.tale-site .ec-calendar .is-today .ec-cal-date{background:linear-gradient(135deg,var(--pp-teal),var(--pp-navy));color:#fff}
+.tale-site .ec-calendar .is-selected:not(.is-today) .ec-cal-date{background:#e4efec;color:var(--pp-ink)}
+.tale-site .ec-cal-sidebar{background:linear-gradient(180deg,#fbfdfc,#f6f9fb)}
+.tale-site .tale-block.tale-banner h2,.tale-site .tale-block.tale-banner p{-webkit-text-fill-color:currentColor!important;background:none!important;text-shadow:none!important}
+.tale-site .tale-block.tale-banner h2{color:var(--pp-ink)!important}.tale-site .tale-block.tale-banner p{color:var(--pp-muted)!important}
