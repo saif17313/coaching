@@ -36,6 +36,9 @@ if(db(`select count(*) from public.class_sessions where batch_id='${B}' and sess
  db(`insert into public.class_sessions(batch_id,subject_id,session_date,start_minute,end_minute,topic,location,created_by) values('${B}','${SUB}','${today}',${s},${e},'ভেক্টরের যোগ','Room 2','${T}')`);
  db(`insert into public.class_sessions(batch_id,session_date,start_minute,end_minute,topic,location,created_by) values('${B2}','${today}',${s},${e},'Algebra','Room 3','${T}')`);
 }
+// Fee rule + admission policy for the quick admission wizard (review required, ৳1,000 paid before approval).
+db(`insert into public.batch_fee_rules(batch_id,effective_from,monthly_fee_minor,admission_fee_minor,due_day,reason,created_by) values('${B}','2026-01',150000,50000,10,'Test fee rule','${T}') on conflict(batch_id,effective_from) do nothing`);
+db(`insert into public.batch_admission_policies(batch_id,require_review,require_settled,minimum_paid_minor,updated_by) values('${B}',true,false,100000,'${T}') on conflict(batch_id) do nothing`);
 // Fictional fees for the office/finance screens: Student 1 owes in two batches, Student 2 reported a bKash payment.
 const plan=(batch,period,amount)=>db(`insert into public.fee_plans(batch_id,bill_period,amount_minor,due_on,label,created_by) values('${batch}','${period}',${amount},'${period}-10','Monthly tuition (Test)','${T}')
  on conflict(batch_id,bill_period) do update set label=excluded.label returning id`);

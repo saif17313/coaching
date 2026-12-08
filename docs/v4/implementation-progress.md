@@ -73,8 +73,17 @@ Migration `20261208160000_v4_office_collection_cash_close.sql` — **applied loc
 - Daily cash close (CashClose): `coaching_cash_day` / `coaching_cash_close_write`, `cash_closings` + immutable `cash_closing_events`; reason required for a difference or a changed opening; reopen needs a reason; late postings on a closed day are flagged.
 - Phone bottom nav "Payments" → "Collect"; Today shortcuts added. `friendlyError` no longer lowercases text that is already a message (affected earlier V4 screens too).
 - Gates: 835/835 tests, 4/4 DB scenario files, tsc, eslint 0 errors, build OK; browser check at 390 px (collect + receipts, approve, reject, cash close) on the local stack.
-1. Owner approval → push the three pending migrations (`npx supabase db push --linked`, confirm only 20261208140000, 20261208150000 and 20261208160000 are listed) → deploy → release-checklist §4 smoke.
-2. Office/finance remaining: U01 quick admission wizard, U02 activation code (check Supabase Auth constraints first; document a blocker rather than weaken auth).
+
+### Quick admission slice (2026-12-08) — U01
+Migration `20261208170000_v4_quick_admission.sql` — **applied locally, hosted push pending owner approval** (functions only).
+- `QuickAdmission.tsx`: Student (dedupe: same phone/name strong, shared guardian mobile = sibling hint) → batch requests → first charge for this Student only (`coaching_admission_charge`: fee rule in force, plan created if missing, monthly + optional admission fee with breakdown) and payment via the embedded Collect fees counter → Review with five gates from `coaching_admission_status` (review, fees vs batch policy, enrollment approval, account, login). "Admitted" only when an enrollment is active; the DB guards decide, the UI explains which gate blocks.
+- Resume: `coaching_admission_unfinished` (last 60 days, no active enrollment) — works across devices; the pre-creation form is kept in sessionStorage only.
+- Partial failure: if the Student is created but details fail, the screen says so and "Try again" reuses the same record (no second Student).
+- Gates: 835/835 tests + new command tests, 5/5 DB scenario files, tsc, eslint 0 errors, build OK; browser at 390 px: create → batch → fee ৳2,000 → collect ৳1,000 → enrollment refused before review (explained) → approve application → approve enrollment → admitted; second run showed the sibling hint.
+
+## Next actions (in order)
+1. Owner approval → push the four pending migrations (`npx supabase db push --linked`, confirm only 20261208140000, 20261208150000, 20261208160000 and 20261208170000 are listed) → deploy → release-checklist §4 smoke.
+2. Office/finance remaining: U02 activation code (check Supabase Auth constraints first; document a blocker rather than weaken auth).
 3. Public site simplification (About merge, footer, reviews) and mobile Home 90+ (CSS weight, sections).
 4. S03 DB message templates + SMS adapter (OFF), notification centre integration.
 5. Role matrix (Owner/Cashier/Receptionist), fixture archiving, readable audit log, password change.

@@ -11,7 +11,9 @@ Branch `feature/v4-effy-edu` (not pushed). Live site = previous build. Do not de
 | `20261208150000_v4_guardian_share_alerts.sql` | **Pending owner approval** | needed for Alerts and Guardian links |
 | `20261208160000_v4_office_collection_cash_close.sql` | **Pending owner approval** | Collect fees, Payment verification, Daily cash close. Adds nullable `payments.payment_group_id` and replaces the duplicate-reference trigger function (same rule, plus: rows of one combined payment may share a reference). Rollback: forward-only fix; the new tables/functions are unused by older code. |
 
-Command (from `coaching/`): `npx supabase db push --linked` → it lists exactly the pending files; confirm only the three above appear.
+| `20261208170000_v4_quick_admission.sql` | **Pending owner approval** | Quick admission: duplicate check, first charge for one Student (no whole-batch billing), gate status, unfinished list. Functions only; no table changes. |
+
+Command (from `coaching/`): `npx supabase db push --linked` → it lists exactly the pending files; confirm only the four above appear.
 Not a migration: `supabase/proposals/20261107120000_dependency_checked_deletes.sql` (never apply without a separate decision).
 
 ## 2. Environment variables (names only)
@@ -32,6 +34,7 @@ Not a migration: `supabase/proposals/20261107120000_dependency_checked_deletes.s
 - [ ] Collect fees: one real small cash payment across two dues → two receipts with numbers; Payment history shows both rows.
 - [ ] Payment verification: one pending Student report shows balance/duplicate hints; approve or reject with reason.
 - [ ] Daily cash close: count the drawer, close the day, then reopen with a reason and close again.
+- [ ] Quick admission: admit one real new Student end to end (details → batch → first fee → payment → approve application → approve enrollment); check the receipt and ID card.
 - [ ] Receipt PDF with a Bengali name prints correctly.
 - [ ] About page header image set in CMS → preview → publish → visible.
 

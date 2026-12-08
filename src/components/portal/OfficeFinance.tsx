@@ -60,8 +60,8 @@ function StudentPicker({onPick}:{onPick:(id:string)=>void}){
 }
 
 /** U09 + A10: quick collection counter. One interaction can pay several dues (any batches) in one atomic posting. */
-export function CollectionCounter(){
- const [studentId,setStudentId]=useState<string|null>(null),[fees,setFees]=useState<StudentFees|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(false),[version,setVersion]=useState(0);
+export function CollectionCounter({initialStudentId,onDone}:{initialStudentId?:string;onDone?:()=>void}={}){
+ const [studentId,setStudentId]=useState<string|null>(initialStudentId??null),[fees,setFees]=useState<StudentFees|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(false),[version,setVersion]=useState(0);
  const [received,setReceived]=useState(''),[alloc,setAlloc]=useState<Record<string,string>>({}),[method,setMethod]=useState<Method>('cash'),[reference,setReference]=useState(''),[note,setNote]=useState('');
  const [review,setReview]=useState(false),[posting,setPosting]=useState(false),[posted,setPosted]=useState<Posted|null>(null),[receipt,setReceipt]=useState<GroupReceipt|null>(null);
  // One operation id per exact payment: a retry after a network error replays safely; any change gets a new id.
@@ -102,11 +102,11 @@ export function CollectionCounter(){
    <button type="button" className="portal-secondary" onClick={()=>void openReceipt(r.paymentId).catch(e=>setError((e as Error).message))}>Receipt PDF</button></li>)}</ul>
   {!receipt&&<p className="v4-empty">Preparing receipts…</p>}
   {error&&<div className="portal-alert" role="alert">{error}</div>}
-  <div className="v4-idcard-actions"><button type="button" className="portal-primary" onClick={()=>reset(false)}>Next Student</button><button type="button" className="portal-secondary" onClick={()=>reset(true)}>Same Student again</button></div>
+  <div className="v4-idcard-actions"><button type="button" className="portal-primary" onClick={()=>onDone?onDone():reset(false)}>{onDone?'Continue':'Next Student'}</button><button type="button" className="portal-secondary" onClick={()=>reset(true)}>Same Student again</button></div>
  </section>;
  return <section className="v4 of" aria-labelledby="of-student">
   <header className="v4-head of-student-head"><div><span className="portal-kicker">COLLECT FEES</span><h3 id="of-student">{fees?.name??'Loading…'}</h3>
-   {fees&&<p>{fees.studentNumber}{fees.className?' · '+fees.className:''}</p>}</div><button type="button" className="portal-secondary" onClick={()=>reset(false)}>Change Student</button></header>
+   {fees&&<p>{fees.studentNumber}{fees.className?' · '+fees.className:''}</p>}</div>{!initialStudentId&&<button type="button" className="portal-secondary" onClick={()=>reset(false)}>Change Student</button>}</header>
   {loading&&<div className="v4-skeleton" aria-hidden="true"/>}
   {fees&&open.length===0&&<p className="v4-empty">No unpaid fees for this Student. Monthly fees appear here after they are generated in Operations → Monthly fee setup.</p>}
   {fees&&open.length>0&&<>

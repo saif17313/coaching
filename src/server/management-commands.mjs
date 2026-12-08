@@ -70,6 +70,9 @@ export const TEACHER_READS={
  'collection-receipt':{rpc:'coaching_payment_group_receipt',keys:['groupId'],args:q=>({p_group_id:requiredUuid(q,'groupId')})},
  'claims-inbox':{rpc:'coaching_payment_claims_inbox',keys:['status','method','q','limit','offset'],args:q=>({p_status:filter(q,'status',v=>['pending','verified','rejected'].includes(v)),
   p_method:filter(q,'method',v=>['','cash','bank','mobile_banking'].includes(v)),p_q:filter(q,'q',search).trim(),...page(q,50)})},
+ 'admission-dedupe':{rpc:'coaching_admission_dedupe',keys:['name','phone','guardianMobile'],args:q=>({p_name:filter(q,'name',v=>text(v,160)).trim(),p_phone:filter(q,'phone',v=>text(v,30)),p_guardian_mobile:filter(q,'guardianMobile',v=>text(v,30))})},
+ 'admission-status':{rpc:'coaching_admission_status',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
+ 'admission-unfinished':{rpc:'coaching_admission_unfinished',keys:[],args:()=>({})},
  'cash-day':{rpc:'coaching_cash_day',keys:['date'],args:q=>({p_date:filter(q,'date',v=>DATE.test(v))})},
  'finance-trend':{rpc:'coaching_teacher_finance_trend',keys:['months'],args:q=>({p_months:Number(filter(q,'months',v=>v===''||/^([3-9]|1\d|2[0-4])$/.test(v))||'12')})},
 };
@@ -207,6 +210,8 @@ export const TEACHER_COMMANDS={
  'claim-review':{rpc:'coaching_student_workflow_command',valid:b=>only(b,['studentId','claimId','decision','reason'])&&isUuid(b.studentId)&&isUuid(b.claimId)&&oneOf(b.decision,['verify','reject'])
    &&text(b.reason,500)&&(b.decision==='verify'||b.reason.trim().length>=5),
   args:(b,op)=>({p_student_id:b.studentId,p_action:'payment.review',p_data:{claimId:b.claimId,decision:b.decision,reason:b.reason.trim()},p_operation_id:op})},
+ 'admission-charge':{rpc:'coaching_admission_charge',valid:b=>only(b,['studentId','batchId','period','includeAdmission'])&&isUuid(b.studentId)&&isUuid(b.batchId)&&PERIOD.test(b.period??'')&&typeof b.includeAdmission==='boolean',
+  args:(b,op)=>({p_student_id:b.studentId,p_batch_id:b.batchId,p_period:b.period,p_include_admission:b.includeAdmission,p_operation_id:op})},
  'cash-close':{rpc:'coaching_cash_close_write',valid:b=>only(b,['action','date','openingMinor','countedMinor','reason','expectedRevision'])&&DATE.test(b.date??'')&&int(b.expectedRevision,0,100000)&&text(b.reason??'',500)
    &&(b.action==='close'?int(b.openingMinor,0,100000000000)&&int(b.countedMinor,0,100000000000):b.action==='reopen'&&b.openingMinor===undefined&&b.countedMinor===undefined&&(b.reason??'').trim().length>=5),
   args:(b,op)=>({p_action:b.action,p_date:b.date,p_opening_minor:b.openingMinor??null,p_counted_minor:b.countedMinor??null,p_reason:(b.reason??'').trim(),p_expected_revision:b.expectedRevision,p_operation_id:op})},
@@ -241,7 +246,7 @@ const KNOWN=new Map(Object.entries({
  INVALID_SESSION:400,INVALID_SESSION_TRANSITION:409,SESSION_NOT_FOUND:404,SESSION_IN_FUTURE:409,
  INVALID_SYLLABUS:400,PARENT_SUBJECT_MISMATCH:400,SYLLABUS_DEPTH_EXCEEDED:409,SYLLABUS_TOO_LARGE:409,COMPLETION_IN_FUTURE:400,INVALID_FILTER:400,
  INVALID_PAYMENT:400,ALLOCATION_TOTAL_MISMATCH:400,PAYMENT_EXCEEDS_BALANCE:409,PAYMENT_REFERENCE_EXISTS:409,DUE_NOT_FOUND:404,PAYMENT_REPORT_NOT_FOUND:404,PAYMENT_REPORT_REVIEWED:409,
- REVISION_CONFLICT:409,CASH_DAY_CLOSED:409,CASH_DAY_NOT_CLOSED:409,CASH_REASON_REQUIRED:400,
+ REVISION_CONFLICT:409,CASH_DAY_CLOSED:409,CHARGE_ALREADY_ASSIGNED:409,CASH_DAY_NOT_CLOSED:409,CASH_REASON_REQUIRED:400,
 }));
 /** Maps a PostgREST RPC error body to a safe status/code; unknown errors never leak details. */
 export function managementFailure(status,body){

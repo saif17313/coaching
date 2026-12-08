@@ -54,3 +54,14 @@ test('office collection, claim review and cash close commands validate strictly'
  assert.equal(parseRead(TEACHER_READS,'cash-day',new URLSearchParams('date=2026-12-08')).rpc,'coaching_cash_day');
  assert.equal(parseRead(TEACHER_READS,'collection-search',new URLSearchParams('q= rahim ')).args.p_q,'rahim');
 });
+
+test('quick admission reads and first-charge command validate strictly',()=>{
+ const c=parseCommand('admission-charge',{studentId:id,batchId:id,period:'2026-12',includeAdmission:true},op);
+ assert.equal(c.rpc,'coaching_admission_charge');assert.equal(c.args.p_include_admission,true);
+ assert.throws(()=>parseCommand('admission-charge',{studentId:id,batchId:id,period:'2026-13',includeAdmission:true},op),/INVALID_INPUT/);
+ assert.throws(()=>parseCommand('admission-charge',{studentId:id,batchId:id,period:'2026-12',includeAdmission:'yes'},op),/INVALID_INPUT/);
+ assert.throws(()=>parseCommand('admission-charge',{studentId:id,batchId:id,period:'2026-12',includeAdmission:true,amountMinor:1},op),/INVALID_INPUT/,'amount always comes from the fee rule');
+ assert.equal(parseRead(TEACHER_READS,'admission-dedupe',new URLSearchParams('name= Tania &phone=017&guardianMobile=')).args.p_name,'Tania');
+ assert.equal(parseRead(TEACHER_READS,'admission-status',new URLSearchParams('studentId='+id)).rpc,'coaching_admission_status');
+ assert.throws(()=>parseRead(TEACHER_READS,'admission-unfinished',new URLSearchParams('all=1')),/INVALID_FILTER/);
+});

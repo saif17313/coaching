@@ -21,7 +21,7 @@ DB column: **hosted** = migration applied to the hosted dev project on 2026-12-0
 ## Upgrades U01–U26
 | ID | Requirement | Location / code | DB | Status |
 |---|---|---|---|---|
-| U01 | Quick admission wizard | — | — | Not started (existing offline admission remains) |
+| U01 | Quick admission wizard: identity/dedupe → batch → fees/payment → review with five gates; resumable; no false "admitted" | Management → Quick admission (`QuickAdmission.tsx`); reuses offline Student, admission details, enrollment request/decision, `payment.review`/`details.save`, collection counter; new `coaching_admission_dedupe/charge/status/unfinished` | pending (`20261208170000`) | Done-local (DB scenario + browser) |
 | U02 | Email-independent activation code | — | — | Not started (Student ID + password login exists) |
 | U03 | Universal search | More sheet: pages + Students by name/ID/phone (`MobileShell.tsx`) | — | Partial (no receipt/transaction search) |
 | U04 | Student 360 | ID cards page: card + attendance + guardian links (`IdCardsWorkspace.tsx`); existing profile unchanged | — | Partial |
