@@ -8,7 +8,7 @@
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import * as hb from 'harfbuzzjs';
-import {PDFName,PDFNumber,PDFDict,PDFArray,PDFOperator,PDFOperatorNames as Ops,pushGraphicsState,popGraphicsState,concatTransformationMatrix,drawObject} from 'pdf-lib';
+import {PDFName,PDFNumber,PDFDict,PDFArray,PDFOperator,PDFOperatorNames as Ops,pushGraphicsState,popGraphicsState,concatTransformationMatrix,drawObject,setFillingRgbColor} from 'pdf-lib';
 
 const FONT_FILES={
  latin:'NotoSans-Regular.ttf',latinB:'NotoSans-Bold.ttf',latinI:'NotoSans-Italic.ttf',latinBI:'NotoSans-BoldItalic.ttf',
@@ -92,7 +92,7 @@ export class GlyphPainter{
     pen+=g.adv*size;
    }
   }
-  if(ops.length)page.pushOperators(...ops);
+  if(ops.length){if(style.color)page.pushOperators(pushGraphicsState(),setFillingRgbColor(...style.color),...ops,popGraphicsState());else page.pushOperators(...ops);}
   return pen-x;
  }
 }
