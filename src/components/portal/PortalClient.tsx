@@ -88,7 +88,7 @@ const studentPages:PageDescriptor[]=[
  {id:'results',label:'Results',category:'Progress',path:'/api/v1/student/results'},
  {id:'progress',label:'My progress',category:'Progress',path:'/api/v1/student/progress'},
  {id:'attendance',label:'My attendance',category:'Progress'},
- {id:'myform',label:'My admission form',category:'Account'},
+ {id:'myform',label:'My information',category:'Account'},
  {id:'idcard',label:'My ID card',category:'Account'},
  {id:'notifications',label:'Notifications',category:'Account',path:'/api/v1/student/notifications'},
  {id:'billing',label:'Billing statement',category:'Account',path:'/api/v1/student/billing'},

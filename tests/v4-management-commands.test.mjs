@@ -78,7 +78,9 @@ test('quick admission reads and first-charge command validate strictly',()=>{
 test('Student form: Student table accepts only my-form; staff need student-form; strict fields',async()=>{
  const {STUDENT_COMMANDS,validStudentForm}=await import('../src/server/management-commands.mjs');
  const row={exam:'SSC',institution:'Khulna Zilla School',board:'Jashore',passingYear:2024,gpa:'4.50'};
- const s=parseCommand('my-form',{data:{section:'B',email:'a@b.co',exams:[row]},expectedRevision:3},op,STUDENT_COMMANDS);
+ const s=parseCommand('my-form',{data:{email:'a@b.co'},expectedRevision:3},op,STUDENT_COMMANDS);
+ assert.throws(()=>parseCommand('my-form',{data:{section:'B'},expectedRevision:3},op,STUDENT_COMMANDS),/INVALID/,'Students only add an email (owner rule 2026-12-10)');
+ assert.equal(validStudentForm({guardianMobilesExtra:['01911000000']}),true);assert.equal(validStudentForm({guardianMobilesExtra:['x']}),false);
  assert.equal(s.rpc,'coaching_student_form_write');assert.equal(s.args.p_student_id,null,'always own record');
  assert.throws(()=>parseCommand('my-form',{data:{section:'B'},expectedRevision:3},op),/UNKNOWN_ACTION/,'not a staff command');
  assert.throws(()=>parseCommand('student-form',{studentId:id,data:{section:'B'},expectedRevision:1},op,STUDENT_COMMANDS),/UNKNOWN_ACTION/,'Students cannot name another Student');

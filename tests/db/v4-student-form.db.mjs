@@ -11,27 +11,29 @@ await q(`update public.profiles set role='teacher',account_status='active' where
 await q(`update public.profiles set account_status='active',full_name='Rahim' where id in ($1,$2)`,[S,OTHER]);
 const rev=async sid=>(await as(db,T,`select public.coaching_student_form_read($1) r`,[sid]))[0].r.revision;
 
-// Student fills the paper-form fields on their own profile.
+// Owner rule (2026-12-10): the office fills the admission form; the Student reads it and may only add an email.
 let f=(await as(db,S,`select public.coaching_student_form_read() r`))[0].r;
-assert.equal(f.completion.filled,1);assert.equal(f.guardianLocked,false);assert.equal(f.login.idLogin,false);
+assert.equal(f.completion.filled,1);assert.equal(f.staffOnly,true);assert.equal(f.login.idLogin,false);
 const form={fullName:'Rahim Uddin',guardianName:'Karim Uddin',guardianOccupation:'Teacher',presentAddress:'48/2 Ahsan Ahmed Road, Khulna',guardianMobile:'01711000000',phone:'01811000000',
- schoolName:'Khulna Zilla School',className:'Nine',schoolRoll:'12',shift:'Morning',section:'B',email:'rahim@example.com',
+ schoolName:'Khulna Zilla School',className:'Nine',schoolRoll:'12',shift:'Morning',section:'B',email:'rahim@example.com',guardianMobilesExtra:['01911000000','01611000000'],
  exams:[{exam:'JSC',institution:'Khulna Zilla School',board:'Jashore',passingYear:2024,gpa:'5.00'}]};
-await as(db,S,`select public.coaching_student_form_write(null,$1,$2,$3)`,[JSON.stringify(form),f.revision,id()]);
+await assert.rejects(as(db,S,`select public.coaching_student_form_write(null,$1,$2,$3)`,[JSON.stringify({section:'C'}),f.revision,id()]),/STAFF_ONLY_FIELD/,'Students cannot edit admission details');
+await as(db,T,`select public.coaching_student_form_write($1,$2,$3,$4)`,[S,JSON.stringify(form),await rev(S),id()]);
 f=(await as(db,S,`select public.coaching_student_form_read() r`))[0].r;
-assert.equal(f.form.guardianOccupation,'Teacher');assert.equal(f.form.section,'B');assert.equal(f.exams[0].gpa,'5.00');assert.equal(f.completion.filled,11,'all but photo');assert.equal(f.guardianLocked,true);
-// Guardian contact is locked for the Student once filled; staff can change it.
-await assert.rejects(as(db,S,`select public.coaching_student_form_write(null,$1,$2,$3)`,[JSON.stringify({guardianMobile:'01900000000'}),f.revision,id()]),/GUARDIAN_LOCKED/);
-await as(db,S,`select public.coaching_student_form_write(null,$1,$2,$3)`,[JSON.stringify({guardianMobile:'01711000000',section:'C'}),f.revision,id()]);
+assert.equal(f.form.guardianOccupation,'Teacher');assert.equal(f.form.section,'B');assert.equal(f.exams[0].gpa,'5.00');assert.equal(f.completion.filled,11,'all but photo');
+assert.deepEqual(f.form.guardianMobilesExtra,['01911000000','01611000000']);assert.equal(f.form.guardianMobile,'01711000000','first number stays primary');
+await as(db,S,`select public.coaching_student_form_write(null,$1,$2,$3)`,[JSON.stringify({email:'rahim.new@example.com'}),f.revision,id()]);
+assert.equal((await as(db,T,`select public.coaching_student_form_read($1) r`,[S]))[0].r.form.email,'rahim.new@example.com');
 await as(db,T,`select public.coaching_student_form_write($1,$2,$3,$4)`,[S,JSON.stringify({guardianMobile:'01900000000'}),await rev(S),id()]);
 assert.equal((await q(`select mobile from public.student_guardians where student_id=$1`,[S]))[0].mobile,'01900000000');
 // Validation and isolation.
-await assert.rejects(as(db,S,`select public.coaching_student_form_write($1,$2,$3,$4)`,[OTHER,JSON.stringify({section:'A'}),0,id()]),/FORBIDDEN/,'only own form');
+await assert.rejects(as(db,S,`select public.coaching_student_form_write($1,$2,$3,$4)`,[OTHER,JSON.stringify({email:'a@b.cd'}),0,id()]),/FORBIDDEN/,'only own form');
 await assert.rejects(as(db,S,`select public.coaching_student_form_write(null,$1,$2,$3)`,[JSON.stringify({email:'not-an-email'}),await rev(S),id()]),/INVALID_EMAIL/);
-await assert.rejects(as(db,S,`select public.coaching_student_form_write(null,$1,$2,$3)`,[JSON.stringify({exams:[{exam:'SSC',institution:'',board:'',passingYear:2025,gpa:'5.5'}]}),await rev(S),id()]),/INVALID_EXAM/);
-await assert.rejects(as(db,S,`select public.coaching_student_form_write(null,$1,$2,$3)`,[JSON.stringify({accountStatus:'active'}),await rev(S),id()]),/INVALID_INPUT/,'no privilege fields');
-await assert.rejects(as(db,S,`select public.coaching_student_form_write(null,$1,0,$2)`,[JSON.stringify({section:'A'}),id()]),/REVISION_CONFLICT/);
-await as(db,S,`select public.coaching_student_form_write(null,$1,$2,$3)`,[JSON.stringify({exams:[]}),await rev(S),id()]);
+await assert.rejects(as(db,T,`select public.coaching_student_form_write($1,$2,$3,$4)`,[S,JSON.stringify({exams:[{exam:'SSC',institution:'',board:'',passingYear:2025,gpa:'5.5'}]}),await rev(S),id()]),/INVALID_EXAM/);
+await assert.rejects(as(db,T,`select public.coaching_student_form_write($1,$2,$3,$4)`,[S,JSON.stringify({guardianMobilesExtra:['1','2','3','4']}),await rev(S),id()]),/INVALID_MOBILE/);
+await assert.rejects(as(db,T,`select public.coaching_student_form_write($1,$2,$3,$4)`,[S,JSON.stringify({accountStatus:'active'}),await rev(S),id()]),/INVALID_INPUT/,'no privilege fields');
+await assert.rejects(as(db,S,`select public.coaching_student_form_write(null,$1,0,$2)`,[JSON.stringify({email:'x@y.zz'}),id()]),/REVISION_CONFLICT/);
+await as(db,T,`select public.coaching_student_form_write($1,$2,$3,$4)`,[S,JSON.stringify({exams:[]}),await rev(S),id()]);
 assert.equal((await q(`select count(*)::int n from public.student_exam_records where student_id=$1 and removed_at is null`,[S]))[0].n,0,'exam rows hidden when cleared');
 assert.equal((await as(db,S,`select public.coaching_student_form_read() r`))[0].r.exams.length,0);
 await assert.rejects(as(db,T,`select * from public.student_form_profiles`),/permission denied/);

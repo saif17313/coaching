@@ -242,6 +242,7 @@ export function validStudentForm(data){
      ||!(row.passingYear===null||int(row.passingYear,1990,thisYear()))||!(row.gpa===null||row.gpa===''||(typeof row.gpa==='string'&&/^[0-5](\.\d{1,2})?$/.test(row.gpa)&&Number(row.gpa)<=5)))return false;seen.add(row.exam);}
    continue;
   }
+  if(key==='guardianMobilesExtra'){if(!Array.isArray(value)||value.length>3||!value.every(m=>typeof m==='string'&&/^[+]?[0-9][0-9 -]{5,19}$/.test(m)))return false;continue;}
   if(!Object.hasOwn(FORM_TEXT,key)||!text(value,FORM_TEXT[key]))return false;
  }
  if('fullName' in data&&data.fullName.trim().length<2)return false;
@@ -250,7 +251,7 @@ export function validStudentForm(data){
 }
 /** Student self-service writes (their own record only; the database re-checks ownership). */
 export const STUDENT_COMMANDS={
- 'my-form':{rpc:'coaching_student_form_write',valid:b=>only(b,['data','expectedRevision'])&&int(b.expectedRevision,0,1000000000)&&validStudentForm(b.data),
+ 'my-form':{rpc:'coaching_student_form_write',valid:b=>only(b,['data','expectedRevision'])&&int(b.expectedRevision,0,1000000000)&&only(b.data,['email'])&&validStudentForm(b.data),
   args:(b,op)=>({p_student_id:null,p_data:b.data,p_expected_revision:b.expectedRevision,p_operation_id:op})},
 };
 

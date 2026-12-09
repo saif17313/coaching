@@ -43,3 +43,12 @@
 .sf .sf-exam .sf-exam-toggle{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;text-align:left;width:100%;margin:0}
 .sf .sf-exam .sf-exam-toggle input[type=checkbox]{flex:0 0 auto;width:20px;height:20px;min-height:0;margin:0;padding:0}
 .sf .sf-exam .sf-exam-toggle small{margin-left:auto}
+/* v2 (2026-12-10): read-only Student view, extra guardian numbers, print entry */
+.sf-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.sf-actions small{color:var(--sf-muted);font-size:.8rem}
+.sf-field.is-ro output,.sf-ro-value{display:block;min-height:40px;padding:9px 12px;border-radius:12px;background:#f5f9f9;border:1px solid #e3ecee;color:var(--sf-ink);font-size:.95rem;overflow-wrap:anywhere}
+.sf-mobiles{display:grid;gap:8px}.sf-mobile-row{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:8px}
+.sf-icon-btn{border:1px solid var(--sf-line);background:#fff;border-radius:12px;font-size:1.2rem;color:#9b3b2b;cursor:pointer}
+.sf-add{justify-self:start;border:1px dashed #9cc7c0;background:var(--sf-soft);color:var(--sf-accent);font-weight:700;border-radius:12px;padding:8px 12px;cursor:pointer}
+.sf-hint{margin:0;color:var(--sf-muted);font-size:.86rem}
+.sf-ro-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 0}.sf-ro-grid div{min-width:0}.sf-ro-grid dt{font-size:.72rem;color:var(--sf-muted);text-transform:uppercase;letter-spacing:.06em}.sf-ro-grid dd{margin:2px 0 0;font-weight:700;color:var(--sf-ink);overflow-wrap:anywhere}
+.sf-field input[aria-invalid=true]{border-color:#d9534f}
