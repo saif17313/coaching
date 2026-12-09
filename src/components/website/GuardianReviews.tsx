@@ -38,16 +38,26 @@ function ReviewCard({review,position,total}:{review:Review;position?:number;tota
 }
 
 /** Guardian reviews: an auto-advancing, swipeable 3D carousel (or a grid on the full reviews page). */
-export function GuardianReviews({items,mode='carousel',intervalSeconds=6,motion=true}:{items:SiteItem[];mode?:'carousel'|'grid';intervalSeconds?:number;motion?:boolean}){
+export function GuardianReviews({items,mode='carousel',intervalSeconds=6,motion=true}:{items:SiteItem[];mode?:'carousel'|'grid'|'wall';intervalSeconds?:number;motion?:boolean}){
  const reviews=items.map(reviewOf).filter(review=>review.quote),total=reviews.length;
  const [active,setActive]=useState(0),[hovered,setHovered]=useState(false),[focused,setFocused]=useState(false),[stopped,setStopped]=useState(false),[visible,setVisible]=useState(false),[reduced,setReduced]=useState(false);
- const root=useRef<HTMLDivElement>(null),drag=useRef<{x:number;id:number}|null>(null);
+ const root=useRef<HTMLDivElement>(null),drag=useRef<{x:number;id:number}|null>(null);const [colCount,setColCount]=useState(3);
+ useEffect(()=>{const a=matchMedia('(max-width:560px)'),b=matchMedia('(max-width:900px)'),f=()=>setColCount(a.matches?1:b.matches?2:3);f();a.addEventListener('change',f);b.addEventListener('change',f);return()=>{a.removeEventListener('change',f);b.removeEventListener('change',f);};},[]);
  const go=useCallback((delta:number)=>setActive(current=>total?(current+delta+total)%total:0),[total]);
  useEffect(()=>{const query=matchMedia('(prefers-reduced-motion: reduce)'),update=()=>setReduced(query.matches);update();query.addEventListener('change',update);return()=>query.removeEventListener('change',update);},[]);
  useEffect(()=>{const element=root.current;if(!element)return;const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{threshold:.25});observer.observe(element);return()=>observer.disconnect();},[]);
  const playing=mode==='carousel'&&total>1&&motion&&!reduced&&!stopped&&!hovered&&!focused&&visible;
  useEffect(()=>{if(!playing)return;const seconds=Math.min(20,Math.max(3,intervalSeconds||6));const timer=window.setInterval(()=>{if(!document.hidden)go(1);},seconds*1000);return()=>window.clearInterval(timer);},[playing,intervalSeconds,go]);
  if(!total)return null;
+ if(mode==='wall'&&total>=3){
+  // Review wall: columns of cards drifting slowly (alternate directions). Hover/focus pauses; reduced motion shows a static grid.
+  const cols=Array.from({length:colCount},(_,c)=>reviews.filter((_,i)=>i%colCount===c));
+  return <div ref={root} className={'gr-wall'+(reduced||!motion||stopped?' is-still':'')} role="region" aria-label="Guardian reviews">
+   {cols.map((col,ci)=><div key={ci} className={'gr-wall-col'+(ci===1?' is-down':'')} style={{'--dur':`${Math.max(24,col.length*14)}s`} as CSSProperties}>
+    <div className="gr-wall-track">{[...col,...col].map((review,i)=><div key={review.id+':'+i} aria-hidden={i>=col.length||undefined} inert={i>=col.length||undefined}><ReviewCard review={review}/></div>)}</div></div>)}
+   {motion&&!reduced&&<button type="button" className="gr-toggle gr-wall-toggle" onClick={()=>setStopped(value=>!value)} aria-pressed={stopped}>{stopped?'Play':'Pause'}</button>}
+  </div>;
+ }
  if(mode==='grid'||total===1)return <div className={'gr-grid'+(total===1?' is-single':'')}>{reviews.map(review=><ReviewCard key={review.id} review={review}/>)}</div>;
  function key(event:KeyboardEvent){if(event.key==='ArrowRight'){event.preventDefault();go(1);}else if(event.key==='ArrowLeft'){event.preventDefault();go(-1);}}
  function down(event:PointerEvent){if(event.pointerType!=='mouse')drag.current={x:event.clientX,id:event.pointerId};}
