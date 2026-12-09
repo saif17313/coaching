@@ -1,4 +1,5 @@
 'use client';
+import {AdmissionFeeBanner} from './AdmissionFeeBanner';
 import {PortalScreen} from './PortalScreen';
 import Image from 'next/image';
 import {useEffect,useState,type FormEvent} from 'react';
@@ -133,6 +134,7 @@ function BatchDetail({batchId,onClose,onChanged,onEdit,onNavigate}:{batchId:stri
    {!['cancelled','archived'].includes(p.status)&&<button className="portal-secondary mgmt-danger" onClick={()=>{if(confirm(`Cancel ${p.name}? Enrollments, payments and results are kept, but no new enrollments or billing will be allowed.`))transition('cancelled','Cancelled');}}>Cancel batch</button>}
   </div>
   <div className="mgmt-detail-grid">
+   <AdmissionFeeBanner key={"af"+version} batchId={batchId}/>
    <BatchRoster key={version} batchId={batchId} fallback={active.map(s=>({id:s.id,fullName:s.fullName,admissionRoll:s.admissionRoll??null}))} onOpen={(id,name)=>setViewStudent({id,name})}/>
    <section className="mgmt-panel"><h4>Monthly billing</h4><p className="mgmt-hint">Adds the selected month&apos;s tuition fees for active students, including any approved discounts. Students already billed for that month will not be charged again.</p>
     <div className="mgmt-inline"><label>Billing month<input type="month" value={period} onChange={e=>setPeriod(e.target.value)}/></label><button className="portal-primary" disabled={!!busy||!/^\d{4}-\d{2}$/.test(period)} onClick={()=>void act('bill','bill-period',{batchId,period},`${periodLabel(period)} billed: {created} new due(s), {applied} concession(s) applied.`)}>{busy==='bill'?'Billing…':'Add monthly fees'}</button></div>

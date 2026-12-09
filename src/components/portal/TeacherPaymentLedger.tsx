@@ -1,10 +1,10 @@
 'use client';
 import {readApiJson} from '@/client/api-response.mjs';
-import {Fragment,useEffect,useRef,useState,type FormEvent} from 'react';
+import {Fragment,useEffect,useState} from 'react';
 import {PortalEmpty,PortalIcon,PortalMetric} from './PortalPrimitives';
-import {currentPeriod,managementRead,periodLabel,taka,toMinor} from '@/client/management-api';
-import {financeCommand} from '@/client/teacher-finance.mjs';
+import {currentPeriod,managementRead,periodLabel,taka} from '@/client/management-api';
 import {PortalScreen} from './PortalScreen';
+import {CollectionCounter} from './OfficeFinance';
 
 type Payment={id:string;amountMinor:string;method:'cash'|'bank'|'mobile_banking';reference:string;createdAt:string;receiptNumber:string|null};
 type Row={dueId:string;period:string;dueOn:string;label:string;batchId:string;batchName:string;batchCode:string;studentId:string;studentName:string;admissionRoll:string|null;amountMinor:string;paidMinor:string;waivedMinor:string;refundedMinor:string;correctedMinor:string;outstandingMinor:string;status:'paid'|'partial'|'unpaid'|'waived';overdue:boolean;payments:Payment[]};
@@ -58,25 +58,11 @@ export function TeacherPaymentLedger({studentId,batchId:fixedBatch,initialBatch,
  </section>;
 }
 
+/** Record payment: the Collect fees counter for this Student, with the clicked month already ticked. The office can
+ * change the amount (partial payment), tick more months (several at once, including a part-paid earlier month) or bill a
+ * month that is not billed yet. One posting, one receipt per month. */
 function PaymentDialog({row,onClose,onSaved}:{row:Row;onClose:()=>void;onSaved:(amount:string)=>void}){
- const [amount,setAmount]=useState(''),[method,setMethod]=useState<Payment['method']>('cash'),[reference,setReference]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');const submitted=useRef(false);
- const outstanding=BigInt(row.outstandingMinor);
- async function submit(e:FormEvent){e.preventDefault();if(submitted.current)return;setError('');const minor=toMinor(amount);
-  if(minor===null||minor<=0)return setError('Enter the amount received in taka (৳).');if(BigInt(minor)>outstanding)return setError(`The amount is more than the outstanding ${taka(row.outstandingMinor)}.`);
-  if(method!=='cash'&&!reference.trim())return setError('Add the transaction or bank reference.');
-  submitted.current=true;setBusy(true);
-  try{await financeCommand('payment',row.dueId,{studentId:row.studentId,amountMinor:minor,method,reference:reference.trim()});onSaved(taka(minor));}
-  catch(err){submitted.current=false;setError((err as Error).message.replaceAll('_',' ').toLowerCase());}finally{setBusy(false);}
- }
- return <PortalScreen trail={[row.studentName,'Record payment']} kicker="RECORD OFFLINE PAYMENT" title="Record payment" subtitle={<>{row.studentName}{row.admissionRoll?` · ${row.admissionRoll}`:''} · {row.batchName} · {periodLabel(row.period)}</>} onBack={()=>{if(!busy)onClose();}}><form className="teacher-ops-modal mgmt-pay-screen" aria-label={`Record payment for ${row.studentName}`} onSubmit={submit}>
-  <div className="teacher-ops-modal-head"><div><span className="portal-kicker">RECORD OFFLINE PAYMENT</span><h3 id="ledger-pay-heading">{row.studentName}</h3><p className="portal-muted">{periodLabel(row.period)} · {row.batchName}</p></div><button type="button" className="portal-secondary" onClick={onClose} aria-label="Close payment form">✕</button></div>
-  <dl className="mgmt-pay-summary"><div><dt>Expected</dt><dd>{taka(row.amountMinor)}</dd></div><div><dt>Paid so far</dt><dd>{taka(row.paidMinor)}</dd></div><div><dt>Outstanding</dt><dd><strong>{taka(row.outstandingMinor)}</strong></dd></div></dl>
-  <label>Amount received (BDT)<input autoFocus required inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)} placeholder={String(Number(outstanding)/100)}/></label>
-  <div className="mgmt-quick-row"><button type="button" className="portal-text-button" onClick={()=>setAmount(String(Number(outstanding)/100))}>Full balance</button><button type="button" className="portal-text-button" onClick={()=>setAmount(String(Math.floor(Number(outstanding)/200)))}>Half</button></div>
-  <label>Method<select value={method} onChange={e=>setMethod(e.target.value as Payment['method'])}><option value="cash">Cash</option><option value="mobile_banking">bKash / Nagad / other mobile banking</option><option value="bank">Bank transfer</option></select></label>
-  <label>Reference {method==='cash'?'(optional)':''}<input maxLength={120} value={reference} onChange={e=>setReference(e.target.value)} placeholder={method==='cash'?'Receipt book no.':'Transaction ID'}/></label>
-  {error&&<div className="portal-alert" role="alert">{error}</div>}
-  <div className="teacher-ops-modal-actions"><button type="button" className="portal-secondary" onClick={onClose} disabled={busy}>Cancel</button><button className="portal-primary" disabled={busy}>{busy?'Recording…':'Record payment'}</button></div>
-  {row.payments.length>0&&<section className="mgmt-pay-history" aria-label="Earlier payments for this month"><h4>Earlier payments this month</h4><ol>{row.payments.map((p,i)=><li key={p.id}><span>#{i+1} · {new Date(p.createdAt).toLocaleDateString('en-GB')} · {METHOD[p.method]}{p.reference?` · ${p.reference}`:''}</span><strong>{taka(p.amountMinor)}</strong></li>)}</ol></section>}
- </form></PortalScreen>;
+ return <PortalScreen trail={[row.studentName,'Record payment']} kicker="RECORD OFFLINE PAYMENT" title="Record payment" subtitle={<>{row.studentName}{row.admissionRoll?` · ${row.admissionRoll}`:''} · {row.batchName} · {periodLabel(row.period)}</>} onBack={onClose}>
+  <CollectionCounter initialStudentId={row.studentId} preselectDueId={row.dueId} onDone={()=>onSaved('the selected fees')}/>
+ </PortalScreen>;
 }

@@ -54,7 +54,7 @@ export function StudentAdmissionForm({studentId}:{studentId?:string}){
  const field=(k:keyof Form,label:string,o:{type?:string;mode?:'tel'|'email'|'text'|'numeric';ph?:string;max?:number;hint?:string;editable?:boolean}={})=>{const locked=ro&&!o.editable;return <label className={'sf-field'+(locked?' is-ro':'')}>
   <span>{label}</span>{locked?<output>{form[k]||'—'}</output>:<input value={form[k]} type={o.type??'text'} inputMode={o.mode} maxLength={o.max??160} placeholder={o.ph} autoComplete="off" onChange={e=>set(k,e.target.value)}/>}{o.hint&&<small>{o.hint}</small>}</label>;};
  const chips=(k:keyof Form,options:string[],labels?:Record<string,string>)=>ro?<output className="sf-ro-value">{(labels?.[form[k]]??form[k])||'—'}</output>:<div className="sf-chips" role="radiogroup">{options.map(v=><button key={v} type="button" role="radio" aria-checked={form[k]===v} className={form[k]===v?'is-on':''} onClick={()=>set(k,v)}>{labels?.[v]??v}</button>)}</div>;
- const photo=data.form.photoMediaId?(staff?`/api/v1/teacher/students/${data.studentId}/photo`:'/api/v1/student/profile-photo'):null;
+ const photo=data.form.photoMediaId?(staff?`/api/v1/teacher/website/media/${data.form.photoMediaId}/preview`:'/api/v1/student/profile-photo'):null;
  return <section className="sf" aria-labelledby="sf-title">
   <header className="sf-hero">
    <ProfileAvatar src={photo} name={form.fullName||'Student'} size={64}/>

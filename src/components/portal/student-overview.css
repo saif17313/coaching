@@ -93,3 +93,7 @@
 .ms-students li label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:#fff;border:1px solid #e3ecee;font-size:12.5px}
 .ms-students li label small{margin-left:auto;color:#7a8f99;font-size:11px}.ms-students li label.is-hidden{opacity:.55;text-decoration:line-through}
 .ms-quick button{border:0;background:none;color:#0a6f68;font-weight:700;font-size:12px;cursor:pointer;padding:2px 0}
+.af-banner{display:grid;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#fffaf0,#fff1d6);border:1px solid #f1dba8;grid-column:1/-1}
+.af-banner>div:first-child{display:grid;gap:2px}.af-banner strong{color:#4a3305;font-size:14px}.af-banner span{color:#6b4a0a;font-size:12.5px}
+.af-banner-actions{display:flex;gap:8px;flex-wrap:wrap}
+.af-banner ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.af-banner li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:#fff;font-size:13px}

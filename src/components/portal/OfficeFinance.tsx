@@ -60,15 +60,17 @@ function StudentPicker({onPick}:{onPick:(id:string)=>void}){
 }
 
 /** U09 + A10: quick collection counter. One interaction can pay several dues (any batches) in one atomic posting. */
-export function CollectionCounter({initialStudentId,onDone}:{initialStudentId?:string;onDone?:()=>void}={}){
+export function CollectionCounter({initialStudentId,preselectDueId,onDone}:{initialStudentId?:string;preselectDueId?:string;onDone?:()=>void}={}){
  const [studentId,setStudentId]=useState<string|null>(initialStudentId??null),[fees,setFees]=useState<StudentFees|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(false),[version,setVersion]=useState(0);
  const [received,setReceived]=useState(''),[alloc,setAlloc]=useState<Record<string,string>>({}),[method,setMethod]=useState<Method>('cash'),[reference,setReference]=useState(''),[note,setNote]=useState('');
  const [review,setReview]=useState(false),[posting,setPosting]=useState(false),[posted,setPosted]=useState<Posted|null>(null),[receipt,setReceipt]=useState<GroupReceipt|null>(null);
  // One operation id per exact payment: a retry after a network error replays safely; any change gets a new id.
  const opId=useRef<{key:string;id:string}|null>(null);
  useEffect(()=>{if(!studentId)return;let live=true;Promise.resolve().then(()=>{if(live){setLoading(true);setError('');}});
-  managementRead<StudentFees>('collection-student',{studentId}).then(f=>{if(live){setFees(f);setAlloc({});setReceived('');}}).catch(e=>{if(live)setError(friendlyError((e as Error).message));}).finally(()=>{if(live)setLoading(false);});
-  return()=>{live=false;};},[studentId,version]);
+  managementRead<StudentFees>('collection-student',{studentId}).then(f=>{if(live){setFees(f);const pre=preselectDueId?f.dues.find(d=>d.dueId===preselectDueId):undefined;
+   // Opened from a month in Payment history: that month is ticked with its full balance (change it for a partial payment).
+   if(pre){setAlloc({[pre.dueId]:minorText(Number(pre.outstandingMinor))});setReceived(minorText(Number(pre.outstandingMinor)));}else{setAlloc({});setReceived('');}}}).catch(e=>{if(live)setError(friendlyError((e as Error).message));}).finally(()=>{if(live)setLoading(false);});
+  return()=>{live=false;};},[studentId,version,preselectDueId]);
  const open=useMemo(()=>(fees?.dues??[]).filter(d=>!d.batchArchived),[fees]);
  const lines=useMemo(()=>open.map(d=>({due:d,minor:alloc[d.dueId]?toMinor(alloc[d.dueId]):0})).filter(l=>l.minor!==0),[open,alloc]);
  const total=lines.reduce((n,l)=>n+(l.minor??0),0),receivedMinor=toMinor(received);
@@ -80,7 +82,8 @@ export function CollectionCounter({initialStudentId,onDone}:{initialStudentId?:s
   const plan=allocateOldestFirst(open.map(d=>({id:d.dueId,outstanding:Number(d.outstandingMinor)})),m);
   setAlloc(Object.fromEntries(plan.allocations.map(a=>[a.id,minorText(a.amount)])));
   if(plan.unallocated>0)setError(`৳${minorText(plan.unallocated)} is more than all dues together. Collect only the amount due — advance payments are not recorded here.`);}
- function toggle(d:Due,on:boolean){setAlloc(a=>{const n={...a};if(on)n[d.dueId]=minorText(Number(d.outstandingMinor));else delete n[d.dueId];return n;});}
+ function sync(next:Record<string,string>){const sum=Object.values(next).reduce((n,v)=>n+(toMinor(v)??0),0);setReceived(sum?minorText(sum):'');}
+ function toggle(d:Due,on:boolean){setAlloc(a=>{const n={...a};if(on)n[d.dueId]=minorText(Number(d.outstandingMinor));else delete n[d.dueId];sync(n);return n;});}
  async function post(){if(!fees||posting)return;setPosting(true);setError('');
   const body={studentId:fees.studentId,allocations:lines.map(l=>({dueId:l.due.dueId,amountMinor:l.minor as number})),totalMinor:total,method,reference:reference.trim(),...(note.trim()?{note:note.trim()}:{})};
   const key=JSON.stringify(body);if(opId.current?.key!==key)opId.current={key,id:crypto.randomUUID()};
@@ -121,8 +124,9 @@ export function CollectionCounter({initialStudentId,onDone}:{initialStudentId?:s
       <small><span className={'v4-chip '+STATE[d.state].tone}>{STATE[d.state].label}</span>{d.label} · due {taka(d.outstandingMinor)} of {taka(d.amountMinor)}</small>
       {BigInt(d.pendingClaimMinor)>0n&&<small className="of-warn">Student reported paying {taka(d.pendingClaimMinor)} for this fee — check Payment verification first.</small>}</span>
      {on&&<label className="of-line"><span className="sr-only">Amount for {d.batchName} {monthName(d.billPeriod)}</span><input inputMode="decimal" value={alloc[d.dueId]} aria-invalid={over||m===null}
-      onChange={e=>setAlloc(a=>({...a,[d.dueId]:e.target.value}))}/>{over&&<small className="of-warn">More than due</small>}</label>}
+      onChange={e=>setAlloc(a=>{const n={...a,[d.dueId]:e.target.value};sync(n);return n;})}/>{over&&<small className="of-warn">More than due</small>}</label>}
     </li>;})}</ul>
+   <BillMonth studentId={fees.studentId} onBilled={()=>setVersion(v=>v+1)}/>
    <div className="of-method"><span className="of-label">Method</span><div className="v4-segment of-seg" role="radiogroup" aria-label="Payment method">{METHODS.map(m=><button key={m.id} type="button" role="radio" aria-checked={method===m.id} className={method===m.id?'is-on':''} onClick={()=>setMethod(m.id)}>{m.label}<small>{m.bn}</small></button>)}</div></div>
    {method!=='cash'&&<label className="v4-reason">Transaction ID / reference (required)<input value={reference} maxLength={120} onChange={e=>setReference(e.target.value)} placeholder="e.g. 8N7A6B5C4D" autoComplete="off"/></label>}
    <label className="v4-reason">Note (optional)<input value={note} maxLength={300} onChange={e=>setNote(e.target.value)} placeholder="e.g. Paid by father"/></label>
@@ -260,4 +264,17 @@ export function CashClose(){
     <b>{taka(r.countedMinor)}</b><small>{r.status==='closed'?(Number(r.discrepancyMinor)===0?'no difference':`difference ${taka(r.discrepancyMinor)}`):'reopened'}</small></li>)}</ul></details>}
   </>}
  </section>;
+}
+
+/** Bill a month that is not billed yet (e.g. next month paid in advance) for this Student only. */
+function BillMonth({studentId,onBilled}:{studentId:string;onBilled:()=>void}){
+ const [open,setOpen]=useState(false),[batches,setBatches]=useState<{batchId:string;name:string}[]>([]),[batch,setBatch]=useState(''),[month,setMonth]=useState(''),[busy,setBusy]=useState(false),[msg,setMsg]=useState('');
+ useEffect(()=>{if(!open||batches.length)return;let live=true;managementRead<{batches:{batchId:string;name:string;enrollmentStatus:string}[]}>('student-overview',{studentId}).then(o=>{if(!live)return;const b=o.batches.filter(x=>x.enrollmentStatus==='active'||x.enrollmentStatus==='pending');setBatches(b);if(b[0])setBatch(b[0].batchId);}).catch(()=>{});return()=>{live=false;};},[open,studentId,batches.length]);
+ async function bill(){if(!batch||!/^\d{4}-\d{2}$/.test(month))return;setBusy(true);setMsg('');
+  try{await managementCommand('admission-charge',{studentId,batchId:batch,period:month,includeAdmission:false},crypto.randomUUID());setMsg('Month added. Tick it above to collect.');setOpen(false);onBilled();}
+  catch(e){setMsg(friendlyError((e as Error).message));}finally{setBusy(false);}}
+ if(!open)return <div className="of-billmonth"><button type="button" className="portal-text-button" onClick={()=>setOpen(true)}>+ Collect for another month (not billed yet)</button>{msg&&<small role="status">{msg}</small>}</div>;
+ return <div className="of-billmonth is-open"><label>Batch<select value={batch} onChange={e=>setBatch(e.target.value)}>{batches.map(b=><option key={b.batchId} value={b.batchId}>{b.name}</option>)}</select></label>
+  <label>Month<input type="month" value={month} onChange={e=>setMonth(e.target.value)}/></label>
+  <button type="button" className="portal-secondary" disabled={busy||!batch||!month} onClick={()=>void bill()}>{busy?'Adding…':'Add month'}</button><button type="button" className="portal-text-button" onClick={()=>setOpen(false)}>Cancel</button>{msg&&<small role="alert">{msg}</small>}</div>;
 }
