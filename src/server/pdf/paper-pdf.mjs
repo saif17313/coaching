@@ -163,7 +163,7 @@ async function embedImage(doc,cache,loadImage,id){
  */
 export async function renderPaperPdf(paper,{kind='paper',origin,loadImage}){
  const doc=await PDFDocument.create();
- doc.setTitle(`${paper.title}${kind==='key'?' — answer key':''}`);doc.setCreator('EduCentre question papers');doc.setProducer('EduCentre');
+ doc.setTitle(`${paper.title}${kind==='key'?' — answer key':''}`);doc.setCreator('Basic Math question papers');doc.setProducer('Basic Math');
  const painter=new GlyphPainter(doc),ctx={painter},images=new Map();
  const cfg=paper.header?.settings??{};const size=Number(cfg.fontSizePt)||11,bn=(cfg.optionLabels??'bn')==='bn',labels=LABELS[bn?'bn':'en'];
  const margin=(Number(cfg.marginMm)||14)*MM,bubbleR=(Number(cfg.bubbleSizeMm)||4)*MM/2,width=A4.w-2*margin;

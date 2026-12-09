@@ -29,7 +29,7 @@ export function filterEvents(events,batch='',query=''){const q=query.trim().toLo
 const escapeIcs=s=>s.replaceAll('\\','\\\\').replace(/\r?\n/g,'\\n').replaceAll(';','\\;').replaceAll(',','\\,');
 export function calendarIcs(events,now=new Date()){
  const stamp=now.toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z');
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//EduCentre//Academic Calendar//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Basic Math//Academic Calendar//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
  for(const e of events){if(eventError(e))continue;lines.push('BEGIN:VEVENT','UID:'+e.id+'@educentre','DTSTAMP:'+stamp,'SUMMARY:'+escapeIcs(e.title),'DESCRIPTION:'+escapeIcs([e.description,e.batchName||'All batches'].filter(Boolean).join('\n')));
   if(e.startTime){const utc=(d,t)=>new Date(d+'T'+t+':00+06:00').toISOString().replace(/[-:]/g,'').replace('.000','');lines.push('DTSTART:'+utc(e.startDate,e.startTime),'DTEND:'+utc(e.endDate,e.endTime));}
   else lines.push('DTSTART;VALUE=DATE:'+e.startDate.replaceAll('-',''),'DTEND;VALUE=DATE:'+addDays(e.endDate,1).replaceAll('-',''));
@@ -38,3 +38,21 @@ export function calendarIcs(events,now=new Date()){
  // RFC 5545: fold by UTF-8 octets without splitting a code point.
  return lines.map(line=>{let result='',bytes=0;for(const c of line){const size=new TextEncoder().encode(c).length;if(bytes+size>73){result+='\r\n ';bytes=1;}result+=c;bytes+=size;}return result;}).join('\r\n')+'\r\n';
 }
+
+// ---- Routine/exam feed (coaching_calendar_feed) merged with published calendar events ----
+export const BATCH_HUES=[212,158,24,276,340,190,46,120,300,0];
+/** Stable colour per batch, in feed order. */
+export function batchHue(feed,batchId){const i=(feed?.batches??[]).findIndex(b=>b.id===batchId);return BATCH_HUES[(i<0?0:i)%BATCH_HUES.length];}
+/** Everything happening on one date. A holiday for all batches (or for a class's batch) marks that class as off. */
+export function dayAgenda(feed,events,date,batch=''){
+ const holidays=events.filter(e=>e.kind==='holiday'&&e.startDate<=date&&e.endDate>=date&&(!batch||!e.batchId||e.batchId===batch));
+ const off=id=>holidays.some(h=>!h.batchId||h.batchId===id);
+ const classes=(feed?.classes??[]).filter(c=>c.date===date&&(!batch||c.batchId===batch)).map(c=>({...c,off:c.status!=='cancelled'&&off(c.batchId)}));
+ const exams=(feed?.exams??[]).filter(x=>x.date===date&&(!batch||x.batchId===batch));
+ const others=events.filter(e=>e.kind!=='holiday'&&e.startDate<=date&&e.endDate>=date&&(!batch||!e.batchId||e.batchId===batch));
+ const running=classes.filter(c=>c.status!=='cancelled'&&!c.off);
+ const state=holidays.length&&!running.length?'holiday':exams.length||others.some(e=>e.kind==='exam')?'exam':running.length?'class':classes.length?'off':'empty';
+ return {date,holidays,classes,exams,others,running,state};
+}
+/** 12-hour label for HH:MM (Bangladesh audiences read 4:30 PM more easily than 16:30). */
+export function time12(t){if(!t)return '';const [h,m]=t.split(':').map(Number);return `${(h%12)||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`;}

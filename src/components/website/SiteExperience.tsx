@@ -58,9 +58,9 @@ function EditorialSection({section,brand}:{section:SiteSection;brand:string}){
  }
 }
 export function SiteExperience({page,settings,navigation,related}:{page:SitePage|null;settings:SiteSettings|null;navigation:NavItem[];related?:Record<string,SitePage|null>}){
- // Shifat's Tales page architecture is restored, using published EduCentre CMS content.
+ // Shifat's Tales page architecture is restored, using published Basic Math CMS content.
  if(process.env.NEXT_PUBLIC_MUSA_REFERENCE_LAYOUT!=='legacy-partx')return <ShifatAlignedSite page={page} settings={settings} navigation={navigation} related={related}/>;
- const name=settings?.settings.siteTitle||'EduCentre',identity=settings?.settings;
+ const name=settings?.settings.siteTitle||'Basic Math',identity=settings?.settings;
  const logoId=typeof identity?.logoMediaId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(identity.logoMediaId)?identity.logoMediaId:null;
  const sections=[...(page?.sections??[])].sort((a,b)=>a.order-b.order);
  const nav=navigation.slice(0,12);

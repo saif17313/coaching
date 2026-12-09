@@ -1,4 +1,4 @@
-// Generated from the EduCentre brand master (1254px PNG, alpha-traced at 4x). Coordinates share viewBox 0 0 1090 838.
+// Generated from the Basic Math brand master (1254px PNG, alpha-traced at 4x). Coordinates share viewBox 0 0 1090 838.
 // Re-trace from the master artwork rather than hand-editing these paths.
 export const EDUCENTRE_LOGO_VIEWBOX='0 0 1090 838';
 export const EDUCENTRE_EMBLEM={

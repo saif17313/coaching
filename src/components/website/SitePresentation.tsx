@@ -32,7 +32,7 @@ import './site-premium.css';
 import {AcademicCalendar} from './AcademicCalendar';
 import {dhakaToday,validEvents} from '@/client/academic-calendar.mjs';
 
-// Shifat's Tales public information architecture and homepage sequence, with independent EduCentre styling.
+// Shifat's Tales public information architecture and homepage sequence, with independent Basic Math styling.
 // All site-specific claims, images and links below come from published CMS snapshots.
 type InterfaceLabels=Record<string,string>;
 /** Site facts the presentation may use for honest fallbacks: published page slugs and verified contact values. */
@@ -94,7 +94,7 @@ function ContactSection({section,ui,site}:{section:SiteSection;ui:InterfaceLabel
  </section>;
 }
 function InfoSection({section,slug,ui={},site={}}:{section:SiteSection;slug:string;ui?:InterfaceLabels;site?:SiteFacts}){
- if(section.kind==='academic-calendar')return <section className="tale-block" id={`section-${section.id}`}><AcademicCalendar events={validEvents(section.content?.events)?section.content.events:[]} initialDate={dhakaToday()} heading={section.heading||'Academic calendar'}/>{(section.body||section.items.length>0)&&<details className="ec-cal-legacy"><summary>Academic information &amp; notices</summary>{section.body&&<p>{section.body}</p>}{section.items.map(item=><article key={item.id}><h3>{item.title}</h3><p>{item.description}</p></article>)}</details>}</section>;
+ if(section.kind==='academic-calendar')return <section className="tale-block" id={`section-${section.id}`}><AcademicCalendar events={validEvents(section.content?.events)?section.content.events:[]} initialDate={dhakaToday()} heading={section.heading||'Academic calendar'} feedScope="public"/>{(section.body||section.items.length>0)&&<details className="ec-cal-legacy"><summary>Academic information &amp; notices</summary>{section.body&&<p>{section.body}</p>}{section.items.map(item=><article key={item.id}><h3>{item.title}</h3><p>{item.description}</p></article>)}</details>}</section>;
  if(!section.sectionKey&&['rich-text','materials','routine','academic-calendar'].includes(section.kind)&&section.items.some(item=>item.mediaId))return <Cards section={section} kind={section.kind} ui={ui} page={slug}/>;
  if(!section.sectionKey&&section.kind==='contact')return <ContactSection section={section} ui={ui} site={site}/>;
  if(section.kind==='hero'){const heading=typeof section.content?.headline==='string'&&section.content.headline||typeof section.content?.title==='string'&&section.content.title||section.heading;const text=typeof section.content?.description==='string'&&section.content.description||section.body;
@@ -163,7 +163,7 @@ function Home({page,related,ui={},site={}}:{page:SitePage;related:Record<string,
 export function SitePresentation({page:rawPage,settings:rawSettings,navigation,related:rawRelated={},preview=false,children}:{children?:ReactNode;page:SitePage|null;settings:SiteSettings|null;navigation:NavItem[];related?:Record<string,SitePage|null>;preview?:boolean}){
  const page=publicPageContent(rawPage),related=Object.fromEntries(Object.entries(rawRelated).map(([key,value])=>[key,publicPageContent(value)]));
  const settings=rawSettings?{...rawSettings,settings:{...rawSettings.settings,siteTitle:rawSettings.settings.siteTitle.replace(/\s+Demo$/i,''),tagline:publicText(rawSettings.settings.tagline),footerText:publicText(rawSettings.settings.footerText),contactEmail:publicContactEmail(rawSettings.settings.contactEmail)}}:null;
- const name=settings?.settings.siteTitle||'EduCentre';
+ const name=settings?.settings.siteTitle||'Basic Math';
  const rawLogo=settings?.settings.logoMediaId;const logoId=rawLogo&&uuid.test(rawLogo)?rawLogo:null;
  const sections=ordered(page);const isHome=page?.slug==='home';
  const footer=ordered(isHome?page:related.home??null).find(s=>s.sectionKey==='GLOBAL_FOOTER')?.content??{};

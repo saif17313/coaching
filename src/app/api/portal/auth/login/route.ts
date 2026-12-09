@@ -16,7 +16,8 @@ export async function POST(request:NextRequest){
   const {root,key}=safeSupabaseAuthConfig(process.env);
   const byStudentNumber=isStudentNumber(input.email);
   const email=byStudentNumber?await resolveStudentLoginEmail(input.email,{root,adminKey:process.env.SUPABASE_AUTH_ADMIN_KEY}):input.email;
-  const password=byStudentNumber&&input.password===input.email?await resolveTemporaryPassword(input.email,{root,adminKey:process.env.SUPABASE_AUTH_ADMIN_KEY}):input.password;
+  // First-login password (name + Student ID) or a pre-rule reset (Student ID alone) resolves to the reset secret.
+  const password=byStudentNumber&&(input.password===input.email||input.password.trim().endsWith(input.email))?await resolveTemporaryPassword(input.email,{root,adminKey:process.env.SUPABASE_AUTH_ADMIN_KEY,typed:input.password}):input.password;
   const res=await fetch(new URL('/auth/v1/token?grant_type=password',root),{method:'POST',headers:{apikey:key,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({email,password}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
   if(!res.ok)return deny(res.status===400||res.status===401?401:503,res.status===400||res.status===401?'INVALID_CREDENTIALS':'AUTH_UNAVAILABLE');
   const payload:unknown=await res.json();

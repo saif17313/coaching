@@ -8,7 +8,7 @@ import { brandSerif } from '@/components/common/brand-fonts';
 import {PromotionPopup} from '@/components/website/PromotionPopup';
 
 export const metadata: Metadata = {
-  title: { default: 'EduCentre | Learning Studio', template: '%s | EduCentre' },
+  title: { default: 'Basic Math | Learning Studio', template: '%s | Basic Math' },
   description: 'A thoughtful learning experience for every student.'
 };
 

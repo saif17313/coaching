@@ -1,4 +1,4 @@
-// Progress for the EduCentre preloader is derived only from loading milestones the browser can actually report.
+// Progress for the Basic Math preloader is derived only from loading milestones the browser can actually report.
 // Nothing here advances on a timer: if a milestone has not happened, its share of the bar stays empty.
 export const PRELOADER_MILESTONES=Object.freeze([
  Object.freeze({id:'document',label:'Receiving page',weight:.2}),

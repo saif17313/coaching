@@ -28,7 +28,7 @@ export function AcceptStudentInvitation(){
  const min=recovery?10:12;
  return <main className="acc-screen"><section className="acc-card" aria-labelledby="acc-title">
   <span className="acc-mark" aria-hidden="true">{notice?'✓':'🔑'}</span>
-  <h1 id="acc-title">{notice?'All set':recovery?'Set a new password':'Welcome to EduCentre'}</h1>
+  <h1 id="acc-title">{notice?'All set':recovery?'Set a new password':'Welcome to Basic Math'}</h1>
   <p className="acc-lead">{notice?notice:recovery?'Choose a new password for your account.':'Choose a password for your Student account.'}</p>
   {error&&<p className="acc-alert" role="alert">{error}</p>}
   {!notice&&(available?<form className="acc-form" onSubmit={e=>void save(e)}>

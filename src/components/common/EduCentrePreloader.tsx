@@ -104,11 +104,11 @@ export function EduCentrePreloader(){
   <div className="ec-pre-stage">
    <div className="ec-pre-mark"><span className="ec-pre-halo" aria-hidden="true"/><EduCentreLogo className="ec-pre-logo" sweep/></div>
    <div className="ec-pre-ornament" aria-hidden="true"><i/><svg viewBox="0 0 16 16"><path d="M8 0c.5 4.6 2.9 7 8 8-5.1 1-7.5 3.4-8 8-.5-4.6-2.9-7-8-8 5.1-1 7.5-3.4 8-8Z" fill="currentColor"/></svg><i/></div>
-   <p className="ec-pre-tagline">Musa Sir’s Coaching</p>
+   <p className="ec-pre-tagline">Mathematics Coaching</p>
    <div className="ec-pre-loading">
     <p className="ec-pre-message">Preparing your learning space</p>
     <div className="ec-pre-row">
-     <div ref={barRef} className="ec-pre-track" role="progressbar" aria-label="Loading EduCentre" aria-valuemin={0} aria-valuemax={100} aria-valuetext="Connecting">
+     <div ref={barRef} className="ec-pre-track" role="progressbar" aria-label="Loading Basic Math" aria-valuemin={0} aria-valuemax={100} aria-valuetext="Connecting">
       <span className="ec-pre-scan"/><span className="ec-pre-fill"/><span className="ec-pre-head"/>
       {TICKS.map(at=><span key={at} className="ec-pre-tick" style={{'--at':at} as CSSProperties}/>)}
      </div>

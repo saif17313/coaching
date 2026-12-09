@@ -14,14 +14,14 @@ async function document(title){
  const doc=await PDFDocument.create();doc.registerFontkit(fontkit);
  const font=await doc.embedFont(await readFile(join(process.cwd(),'public/fonts/NotoSansBengali.ttf')),{subset:true});
  const logo=await doc.embedPng(await readFile(join(process.cwd(),'public/brand/icon-192.png')));
- doc.setTitle(title);doc.setAuthor('EduCentre');doc.setCreationDate(new Date());
+ doc.setTitle(title);doc.setAuthor('Basic Math');doc.setCreationDate(new Date());
  const ink=rgb(.08,.19,.24),teal=rgb(.02,.40,.38),muted=rgb(.34,.42,.46),rule=rgb(.86,.92,.92),band=rgb(.95,.98,.97);
  const state={page:null,y:0};
  const fresh=()=>{state.page=doc.addPage([595.28,841.89]);state.y=780;state.page.drawRectangle({x:0,y:825,width:595.28,height:17,color:teal});
-  state.page.drawText('EduCentre · Academic report · Generated '+today(),{x:44,y:30,size:7,font,color:muted});};
+  state.page.drawText('Basic Math · Academic report · Generated '+today(),{x:44,y:30,size:7,font,color:muted});};
  const fit=(text,size,width)=>{let t=String(text??'');while(t.length>1&&font.widthOfTextAtSize(t,size)>width)t=t.slice(0,-2)+'…';return t;};
  const line=(text,size=10,color=ink,x=44)=>{if(state.y<70)fresh();state.page.drawText(fit(text,size,595-x-44),{x,y:state.y,size,font,color});state.y-=size+9;};
- const header=(heading,sub)=>{fresh();state.page.drawImage(logo,{x:487,y:742,width:60,height:60});line('EduCentre',24,teal);line('ACADEMIC CARE · STUDENT SUCCESS',8,muted);state.y-=10;line(heading,17);if(sub)line(sub,9,muted);state.y-=6;};
+ const header=(heading,sub)=>{fresh();state.page.drawImage(logo,{x:487,y:742,width:60,height:60});line('Basic Math',24,teal);line('ACADEMIC CARE · STUDENT SUCCESS',8,muted);state.y-=10;line(heading,17);if(sub)line(sub,9,muted);state.y-=6;};
  const facts=pairs=>{for(const [label,value] of pairs){if(state.y<70)fresh();state.page.drawText(label,{x:44,y:state.y,size:8,font,color:muted});state.page.drawText(fit(value,10,380),{x:170,y:state.y,size:10,font,color:ink});state.y-=17;}state.y-=6;};
  const table=(columns,rows)=>{
   const head=()=>{if(state.y<110)fresh();state.page.drawRectangle({x:40,y:state.y-5,width:515,height:19,color:band});let x=44;for(const c of columns){state.page.drawText(c.label,{x,y:state.y,size:8,font,color:teal});x+=c.width;}state.y-=22;};

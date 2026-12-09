@@ -24,7 +24,7 @@ type Media={id:string;alt:string;status:string;sizeBytes:number;contentType:stri
 type SettingsData={revision:number;publishedRevision:number|null;settings:SiteSettings};
 type SiteSettings={siteTitle:string;tagline:string;contactEmail:string;contactPhone:string|null;footerText:string;logoMediaId:string|null};
 type Tab='content'|'media'|'settings';
-const emptySettings:SiteSettings={siteTitle:'EduCentre',tagline:'',contactEmail:'',contactPhone:null,footerText:'',logoMediaId:null};
+const emptySettings:SiteSettings={siteTitle:'Basic Math',tagline:'',contactEmail:'',contactPhone:null,footerText:'',logoMediaId:null};
 const emptySection={kind:'hero' as CmsKind,heading:'',body:'',visible:true};
 const emptyItem={title:'',description:'',url:'',visible:true};
 function errorOf(e:unknown){return e instanceof Error?e.message:'The operation could not be completed.';}

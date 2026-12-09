@@ -1,5 +1,6 @@
 'use client';
 import {readApiJson} from '@/client/api-response.mjs';
+import './student-overview.css';
 import {useEffect,useState,type FormEvent} from 'react';
 type LoginState={studentId:string;state:'none'|'reserved'|'invited'|'linked';email:string};
 const labels:Record<LoginState['state'],string>={none:'No portal login (offline record)',reserved:'Email reserved, invitation not sent',invited:'Invitation sent, waiting for the Student to verify',linked:'Portal login active (Student ID or email + password)'};
@@ -10,13 +11,17 @@ const errors:Record<string,string>={
  LOGIN_EMAIL_MISMATCH:'An invitation was already sent to a different email. Ask the Student to use that invitation.',
  AUTH_RATE_LIMIT:'Too many invitation emails were sent recently. Try again later.',
  AUTH_ADMIN_NOT_CONFIGURED:'The server invitation credential is not configured.',
- MIGRATION_NOT_APPLIED:'Portal activation is not available until the database update is applied.'
+ MIGRATION_NOT_APPLIED:'Portal activation is not available until the database update is applied.',
+ LOGIN_INVITE_PENDING:'An email invitation is already waiting for this Student. Let them accept it, or resend it below.',
+ STUDENT_NOT_ACTIVE:'Approve the Student first: a login opens only for an active Student.',
+ STUDENT_ID_REQUIRED:'This Student has no 10-digit Student ID yet.',
+ LOGIN_UNAVAILABLE:'The login service is not available right now. Try again with the same request.'
 };
 
 /** Teacher-only: activates portal access for an existing Student without changing any of its records. */
 export function StudentLoginActivation({studentId}:{studentId:string}){
  const [state,setState]=useState<LoginState|null>(null);const [email,setEmail]=useState('');const [busy,setBusy]=useState(false);
- const [error,setError]=useState('');const [notice,setNotice]=useState('');const [version,setVersion]=useState(0);const [operation,setOperation]=useState(()=>crypto.randomUUID());
+ const [error,setError]=useState('');const [notice,setNotice]=useState('');const [credential,setCredential]=useState<{id:string;password:string}|null>(null);const [version,setVersion]=useState(0);const [operation,setOperation]=useState(()=>crypto.randomUUID());
  useEffect(()=>{let active=true;void fetch(`/api/v1/teacher/students/${studentId}/login`,{cache:'no-store',credentials:'same-origin'}).then(r=>readApiJson(r)).then(body=>{
   if(!active)return;if(body?.success){setState(body.data);setEmail(current=>current||body.data.email||'');}else setError(errors[body?.error?.code]??`Login status unavailable (${body?.error?.code??'error'}).`);
  }).catch(()=>{if(active)setError('Login status unavailable.');});return()=>{active=false;};},[studentId,version]);
@@ -31,24 +36,38 @@ export function StudentLoginActivation({studentId}:{studentId:string}){
    setNotice('Invitation sent. The Student keeps the same record, batches, payments and results after signing in.');setOperation(crypto.randomUUID());setVersion(v=>v+1);
   }catch(e){setError((e as Error).message);setOperation(crypto.randomUUID());}finally{setBusy(false);}
  }
+ async function openInstant(){
+  if(busy||!window.confirm('Open a portal login now? Login ID = Student ID, first password = last name + Student ID. The Student chooses a private password at the first sign-in.'))return;
+  setBusy(true);setError('');setNotice('');setCredential(null);
+  try{
+   const response=await fetch(`/api/v1/teacher/students/${studentId}/instant-login`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':operation},body:'{}'});
+   const body=await readApiJson(response);if(!response.ok||!body?.success)throw Error(errors[body?.error?.code]??`Login could not be opened (${body?.error?.code??response.status}).`);
+   setCredential({id:body.data.studentNumber,password:body.data.password});setNotice('Portal login opened. Give these to the Student; they choose a private password at the first sign-in.');setOperation(crypto.randomUUID());setVersion(v=>v+1);
+  }catch(e){setError((e as Error).message);setOperation(crypto.randomUUID());}finally{setBusy(false);}
+ }
  async function resetPassword(){
-  if(busy||!window.confirm('Reset the student password to their Student ID? They must choose a new password at their next login.'))return;
+  if(busy||!window.confirm('Reset the password to last name + Student ID? The Student must choose a new password at the next sign-in.'))return;
   setBusy(true);setError('');setNotice('');
   try{
    const response=await fetch(`/api/v1/teacher/students/${studentId}/reset-password`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':operation},body:'{}'});
    const body=await response.json();if(!response.ok||!body.success)throw Error(body.error?.code==='RESET_RATE_LIMIT'?'Please wait one minute before resetting again.':'Password reset failed. Retry with the same request.');
-   setNotice(`Password reset. Login ID and temporary password: ${body.data.studentNumber}. The student must choose a private password after signing in.`);setOperation(crypto.randomUUID());
+   setCredential({id:body.data.studentNumber,password:body.data.password??body.data.studentNumber});setNotice('Password reset. The Student must choose a private password after signing in.');setOperation(crypto.randomUUID());
   }catch(e){setError((e as Error).message);}finally{setBusy(false);}
  }
  return <fieldset className="studio-expansion" aria-label="Portal login">
   <legend>Portal login</legend>
   {state?<p><strong>{labels[state.state]}</strong>{state.email&&<> · {state.email}</>}</p>:!error&&<p role="status">Checking portal login…</p>}
   {error&&<p className="portal-alert" role="alert">{error}</p>}{notice&&<p className="portal-success" role="status">{notice}</p>}
-  {state?.state==='linked'&&<div className="studio-actions"><button type="button" className="portal-primary" disabled={busy} onClick={()=>void resetPassword()}>{busy?'Resetting...':'Reset password to Student ID'}</button><p className="studio-hint">The student signs in with their ID and temporary ID password, then chooses a new private password.</p></div>}
-  {state&&state.state!=='linked' &&<form className="studio-form" onSubmit={event=>void activate(event)}>
+  {credential&&<div className="login-credential" role="group" aria-label="First-login details"><div><small>Login ID</small><strong>{credential.id}</strong></div><div><small>First password</small><strong>{credential.password}</strong></div><button type="button" className="portal-secondary" onClick={()=>void navigator.clipboard?.writeText(`Basic Math portal
+ID: ${credential.id}
+Password: ${credential.password}
+${location.origin}/portal`)}>Copy</button></div>}
+  {state?.state==='linked'&&<div className="studio-actions"><button type="button" className="portal-primary" disabled={busy} onClick={()=>void resetPassword()}>{busy?'Resetting...':'Reset to name + Student ID'}</button><p className="studio-hint">First password = last word of the name + Student ID (e.g. Saif1000001003). The Student then chooses a private password.</p></div>}
+  {state?.state==='none'&&<div className="studio-actions"><button type="button" className="portal-primary" disabled={busy} onClick={()=>void openInstant()}>{busy?'Opening…':'Open login with Student ID'}</button><p className="studio-hint">No email needed. Login ID = Student ID; first password = last name + Student ID.</p></div>}
+  {state&&state.state!=='linked' &&<details className="login-email-option" open={state.state!=='none'}><summary>Or invite by email</summary><form className="studio-form" onSubmit={event=>void activate(event)}>
    <label>Student email<input type="email" required maxLength={254} autoComplete="off" value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/></label>
    <p className="studio-hint">Use an email the student owns. After verifying the email and choosing a password, the student can sign in with their Student ID or email address.</p>
-   <div className="studio-actions"><button type="submit" className="portal-primary" disabled={busy||!email.trim()}>{busy?'Sending…':state.state==='invited'?'Resend invitation':'Activate portal login'}</button></div>
-  </form>}
+   <div className="studio-actions"><button type="submit" className="portal-primary" disabled={busy||!email.trim()}>{busy?'Sending…':state.state==='invited'?'Resend invitation':'Send email invitation'}</button></div>
+  </form></details>}
  </fieldset>;
 }

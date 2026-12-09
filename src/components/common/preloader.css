@@ -39,7 +39,7 @@
 .ec-preloader .ec-logo-mono{--draw:.3s;--fill:.9s;animation:ec-lift 1.3s cubic-bezier(.16,1,.3,1) .55s both}
 .ec-preloader .ec-logo-cap{--draw:.42s;--fill:1s;transform-box:view-box;transform-origin:545px 110px;animation:ec-cap 1.95s linear both}
 .ec-preloader .ec-logo-tassel{--draw:.6s;--fill:1.1s;transform-box:view-box;transform-origin:328px 160px;animation:ec-swing 1.6s cubic-bezier(.37,0,.63,1) 1.75s both}
-.ec-preloader .ec-logo-word path{stroke:none;animation:ec-glyph .9s cubic-bezier(.16,1,.3,1) calc(1.3s + var(--i) * 55ms) both}
+.ec-preloader .ec-logo-word text{stroke:none;animation:ec-glyph .9s cubic-bezier(.16,1,.3,1) calc(1.3s + var(--i) * 55ms) both}
 .ec-logo-sweep{opacity:0}
 .ec-preloader .ec-logo-sweep{transform-box:view-box;transform-origin:0 0;animation:ec-sweep 1.25s cubic-bezier(.45,0,.25,1) 1.95s both}
 
