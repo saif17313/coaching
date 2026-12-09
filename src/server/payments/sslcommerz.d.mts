@@ -1,0 +1,3 @@
+export function sslConfig(env:Record<string,string|undefined>):{ready:boolean;sandbox:boolean;init:string;validate:string};
+export function sslInit(a:{tranId:string;amountMinor:string|number;name?:string;phone?:string;email?:string;address?:string;product?:string;origin:string},o?:{env?:Record<string,string|undefined>;fetchImpl?:typeof fetch}):Promise<{url:string}|{error:string}>;
+export function sslValidate(valId:unknown,o?:{env?:Record<string,string|undefined>;fetchImpl?:typeof fetch}):Promise<{tranId:string;valid:boolean;amountMinor:number;valId:string;bankTranId:string;cardType:string}|null>;
