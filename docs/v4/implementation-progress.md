@@ -97,13 +97,25 @@ Migration `20261208180000_v4_student_access_codes.sql` — **applied locally, ho
 - Account access page redesigned (Student code / Staff email tabs); staff email reset (generic reply, rate limits, recovery links handled on /portal/accept-invite; staff 12+ chars) — verified locally with the mail catcher. Production needs `<origin>/portal/accept-invite` in Supabase Auth redirect URLs (already used by invitations).
 - Website app layer: phone dock, desktop tilt/glare + magnetic buttons, scroll progress, hero glide (transform only); calendar upcoming strip, today glow, swipe, phone agenda default, dots. Lighthouse local build vs live content: home 79/97, calendar 86/100, a11y 100.
 
+### Live (2026-12-09, afternoon)
+- Phone app layer for every portal page (adfad2a): app bar, Overview/Students/Batches/Exams/More, Today shortcuts + Customize dashboard, folded reports, card tables, chip rows. Report: `docs/v4/mobile-app-report-bn-en.md`.
+- Batch page cut-off fixed + batch roster + staff Student overview (735ae06). Deep phone audit now opens sub-screens and detects clipped content.
+- Not yet live in the DB (auto-mode blocked the push; owner must name them): 20261209120000 dashboard preferences, 20261209130000 Student overview / batch roster. Code falls back until applied.
+
 ## Next actions (in order)
-1. Owner approval → push the five pending migrations (`npx supabase db push --linked`, confirm only 20261208140000, 20261208150000, 20261208160000, 20261208170000 and 20261208180000 are listed) → deploy → release-checklist §4 smoke.
-2. Owner decision on no-email activation (blocked by Supabase Auth; options in the owner guide §13).
-3. Public site simplification (About merge, footer, reviews) and mobile Home 90+ (CSS weight, sections).
-4. S03 DB message templates + SMS adapter (OFF), notification centre integration.
-5. Role matrix (Owner/Cashier/Receptionist), fixture archiving, readable audit log, password change.
-6. Final independent audit (Documentation/03 prompt) after the above.
+1. Owner names the two pending migrations → `npx supabase db push --remote --dry-run`, then push.
+2. Owner's 14-phase workflow audit, in stages:
+   a. Feature inventory by role (source + browser evidence).
+   b. Curriculum hierarchy: optional Paper on subjects, NCTB-verified chapter templates (HSC Physics/Chemistry/Higher Math 1st & 2nd paper; SSC Physics/Chemistry/General Math/Higher Math) with source and version, editable in Admin; quick batch setup from a template, batch cloning without records.
+   c. Chapter workspace (topics, classes, materials, assignments, questions, exams).
+   d. Resource upload (PDF/image/link/note) with chapter context, protected storage, student chapter view with lazy PDF preview.
+   e. Local isolated QA cohorts (HSC/SSC batches, synthetic Students) and the 32-step E2E journey; full regression.
+   f. Bangla + English owner report with evidence.
+3. Owner decision on no-email activation (blocked by Supabase Auth; options in the owner guide §13).
+4. Public site simplification (About merge, footer, reviews) and mobile Home 90+.
+5. S03 DB message templates + SMS adapter (OFF), notification centre integration.
+6. Role matrix (Owner/Cashier/Receptionist), fixture archiving, readable audit log.
+7. Final independent audit (Documentation/03 prompt) after the above.
 
 ## Local test stack (for the next session)
 1. Start Docker Desktop, then from `coaching/`: `npx supabase start -x studio,logflare,vector,realtime,edge-runtime,imgproxy,supavisor` and `npx supabase migration up --local`.
