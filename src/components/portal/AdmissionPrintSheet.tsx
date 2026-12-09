@@ -34,7 +34,9 @@ function Mark(){return <svg className="af-mark" viewBox="0 0 120 92" aria-hidden
  <path d="M14 82c16-6 30-6 46 2 16-8 30-8 46-2" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round"/></svg>;}
 
 export function AdmissionPrintSheet({data,photo,onClose}:{data:FormData;photo:string|null;onClose:()=>void}){
- const [ready,setReady]=useState(false);const box=useRef<HTMLDivElement>(null);
+ const [ready,setReady]=useState(false),[scale,setScale]=useState(1);const box=useRef<HTMLDivElement>(null);
+ // Phones: shrink the A4 sheet to the screen width (layout box shrinks too, so nothing overflows sideways).
+ useEffect(()=>{const fit=()=>setScale(Math.min(1,(window.innerWidth-16)/794));fit();window.addEventListener('resize',fit);return()=>window.removeEventListener('resize',fit);},[]);
  useEffect(()=>{queueMicrotask(()=>setReady(true));const back=document.activeElement instanceof HTMLElement?document.activeElement:null;const key=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose();};
   document.addEventListener('keydown',key);document.body.classList.add('adm-printing');requestAnimationFrame(()=>box.current?.focus());
   return()=>{document.removeEventListener('keydown',key);document.body.classList.remove('adm-printing');back?.focus?.();};},[onClose]);
@@ -43,7 +45,7 @@ export function AdmissionPrintSheet({data,photo,onClose}:{data:FormData;photo:st
  const mobiles=[f.guardianMobile,...(f.guardianMobilesExtra??[])].filter(Boolean).join(', ');
  return createPortal(<div className="adm-print-root" role="dialog" aria-modal="true" aria-label="Admission form preview" ref={box} tabIndex={-1}>
   <div className="adm-print-bar"><strong>Admission form</strong><span>A4 · In the print window choose “Save as PDF” to download</span><button type="button" className="portal-primary" onClick={()=>window.print()}>⬇ Download PDF / Print</button><button type="button" className="portal-secondary" onClick={onClose}>Close</button></div>
-  <div className="adm-print-scroll"><article className="af-sheet">
+  <div className="adm-print-scroll"><div className="af-fit" style={scale<1?{width:794*scale,height:1123*scale}:undefined}><article className="af-sheet" style={scale<1?{transform:`scale(${scale})`}:undefined}>
    <header className="af-head">
     <svg className="af-wave af-wave-top" viewBox="0 0 800 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h800v92c-120 30-210-34-360-6S140 120 0 70z" fill="url(#afg)"/><path d="M0 86c160 50 260-26 420-8s250 40 380-8" fill="none" stroke="#ffffff55" strokeWidth="2"/><defs><linearGradient id="afg" x1="0" x2="1"><stop offset="0" stopColor="#0b4f4a"/><stop offset="1" stopColor="#167a70"/></linearGradient></defs></svg>
     <div className="af-brand"><Mark/><div><b>BASIC MATH</b><small>LEARNING CENTRE</small></div></div>
@@ -84,6 +86,6 @@ export function AdmissionPrintSheet({data,photo,onClose}:{data:FormData;photo:st
     <svg className="af-wave af-wave-bottom" viewBox="0 0 800 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c150-40 280 26 420 10S650-10 800 30v90H0z" fill="url(#afg2)"/><defs><linearGradient id="afg2" x1="0" x2="1"><stop offset="0" stopColor="#0b4f4a"/><stop offset="1" stopColor="#167a70"/></linearGradient></defs></svg>
     <p><Icon n="pin"/>{FORM_ADDRESS}</p><i aria-hidden="true"/><span>Admission cannot be cancelled</span>
    </div>
-  </article></div>
+  </article></div></div>
  </div>,document.body);
 }
