@@ -1,19 +1,30 @@
 'use client';
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {managementRead} from '@/client/management-api';
 import {PortalIcon} from './PortalPrimitives';
 import {ProfileAvatar} from './ProfileAvatar';
 import './mobile-shell.css';
 import './portal-app.css';
+import './portal-mobile.css';
 
 type Page={id:string;label:string;category:string};
 type Role='teacher'|'student';
 /** Primary destinations per role (4 + More). Every other page stays reachable through More and the drawer. */
 export const BOTTOM_NAV:Record<Role,{id:string;label:string;bn:string}[]>={
- teacher:[{id:'overview',label:'Today',bn:'আজ'},{id:'attendance',label:'Attendance',bn:'উপস্থিতি'},{id:'students',label:'Students',bn:'শিক্ষার্থী'},{id:'collect',label:'Collect',bn:'আদায়'}],
+ teacher:[{id:'overview',label:'Overview',bn:'সারসংক্ষেপ'},{id:'students',label:'Students',bn:'শিক্ষার্থী'},{id:'batches',label:'Batches',bn:'ব্যাচ'},{id:'exams',label:'Exams',bn:'পরীক্ষা'}],
  student:[{id:'dashboard',label:'Home',bn:'হোম'},{id:'batches',label:'Study',bn:'পড়া'},{id:'routine',label:'Routine',bn:'রুটিন'},{id:'results',label:'Results',bn:'ফলাফল'}],
 };
-const ICON:Record<string,string>={overview:'overview',dashboard:'dashboard',attendance:'routine',students:'students',ledger:'finance',collect:'finance',batches:'batches',routine:'routine',results:'results'};
+const ICON:Record<string,string>={overview:'overview',dashboard:'dashboard',attendance:'routine',students:'students',ledger:'finance',collect:'finance',batches:'batches',routine:'routine',results:'results',exams:'exams'};
+
+/** Phone app bar actions: notifications (Alerts for staff, Notifications for Students) and the account page. */
+export function MobileTopActions({role,tab,onNavigate,avatar}:{role:Role;tab:string;onNavigate:(id:string)=>void;avatar:ReactNode}){
+ const bell=role==='teacher'?{id:'alerts',label:'Alerts and follow-up'}:{id:'notifications',label:'Notifications'};
+ const me=role==='teacher'?{id:'settings',label:'Account and settings'}:{id:'profile',label:'My profile'};
+ return <div className="m-top-actions">
+  <button type="button" className={'m-icon-btn'+(tab===bell.id?' is-on':'')} aria-label={bell.label} aria-current={tab===bell.id?'page':undefined} onClick={()=>onNavigate(bell.id)}><PortalIcon name="notifications" size={21}/></button>
+  <button type="button" className={'m-avatar-btn'+(tab===me.id?' is-on':'')} aria-label={me.label} aria-current={tab===me.id?'page':undefined} onClick={()=>onNavigate(me.id)}>{avatar}</button>
+ </div>;
+}
 
 /** Fixed bottom navigation for phones (role-aware, 5 items including More). */
 export function MobileBottomNav({role,tab,onNavigate,onMore,moreOpen}:{role:Role;tab:string;onNavigate:(id:string)=>void;onMore:()=>void;moreOpen:boolean}){

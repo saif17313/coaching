@@ -180,8 +180,8 @@ export const TEACHER_COMMANDS={
  'attendance-leave':{rpc:'coaching_attendance_leave_write',valid:b=>only(b,['action','leaveId','data'])&&(b.action==='create'?b.leaveId===undefined&&only(b.data,['studentId','from','to','note'])&&isUuid(b.data.studentId)
     &&DATE.test(b.data.from??'')&&DATE.test(b.data.to??'')&&b.data.to>=b.data.from&&(b.data.note===undefined||text(b.data.note,300)):b.action==='cancel'&&isUuid(b.leaveId)&&only(b.data,[])),
   args:(b,op)=>({p_action:b.action,p_leave_id:b.leaveId??null,p_data:b.data,p_operation_id:op})},
- 'settings-write':{rpc:'coaching_settings_write',valid:b=>only(b,['key','patch','revision'])&&oneOf(b.key,['attendance','studentId','questionBank','smartScan','papers'])&&plain(b.patch)
-   &&Object.keys(b.patch).length>=1&&Object.keys(b.patch).length<=20&&Object.values(b.patch).every(v=>typeof v==='boolean'||Number.isSafeInteger(v)||(typeof v==='string'&&v.length<=1000))&&int(b.revision,0,1000000000),
+ 'settings-write':{rpc:'coaching_settings_write',valid:b=>only(b,['key','patch','revision'])&&oneOf(b.key,['attendance','studentId','questionBank','smartScan','papers','dashboard'])&&plain(b.patch)
+   &&Object.keys(b.patch).length>=1&&Object.keys(b.patch).length<=20&&Object.values(b.patch).every(v=>typeof v==='boolean'||Number.isSafeInteger(v)||(typeof v==='string'&&v.length<=1000)||(Array.isArray(v)&&v.length<=20&&v.every(x=>typeof x==='string'&&/^[a-z][a-z-]{0,39}$/.test(x))))&&int(b.revision,0,1000000000),
   args:(b,op)=>({p_key:b.key,p_patch:b.patch,p_expected_revision:b.revision,p_operation_id:op})},
  'id-token':{rpc:'coaching_student_id_token_write',valid:b=>only(b,['studentId','action','reason'])&&isUuid(b.studentId)&&oneOf(b.action,['revoke','reissue'])&&text(b.reason,300,3),
   args:(b,op)=>({p_student_id:b.studentId,p_action:b.action,p_reason:b.reason.trim(),p_operation_id:op})},

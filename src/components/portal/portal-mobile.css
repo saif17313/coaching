@@ -1,0 +1,251 @@
+/* EduCentre portal — phone app layer, part 2 (Teacher, Student and Website Admin).
+   Loaded after portal-app.css. Every rule below 901px is visual only; desktop keeps its layout.
+   Tokens follow the existing portal palette: ink #0b2c40, teal #0a5f5a, mint #e8f4f1, line #e1ebe8.
+   One family (Inter), four text sizes on phones (1.25 / 1rem / .875 / .75rem), 4/8px spacing. */
+
+/* ---------- All widths: new pieces that also appear on desktop ---------- */
+.m-only{display:none}
+.today-actions{list-style:none;margin:0;padding:0}
+.today-actions>li{display:flex;min-width:0}
+.today-actions>li>.today-action{flex:1;min-width:0}
+@media(min-width:901px){.today-actions{grid-template-columns:repeat(8,minmax(0,1fr))!important}}
+.today-alert{display:flex;justify-content:space-between;align-items:center;width:100%;border:1px solid #f1dcae;text-align:left;cursor:pointer;min-height:44px}
+.today-alert:focus-visible{outline:3px solid #c9a24a;outline-offset:2px}
+.premium-dashboard [hidden]{display:none!important}
+
+/* Today "More" / Customize sheet: bottom sheet on phones, centred dialog on desktop. */
+.today-sheet-backdrop{display:flex!important;position:fixed;inset:0;z-index:95;background:#0b1f2a8c;align-items:center;justify-content:center;padding:16px}
+.today-sheet{width:min(560px,100%);max-height:86dvh;overflow:auto;background:#fff;border-radius:22px;padding:12px 16px 16px;display:grid;gap:12px;box-shadow:0 30px 80px -30px #0b2c40aa}
+.today-sheet .msheet-grip{width:44px;height:5px;border-radius:9px;background:#d5e0dd;margin:0 auto}
+.today-sheet-title{margin:0;font-size:1.05rem;color:#0b2c40}
+.today-sheet .msheet-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.today-sheet .msheet-grid button{width:100%;min-height:72px;display:grid;justify-items:center;align-content:center;gap:6px;padding:8px;border:1px solid #e3ece9;border-radius:14px;background:#fff;color:#0b2c40;font-size:.78rem;font-weight:650;cursor:pointer}
+.today-sheet .msheet-grid button svg{color:#0a5f5a}
+.today-sheet .msheet-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid #eef3f1}
+.today-sheet .msheet-actions>*{flex:1 1 160px;min-height:44px}
+.today-sheet .msheet-h{margin:4px 0 0;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:#5a7682}
+.today-edit{display:grid;gap:10px}
+.today-edit-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.today-edit-list li{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 8px;border:1px solid #e3ece9;border-radius:14px;color:#0b2c40}
+.today-edit-list li svg{color:#0a5f5a;flex:none}
+.today-edit-pos{width:22px;height:22px;border-radius:8px;display:grid;place-items:center;background:#e8f4f1;color:#0a5f5a;font-size:.72rem;font-weight:800;flex:none}
+.today-edit-name{flex:1;min-width:0;font-weight:650;font-size:.875rem}
+.today-edit-name small{font-weight:500;color:#5a7682}
+.today-edit-add{display:flex;flex-wrap:wrap;gap:6px}
+.today-edit-add button{min-height:40px;font-size:.82rem}
+.today-edit-sections{display:grid;gap:6px}
+.m-icon-btn{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:14px;background:#f1f7f5;color:#0b3a48;font-size:1rem;font-weight:700;cursor:pointer}
+.m-icon-btn:disabled{opacity:.35;cursor:default}
+.m-icon-btn:focus-visible,.m-avatar-btn:focus-visible,.m-back:focus-visible{outline:3px solid #c9a24a;outline-offset:2px}
+
+/* ---------- Phones ---------- */
+@media(max-width:900px){
+ .m-only{display:revert}
+
+ /* App bar: menu or back · brand or page title · notifications · account. */
+ .portal-shell .portal-workspace .portal-topbar{gap:8px!important;padding:6px 10px 6px 8px!important;padding-top:max(6px,env(safe-area-inset-top))!important;min-height:60px!important;
+  background:rgba(255,255,255,.9)!important;backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);border-bottom:1px solid #e6eeec!important}
+ .portal-shell .portal-top-left{display:flex!important;align-items:center;gap:6px!important;min-width:0;flex:1}
+ .portal-shell .portal-menu-trigger{width:44px!important;height:44px!important;border-radius:14px!important;border:0!important;background:#f1f7f5!important;color:#0b3a48!important;font-size:1.1rem}
+ .portal-shell .portal-topbar:not(.is-home):not(.is-cms) .portal-menu-trigger{display:none!important}
+ .m-back{width:44px;height:44px;flex:none;display:grid!important;place-items:center;border:0;border-radius:14px;background:#f1f7f5;color:#0b3a48;cursor:pointer}
+ .m-back:active,.m-icon-btn:active,.m-avatar-btn:active{transform:scale(.94)}
+ .m-brand{display:flex!important;align-items:center;gap:8px;min-width:0;color:#0b2c40}
+ .m-brand>span{display:grid;line-height:1.1;font-weight:800;font-size:1rem;letter-spacing:-.02em;white-space:nowrap}
+ .m-brand small{font-size:.66rem;font-weight:600;letter-spacing:.02em;color:#5a7682}
+ .portal-shell .portal-topbar.is-home .portal-top-title{display:none}
+ .portal-shell .portal-top-title strong{font-size:1.06rem!important;letter-spacing:-.01em}
+ .m-top-actions{display:flex;align-items:center;gap:6px;margin-left:auto;flex:none}
+ .m-top-actions .m-icon-btn{background:transparent;color:#24495a}
+ .m-top-actions .m-icon-btn.is-on{background:#e8f4f1;color:#0a5f5a}
+ .m-avatar-btn{width:44px;height:44px;display:grid;place-items:center;border:0;padding:0;border-radius:50%;background:transparent;cursor:pointer}
+ .m-avatar-btn>*{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #cfe5df;border-radius:50%}
+ .m-avatar-btn.is-on>*{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #0a5f5a}
+
+ /* Drawer: the desktop sidebar (same background image) slides over the page. */
+ .portal-shell .portal-sidebar.portal-sidebar-open{box-shadow:24px 0 60px -20px #04202cb3;border-radius:0 24px 24px 0}
+
+ /* One type family and a short scale inside pages (the large serif display titles belong to desktop). */
+ .portal-shell .portal-main :is(h1,h2,h3,h4){font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif!important;letter-spacing:-.015em!important;font-weight:750!important}
+ .portal-shell .portal-main h2{font-size:1.25rem!important;line-height:1.2!important}
+ .portal-shell .portal-main h3{font-size:1.06rem!important;line-height:1.25!important}
+ .portal-shell .portal-main h4{font-size:.95rem!important}
+ .portal-shell .portal-main .portal-kicker{font-size:.66rem!important;letter-spacing:.12em!important}
+ .portal-shell .portal-footnote{display:none!important}
+ .portal-shell .portal-main{padding:12px 12px calc(100px + env(safe-area-inset-bottom))!important}
+
+ /* Home hero (Teacher Overview only): about 100px, short line, small illustration. */
+ .portal-shell .portal-main section.premium-hero.is-home.is-home{display:grid!important;grid-template-columns:1fr 92px!important;align-items:center;gap:8px!important;
+  padding:14px 12px 14px 16px!important;margin:0 0 12px!important;border-radius:20px!important;min-height:0!important;overflow:hidden;
+  background:radial-gradient(120% 140% at 100% 0,#dff1ea 0,transparent 55%),linear-gradient(135deg,#f6fbf9,#fff)!important;border:1px solid #e1ebe8!important}
+ .portal-shell .premium-hero.is-home h1{font-size:1.25rem!important;margin:2px 0 0!important}
+ .portal-shell .premium-hero.is-home p{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.8rem!important;line-height:1.35;color:#4f6b77;margin:4px 0 0!important}
+ .portal-shell .premium-hero.is-home .premium-hero-art{display:block!important;width:120px!important;max-width:none;height:auto;margin:-6px -26px -10px -8px;opacity:.95}
+
+ /* Today: date, pending alert, 4 × 2 shortcut grid on soft mint tiles. */
+ .portal-shell .today{padding:12px!important;gap:12px!important;border-radius:20px!important;background:#fff!important;border:1px solid #e1ebe8!important;margin:0 0 12px!important}
+ .portal-shell .today .v4-head h3{font-size:1.06rem!important;margin:2px 0 0!important}
+ .portal-shell .today-actions{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+ .portal-shell .today-action{min-height:80px!important;padding:8px 2px!important;border-radius:16px!important;gap:6px!important;font-size:.72rem!important;font-weight:650!important;line-height:1.15!important;
+  background:#fff!important;border:1px solid #e6efec!important;box-shadow:0 6px 14px -12px rgba(8,40,52,.45)!important;color:#173a48!important}
+ .portal-shell .today-action svg,.portal-shell .today-action:nth-child(n) svg,.portal-shell .today-actions li:nth-child(n) .today-action svg{width:20px;height:20px;padding:9px;box-sizing:content-box;border-radius:13px;color:#0a5f5a!important;background:#e8f4f1!important}
+ .portal-shell .today-action.is-more svg{background:#f1f5f4!important;color:#3d5a66!important}
+ .portal-shell .today-alert{font-size:.84rem;border-radius:14px;padding:10px 12px}
+ .today-sheet-backdrop{align-items:flex-end;padding:0}
+ .today-sheet{border-radius:22px 22px 0 0;padding:8px 14px calc(16px + env(safe-area-inset-bottom));animation:msheet-up .18s ease-out}
+
+ /* Overview order on phones: Today → stats → analytics → classes/activity/notices → folded reports.
+    The duplicate shortcut card, page tab row and promotional banner are hidden (all reachable elsewhere). */
+ .portal-shell .premium-dashboard{display:flex!important;flex-direction:column;gap:12px}
+ .portal-shell .premium-dashboard-grid{display:contents!important}
+ .portal-shell .premium-dashboard .premium-side-stack{display:contents!important}
+ .portal-shell .premium-dashboard .ov-quick,.portal-shell .premium-dashboard-banner,.portal-shell .premium-dashboard-nav{display:none!important}
+ .portal-shell .premium-dashboard>.premium-metrics{order:1}
+ .portal-shell .premium-dashboard>.dash-analytics{order:2}
+ .portal-shell .premium-dashboard .ov-schedule{order:3}
+ .portal-shell .premium-dashboard .ov-activity{order:4}
+ .portal-shell .premium-dashboard .ov-notices{order:5}
+ .portal-shell .premium-dashboard>.m-fold,.portal-shell .premium-dashboard-grid>.m-fold{order:6}
+ .portal-shell .premium-dashboard>.premium-error{order:0}
+ .portal-shell .premium-surface{padding:14px!important;border-radius:18px!important;margin:0!important}
+ .portal-shell .premium-section-title{gap:8px!important;align-items:center!important}
+ .portal-shell .premium-section-title p{font-size:.8rem!important}
+ .portal-shell .premium-mini-list li{padding:8px 0!important;gap:10px!important}
+
+ /* Folded reports (load when opened). */
+ .m-fold{border:1px solid #e1ebe8;border-radius:18px;background:#fff;overflow:hidden}
+ .m-fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:10px 14px;cursor:pointer;color:#0b2c40}
+ .m-fold>summary::-webkit-details-marker{display:none}
+ .m-fold>summary>span{display:grid;gap:2px}
+ .m-fold>summary strong{font-size:.95rem}
+ .m-fold>summary small{font-size:.75rem;color:#5a7682}
+ .m-fold>summary::after{content:'';width:9px;height:9px;border-right:2px solid #0a5f5a;border-bottom:2px solid #0a5f5a;transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s;flex:none}
+ .m-fold[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+ .m-fold[open]>summary{border-bottom:1px solid #eef3f1}
+ .m-fold>:not(summary){margin:0!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+ .m-fold:focus-within>summary:focus-visible{outline:3px solid #c9a24a;outline-offset:-3px}
+
+ /* KPI cards: balanced 2-column grid (no half-hidden swipe cards). Values lead, labels follow. */
+ .portal-shell .premium-metrics,.portal-shell .student-metric-grid,.portal-shell .workflow-metrics{display:grid!important;grid-auto-flow:row!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-columns:auto!important;overflow:visible!important;gap:8px!important;padding:0!important;margin:0 0 12px!important}
+ .portal-shell .premium-metric{display:grid!important;grid-template-columns:36px minmax(0,1fr)!important;align-items:center!important;gap:10px!important;padding:12px!important;border-radius:16px!important;min-height:0!important}
+ .portal-shell .premium-metric-icon{width:36px!important;height:36px!important;margin:0!important;border-radius:12px!important}
+ .portal-shell .premium-metric>div{display:flex;flex-direction:column-reverse;min-width:0}
+ .portal-shell .premium-metric>div>span{font-size:.75rem!important;color:#5a7682;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .portal-shell .premium-metric>div>strong{font-size:1.25rem!important;line-height:1.15!important}
+ .portal-shell .premium-metric small{display:none!important}
+ .portal-shell .student-metric-grid>*{padding:12px!important;border-radius:16px!important;min-height:0!important}
+ .portal-shell .student-metric-grid>* :is(strong,b){font-size:1.25rem!important}
+ .portal-shell .student-metric-grid>* :is(span,small,h4,p){font-size:.75rem!important;margin:0!important}
+ .portal-shell .workflow-metrics>*{padding:10px 12px!important;border-radius:14px!important;min-height:0!important}
+ .portal-shell .workflow-metrics>* :is(strong,b){font-size:1.1rem!important}
+
+ /* Section switchers (Subjects…Results, Income…Expenses): one swipeable chip row instead of a 3-row grid. */
+ .portal-shell :is(.academic-flow,.finance-flow){display:flex!important;flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;
+  margin:0 -12px 12px!important;padding:2px 12px 4px!important;grid-template-columns:none!important}
+ .portal-shell :is(.academic-flow,.finance-flow)::-webkit-scrollbar{display:none}
+ .portal-shell :is(.academic-flow-step,.finance-step){flex:none!important;width:auto!important;min-height:40px!important;padding:6px 14px 6px 8px!important;border-radius:999px!important;
+  display:inline-flex!important;align-items:center;gap:6px!important;scroll-snap-align:start;box-shadow:none!important;font-size:.82rem!important;white-space:nowrap}
+ .portal-shell :is(.academic-flow-step,.finance-step) small{font-size:.68rem!important;min-width:22px;height:22px;display:inline-grid;place-items:center;border-radius:999px;background:#eef5f3;color:#0a5f5a;font-family:inherit!important}
+ .portal-shell :is(.academic-flow-step.active,.finance-step.active) small{background:#ffffff2e;color:#fff}
+ .portal-shell :is(.academic-flow-step,.finance-step) :is(strong,span){font-size:.82rem!important}
+
+ /* Studio section heads: the top bar already names the page, so keep the hint and actions only. */
+ .portal-shell :is(.academic-heading,.finance-section-head){display:grid!important;gap:8px!important;margin:0 0 12px!important}
+ .portal-shell :is(.academic-heading,.finance-section-head) :is(.portal-kicker,h3){display:none!important}
+ .portal-shell :is(.academic-heading,.finance-section-head) p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.8rem!important;margin:0!important;color:#5a7682}
+ .portal-shell :is(.academic-heading-actions,.finance-actionbar){display:flex!important;gap:8px!important;flex-wrap:wrap}
+ .portal-shell :is(.academic-heading-actions,.finance-actionbar)>*{flex:1 1 40%;min-height:44px!important;font-size:.84rem!important}
+ .portal-shell .academic-security-note{font-size:.75rem!important;padding:8px 10px!important;margin:0 0 12px!important}
+
+ /* Batch / month pickers: one compact card. */
+ .portal-shell .portal-toolbar{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px!important;padding:8px!important;margin:0 0 12px!important;border-radius:16px;background:#fff;border:1px solid #e6eeec}
+ .portal-shell .portal-toolbar:not(:has(*)){display:none!important}
+ .portal-shell .portal-toolbar label{display:grid!important;gap:2px!important;font-size:.7rem!important;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5a7682;margin:0!important}
+ .portal-shell .portal-toolbar :is(select,input){min-height:44px!important;padding:6px 10px!important;border-radius:12px!important;text-transform:none;letter-spacing:0;color:#0b2c40;font-weight:600}
+ .portal-shell .portal-toolbar>a{align-self:end;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+
+ /* Student page headers: compact row (title left, refresh right). */
+ .portal-shell .student-toolbar h3{font-size:1.06rem!important}
+ .portal-shell .student-toolbar p{font-size:.78rem!important}
+ .portal-shell .student-toolbar button{min-height:40px!important}
+ .portal-shell .student-hero,.portal-shell .student-hero-art{display:none!important}
+
+ /* Empty, loading and pager states: calm and short. */
+ .portal-shell :is(.premium-empty,.academic-empty,.student-zero,.portal-empty,.teacher-ops-empty,.finance-empty){padding:20px 16px!important;min-height:0!important;gap:6px!important;border-radius:16px!important}
+ .portal-shell :is(.premium-empty,.academic-empty,.student-zero,.portal-empty) :is(h3,h4){font-size:.95rem!important;margin:4px 0 0!important}
+ .portal-shell :is(.premium-empty,.academic-empty,.student-zero,.portal-empty) p{font-size:.8rem!important;margin:0!important}
+ .portal-shell :is(.premium-empty,.academic-empty,.student-zero,.portal-empty)>span{font-size:1.25rem!important;width:auto!important;height:auto!important;padding:8px!important}
+ .portal-shell :is(.portal-pagination,.premium-pagination,.teacher-ops-pagination,.student-pagebar){display:flex!important;align-items:center;justify-content:space-between;gap:8px!important;margin:8px 0 0!important}
+ .portal-shell :is(.portal-pagination,.premium-pagination,.teacher-ops-pagination,.student-pagebar) button{min-height:40px!important;padding:0 12px!important;font-size:.8rem!important;border-radius:12px!important}
+ .portal-shell :is(.portal-pagination,.premium-pagination,.teacher-ops-pagination,.student-pagebar)>:is(span,small,p){font-size:.75rem!important;white-space:nowrap}
+
+ /* Tables become card rows (Student directory, audit log and generic record lists). */
+ .portal-shell table.m-cards,.portal-shell table.m-cards tbody{display:block;width:100%;min-width:0!important}
+ .portal-shell table.m-cards thead{display:none}
+ .portal-shell table.m-cards tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:12px;margin:0 0 8px;border:1px solid #e6eeec;border-radius:16px;background:#fff;box-shadow:0 6px 16px -14px rgba(8,40,52,.5)}
+ .portal-shell table.m-cards td{display:block;padding:0!important;border:0!important;min-width:0;font-size:.84rem;overflow-wrap:anywhere;white-space:normal!important;max-width:none!important}
+ .portal-shell table.m-cards td[data-label]::before{content:attr(data-label);display:block;font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6a8590;margin-bottom:2px}
+ .portal-shell table.m-cards td small{display:block;font-size:.75rem;color:#5a7682}
+ .portal-shell table.m-cards td.m-row-head,.portal-shell table.m-cards td.m-row-actions{grid-column:1/-1}
+ .portal-shell table.m-cards td.m-row-actions{padding-top:8px!important;border-top:1px solid #eef3f1!important}
+ .portal-shell table.m-cards td.m-row-actions .premium-table-actions{display:flex;gap:8px;justify-content:flex-start}
+ .portal-shell table.m-cards td.m-row-actions .portal-secondary{min-height:40px}
+ .portal-shell :is(.premium-table-wrap,.portal-table-scroll):has(table.m-cards){overflow:visible!important;max-width:none!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
+ .portal-shell .portal-data-panel:has(table.m-cards){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+ .portal-shell .premium-directory-surface:has(table.m-cards){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+
+ /* Student filters: 2 × 2 compact selects. */
+ .portal-shell :is(.premium-filterbar,.teacher-ops-filters) :is(select,input){min-height:44px!important;font-size:16px!important;border-radius:12px!important}
+
+ /* Idle camera: a slim scan button instead of a large dark box (the live preview keeps its full size). */
+ .portal-shell .v4-camera:not(.is-live){aspect-ratio:auto!important;height:auto;max-height:none;background:transparent!important;border-radius:14px}
+ .portal-shell .v4-camera:not(.is-live) video{display:none}
+ .portal-shell .v4-camera:not(.is-live) .v4-camera-idle{position:static;padding:0;place-content:stretch}
+ .portal-shell .v4-camera:not(.is-live) .v4-camera-idle .portal-secondary{width:100%;min-height:48px;border-radius:14px;background:#e8f4f1;color:#0a5f5a;border:1px dashed #9ccfc3;font-weight:700}
+
+ /* Website Admin: compact publish bar and editor tabs. */
+ .portal-shell .portal-main :is(.musa-cms-page-actions,.cms-command-bar) button{min-height:44px}
+}
+@media(max-width:360px){
+ .portal-shell .today-action{font-size:.66rem!important;min-height:74px!important}
+ .portal-shell .today-action svg{padding:7px!important}
+ .m-brand small{display:none}
+ .portal-shell .portal-main section.premium-hero.is-home.is-home{grid-template-columns:1fr!important}
+ .portal-shell .premium-hero.is-home .premium-hero-art{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){.today-sheet{animation:none}.m-fold>summary::after{transition:none}}
+/* Live analytics on phones: three small facts per row, tighter cards. */
+@media(max-width:900px){
+ .portal-shell .dash-analytics{gap:10px!important}
+ .portal-shell .dash-analytics-head{gap:8px!important;align-items:end!important}
+ .portal-shell .dash-analytics-head p{font-size:.78rem!important}
+ .portal-shell .dash-card{padding:14px!important;border-radius:18px!important}
+ .portal-shell .dash-facts:not(.is-row){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+ .portal-shell .dash-facts:not(.is-row)>div{display:flex!important;flex-direction:column-reverse;gap:2px;padding:8px!important;border-radius:12px!important;margin:0!important}
+ .portal-shell .dash-facts:not(.is-row) dt{font-size:.68rem!important;line-height:1.2}
+ .portal-shell .dash-facts:not(.is-row) dd{font-size:1.1rem!important;margin:0!important;font-weight:800}
+}
+/* Card rows: keep them short. Generic record cards truncate long ids; the directory keeps one supporting line per field. */
+@media(max-width:900px){
+ .portal-shell table.portal-table.m-cards td:not(.m-row-actions){white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+ .portal-shell table.portal-table.m-cards tr{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .portal-shell table.portal-table.m-cards td.m-row-actions{padding-top:4px!important}
+ .portal-shell table.portal-table.m-cards .portal-row-detail{display:grid;gap:6px;margin-top:8px;font-size:.8rem;overflow-wrap:anywhere}
+ .portal-shell table.premium-table.m-cards td[data-label="Class / batch"] small:not(:last-child),
+ .portal-shell table.premium-table.m-cards td[data-label="Phone"] small,
+ .portal-shell table.premium-table.m-cards td[data-label="Guardian"] small:not(:last-of-type){display:none}
+ .portal-shell table.premium-table.m-cards tr{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .portal-shell table.premium-table.m-cards td[data-label="Class / batch"],.portal-shell table.premium-table.m-cards td[data-label="Guardian"]{grid-column:span 1}
+ .portal-shell table.premium-table.m-cards .premium-person{gap:10px}
+}
+/* Drawer sits above the app bar and the bottom bar; its backdrop dims both. */
+@media(max-width:900px){
+ .portal-shell .portal-sidebar{z-index:70!important;width:min(300px,86vw)!important;padding-top:max(20px,env(safe-area-inset-top))!important;overflow-y:auto}
+ .portal-shell .portal-mobile-backdrop{z-index:65!important;backdrop-filter:blur(2px)}
+}
+/* Very narrow phones (≤360px): stat cards drop the icon so the full label fits. */
+@media(max-width:360px){
+ .portal-shell .premium-metric{grid-template-columns:1fr!important;padding:10px 12px!important}
+ .portal-shell .premium-metric-icon{display:none!important}
+ .portal-shell .premium-metric>div>span{white-space:normal!important}
+}

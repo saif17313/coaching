@@ -19,7 +19,7 @@ test('Part T wraps student portal UI without breaking teacher/cms routes',()=>{c
 test('Part T v1.1 resets Student UI on mode/batch remount without setState-in-effect',()=>{
  const portal=readFileSync(new URL('../src/components/portal/PortalClient.tsx',import.meta.url),'utf8');
  const student=readFileSync(new URL('../src/components/portal/StudentExperience.tsx',import.meta.url),'utf8');
- assert.match(portal,/StudentExperience key=\{\(active\?\.id\|\|'dashboard'\)\+':'\+batch\}/);
+ assert.match(portal,/StudentExperience key=\{\(active\?\.id\|\|'dashboard'\)\+':'\+batchSel\}/);
  assert.doesNotMatch(student,/useEffect\(\(\)=>\{setOffset\(0\)/);
  assert.match(student,/return\(\)=>\{cancelled=true;\}/);
 });

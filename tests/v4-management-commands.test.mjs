@@ -15,6 +15,11 @@ test('V4 commands parse with exact keys and reject extras',()=>{
  assert.equal(parseCommand('attendance-finalize',{sessionId:id,unmarked:'absent'},op).args.p_unmarked,'absent');
  assert.equal(parseCommand('settings-write',{key:'attendance',patch:{graceMinutes:5},revision:0},op).args.p_key,'attendance');
  assert.throws(()=>parseCommand('settings-write',{key:'secrets',patch:{a:1},revision:0},op),/INVALID_INPUT/);
+ // Dashboard preferences: short lists of id strings only (the database checks each id against its own list).
+ assert.deepEqual(parseCommand('settings-write',{key:'dashboard',patch:{quickActions:['collect','verify-payments'],hiddenSections:[]},revision:0},op).args.p_patch.quickActions,['collect','verify-payments']);
+ assert.throws(()=>parseCommand('settings-write',{key:'dashboard',patch:{quickActions:[{x:1}]},revision:0},op),/INVALID_INPUT/);
+ assert.throws(()=>parseCommand('settings-write',{key:'dashboard',patch:{quickActions:['Bad Id']},revision:0},op),/INVALID_INPUT/);
+ assert.throws(()=>parseCommand('settings-write',{key:'dashboard',patch:{quickActions:Array(21).fill('collect')},revision:0},op),/INVALID_INPUT/);
  assert.equal(parseCommand('id-token',{studentId:id,action:'reissue',reason:'Lost card'},op).args.p_action,'reissue');
  assert.equal(parseCommand('paper-grade',{setId:id,examId:id,studentId:id,answers:[0,-1,3],submit:false},op).args.p_answers.length,3);
  assert.throws(()=>parseCommand('paper-grade',{setId:id,examId:id,studentId:id,answers:[4],submit:false},op),/INVALID_INPUT/);

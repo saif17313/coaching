@@ -66,7 +66,7 @@ test('Part R portal routes all six academic sections to Studio and retains manag
  const base=new URL('../src/components/portal/',import.meta.url);
  const portal=readFileSync(new URL('PortalClient.tsx',base),'utf8');
  const studio=readFileSync(new URL('TeacherAcademicStudio.tsx',base),'utf8');
- assert.match(portal,/isTeacherAcademic&&batch\?<TeacherAcademicStudio/);
+ assert.match(portal,/isTeacherAcademic&&batchSel\?<TeacherAcademicStudio/);
  assert.match(portal,/isTeacherManagement\?<TeacherManagement/);
  assert.match(portal,/isCms\?<WebsiteAdminStudio/);
  for(const key of academicModes){assert.match(portal,new RegExp(`id:'${key}',label:`));}

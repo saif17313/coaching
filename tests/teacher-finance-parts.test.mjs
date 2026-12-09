@@ -82,5 +82,5 @@ test('Finance Studio uses validated shared client and never accesses auth tokens
  assert.match(client,/financeList\(/);assert.match(client,/financeCommand\(/);
  assert.match(client,/window\.confirm/);assert.match(client,/minorToBDT/);
  assert.doesNotMatch(client,/service_role|localStorage|Bearer /i);
- assert.match(portal,/isTeacherFinance&&batch\?<TeacherFinanceStudio/);
+ assert.match(portal,/isTeacherFinance&&batchSel\?<TeacherFinanceStudio/);
 });

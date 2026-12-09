@@ -7,14 +7,18 @@ Branch `feature/v4-effy-edu` (not pushed). Live site = previous build. Do not de
 |---|---|---|
 | `20261208120000_v4_settings_student_qr_attendance.sql` | **Applied 2026-12-08** | backfilled 19 tokens |
 | `20261208130000_v4_question_bank_papers.sql` | **Applied 2026-12-08** | creates private bucket `educentre-question-media` |
-| `20261208140000_v4_page_header_backgrounds.sql` | **Pending owner approval** | must be applied **before** deploying (CMS would offer fields the DB rejects) |
-| `20261208150000_v4_guardian_share_alerts.sql` | **Pending owner approval** | needed for Alerts and Guardian links |
-| `20261208160000_v4_office_collection_cash_close.sql` | **Pending owner approval** | Collect fees, Payment verification, Daily cash close. Adds nullable `payments.payment_group_id` and replaces the duplicate-reference trigger function (same rule, plus: rows of one combined payment may share a reference). Rollback: forward-only fix; the new tables/functions are unused by older code. |
+| `20261208140000_v4_page_header_backgrounds.sql` | **Applied** | page header background fields |
+| `20261208150000_v4_guardian_share_alerts.sql` | **Applied** | Alerts and Guardian links |
+| `20261208160000_v4_office_collection_cash_close.sql` | **Applied** | Collect fees, Payment verification, Daily cash close |
+| `20261208170000_v4_quick_admission.sql` | **Applied** | Quick admission |
+| `20261208180000_v4_student_access_codes.sql` | **Applied** | Login recovery codes |
+| `20261208190000_v4_student_form_and_id_login.sql` | **Applied 2026-12-09** | Student admission form and Student-ID activation |
+| `20261209000100` … `20261209000300` | **Applied 2026-12-09** | Student password reset to Student ID, temporary login, optional public contact (student-access release) |
+| `20261209120000_v4_dashboard_preferences.sql` | **Pending owner approval** | Adds the `dashboard` settings key (quick-action order, hidden Overview sections). Additive: widens the key check, adds a uniqueness check and replaces three settings functions with the same bodies plus the new key. Code works without it (defaults shown, Customize disabled). |
 
-| `20261208170000_v4_quick_admission.sql` | **Pending owner approval** | Quick admission: duplicate check, first charge for one Student (no whole-batch billing), gate status, unfinished list. Functions only; no table changes. |
-| `20261208180000_v4_student_access_codes.sql` | **Pending owner approval** | Login recovery codes. New table `student_access_codes` (RLS closed); redeem/finish callable only with the server key. |
+Status checked with `npx supabase migration list --linked` on 2026-12-09.
 
-Command (from `coaching/`): `npx supabase db push --linked` → it lists exactly the pending files; confirm only the five above appear.
+Command (from `coaching/`): `npx supabase db push --linked` → it lists exactly the pending files; confirm only the pending file(s) above appear.
 Not a migration: `supabase/proposals/20261107120000_dependency_checked_deletes.sql` (never apply without a separate decision).
 
 ## 2. Environment variables (names only)
