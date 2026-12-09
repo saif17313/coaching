@@ -1,0 +1,1 @@
+export function createStudentPasswordReset(ports:{verify:(token:string)=>Promise<{role:string}>;prepare:(token:string,id:string,operation:string,complete:boolean)=>Promise<unknown>;readUser:(id:string)=>Promise<unknown>;updateUser:(id:string,body:unknown)=>Promise<unknown>;enabled:()=>boolean}):(request:Request,studentId:string)=>Promise<Response>;

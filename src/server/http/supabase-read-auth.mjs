@@ -27,6 +27,6 @@ export async function verifySupabaseUser(token,{projectUrl,anonKey,fetchImpl=fet
   let body;
   try{body=await result.json();}catch{throw new AuthUnavailableError();}
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.id!=='string'||!uuid.test(body.id))throw new AuthUnavailableError();
-  // Deliberately ignore app_metadata/user_metadata: DB profile is sole authority for role.
-  return {id:body.id};
+  // DB profile remains the sole role authority. Only server-owned app metadata gates password changes.
+  return {id:body.id,...(body.app_metadata?.must_change_password===true?{mustChangePassword:true}:{})};
 }

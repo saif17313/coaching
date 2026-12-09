@@ -1,0 +1,20 @@
+﻿Student access and registered-record cleanup — 9 December 2026
+
+The teacher/admin Students screen now offers Reset password to Student ID for an active linked student account. The student enters the same 10-digit ID in the ID and password fields, then must choose a private password before opening portal records. Password changes survive refresh and refresh the authenticated session. Teacher authorization, CSRF protection, per-student rate limiting, idempotency and database audit records protect resets.
+
+The temporary ID is resolved only by the server to a strong per-reset Auth secret. Supabase's 12-character mixed-character password policy remains enabled. Auth secrets, student credentials and recovery backups are excluded from this repository.
+
+The isolated practice workspace is retired from both roles. Its endpoints return 410 and its database RPC grants are revoked. Sample public cards are filtered out. Empty public contact email is supported, so a fake email is not required.
+
+Production cleanup is separate from schema migrations: exact fixture rows were backed up privately before deletion. Existing non-test student identities and the Chemistry Crash Course were retained. Five owner-authorized setup accounts use fictional Bangladeshi names; they are not verified enrollments and have no invented payments, grades, guardians or photos. Do not describe their names as real clients/students.
+
+Public content uses existing course data, actual portal capabilities, external learning resources and credited real photography. Fictional results, testimonials, news and calendar entries are removed. Official contact information, teacher qualifications, genuine results and student reviews still require owner-supplied facts.
+
+Photo sources:
+https://unsplash.com/photos/woman-standing-in-front-of-children-N_aihp118p8
+National Cancer Institute / Michael Anderson — classroom discussion.
+https://unsplash.com/photos/students-study-in-a-beautiful-large-library-Ma7aOy5mMp0
+Zoshua Colah — Suzzallo Library, Seattle.
+License: https://unsplash.com/license
+
+Verification: automated authorization/reset retry tests plus actual browser checks for teacher reset, ID login, mandatory password change, refresh persistence, rejected temporary password after change and rejected student-to-student resets. Full repository checks run before deployment.

@@ -1,3 +1,4 @@
+import {resolveTemporaryPassword} from '@/server/student-temporary-password.mjs';
 import {NextRequest,NextResponse} from 'next/server';
 import {verifyActiveActor} from '@/server/http/production-read-adapter';
 import {COOKIE_NAME,allowedBrowserMutation,safeSupabaseAuthConfig,validAccessToken,verifyLoginBody} from '@/server/browser-session.mjs';
@@ -15,15 +16,16 @@ export async function POST(request:NextRequest){
   const {root,key}=safeSupabaseAuthConfig(process.env);
   const byStudentNumber=isStudentNumber(input.email);
   const email=byStudentNumber?await resolveStudentLoginEmail(input.email,{root,adminKey:process.env.SUPABASE_AUTH_ADMIN_KEY}):input.email;
-  const res=await fetch(new URL('/auth/v1/token?grant_type=password',root),{method:'POST',headers:{apikey:key,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({email,password:input.password}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+  const password=byStudentNumber&&input.password===input.email?await resolveTemporaryPassword(input.email,{root,adminKey:process.env.SUPABASE_AUTH_ADMIN_KEY}):input.password;
+  const res=await fetch(new URL('/auth/v1/token?grant_type=password',root),{method:'POST',headers:{apikey:key,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({email,password}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
   if(!res.ok)return deny(res.status===400||res.status===401?401:503,res.status===400||res.status===401?'INVALID_CREDENTIALS':'AUTH_UNAVAILABLE');
   const payload:unknown=await res.json();
   if(!payload||typeof payload!=='object'||Array.isArray(payload))return deny(503,'AUTH_UNAVAILABLE');
   const token=Reflect.get(payload,'access_token');const expires=Reflect.get(payload,'expires_in');
   if(!validAccessToken(token)||!Number.isSafeInteger(expires)||expires<30||expires>86400)return deny(503,'AUTH_UNAVAILABLE');
-  const actor=await verifyActiveActor(token); // Signed Auth identity + active DB role (not role from /token response).
+  const actor=await verifyActiveActor(token,true); // Signed Auth identity + active DB role (not role from /token response).
   if(byStudentNumber&&actor.role!=='student')return deny(401,'INVALID_CREDENTIALS');
-  const result=NextResponse.json({success:true,data:{role:actor.role,userId:actor.userId,expiresIn:Math.min(expires,3600)}},{headers:{'Cache-Control':'no-store'}});
+  const result=NextResponse.json({success:true,data:{role:actor.role,userId:actor.userId,expiresIn:Math.min(expires,3600),...(actor.mustChangePassword?{mustChangePassword:true}:{})}},{headers:{'Cache-Control':'no-store'}});
   result.cookies.set(COOKIE_NAME,token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/',maxAge:Math.min(expires,3600)});
   return result;
  }catch(e){const status=e&&typeof e==='object'&&'status' in e?Reflect.get(e,'status'):null;return e instanceof Error&&e.message==='INVALID_CREDENTIALS'?deny(401,'INVALID_CREDENTIALS'):status===403?deny(403,'ACCOUNT_NOT_ACTIVE'):status===401?deny(401,'INVALID_CREDENTIALS'):deny(503,'AUTH_UNAVAILABLE');}

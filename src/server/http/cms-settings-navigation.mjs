@@ -17,7 +17,7 @@ async function json(req){const type=req.headers.get('content-type')??'';if(!/^ap
 function settings(x,allowLogo=true){
  const k=['siteTitle','tagline','contactEmail','contactPhone','footerText','logoMediaId'];
  if(!exact(x,k)||!bounded(x.siteTitle,2,160)||!bounded(x.tagline,0,160)||!bounded(x.footerText,0,1000)||/[<>]/.test(x.siteTitle+x.tagline+x.footerText)
-  ||!bounded(x.contactEmail,3,254)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.contactEmail)
+  ||!bounded(x.contactEmail,0,254)||(x.contactEmail!==''&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.contactEmail))
   ||!(x.contactPhone===null||bounded(x.contactPhone,7,20))
   ||!(x.logoMediaId===null||(allowLogo&&isUUID(x.logoMediaId))))fail('INVALID_SETTINGS',400);
  return x;

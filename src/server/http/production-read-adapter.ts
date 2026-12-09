@@ -4,7 +4,7 @@ import { verifySupabaseUser } from './supabase-read-auth.mjs';
 import { BoundaryError, createProtectedReadEndpoint, type ProtectedScope, type VerifiedReadActor } from './protected-read.mjs';
 
 /** Verified Auth user + DB role + RLS-scoped reads. No mutations or service-role key. */
-export async function verifyActiveActor(accessToken:string):Promise<VerifiedReadActor & {accountStatus:'active'}>{
+export async function verifyActiveActor(accessToken:string,allowPasswordChange=false):Promise<VerifiedReadActor & {accountStatus:'active';mustChangePassword?:boolean}>{
   const identity=await verifySupabaseUser(accessToken,{
     projectUrl:process.env.SUPABASE_URL,
     anonKey:process.env.SUPABASE_ANON_KEY,
@@ -20,7 +20,8 @@ export async function verifyActiveActor(accessToken:string):Promise<VerifiedRead
   const id=Reflect.get(record,'id');
   const accountStatus=Reflect.get(record,'account_status');
   if(id!==identity.id||(role!=='student'&&role!=='teacher')||accountStatus!=='active')throw new BoundaryError(403,'ACCOUNT_NOT_ACTIVE');
-  return { verified:true,userId:identity.id,role,accessToken,accountStatus:'active' };
+  if(identity.mustChangePassword&&!allowPasswordChange)throw new BoundaryError(403,'PASSWORD_CHANGE_REQUIRED');
+  return { verified:true,userId:identity.id,role,accessToken,accountStatus:'active',...(identity.mustChangePassword?{mustChangePassword:true}:{}) };
 }
 const ports={
   verify:verifyActiveActor,

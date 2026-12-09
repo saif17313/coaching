@@ -8,7 +8,7 @@ export function createBrowserSessionRead({verify,tokenOf}){
   try{
    const actor=await verify(token);
    if(actor?.verified!==true||!['teacher','student'].includes(actor.role)||actor.accountStatus!=='active'||typeof actor.userId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(actor.userId))throw Error('INVALID_ACTOR');
-   return send(200,{success:true,data:{role:actor.role,userId:actor.userId}});
+   return send(200,{success:true,data:{role:actor.role,userId:actor.userId,...(actor.mustChangePassword?{mustChangePassword:true}:{})}});
   }catch(error){
    const status=error?.httpStatus??error?.status;
    if(status===401)return send(401,{success:false,error:{code:'SESSION_EXPIRED'}});

@@ -30,7 +30,7 @@ test('proxy injects only user cookie and leaves verified endpoint authorization 
 });
 test('no refresh token stored, mutation activation untouched and Auth role verified against DB',()=>{
  const s=readFileSync(new URL('../src/app/api/portal/auth/login/route.ts',import.meta.url),'utf8');
- assert.match(s,/verifyActiveActor\(token\)/);
+ assert.match(s,/verifyActiveActor\(token,true\)/);
  assert.doesNotMatch(s,/refresh_token|service.role|SERVICE_ROLE|enabled-after-db-verification/);
  const end=readFileSync(new URL('../src/app/api/portal/auth/logout/route.ts',import.meta.url),'utf8');assert.match(end,/maxAge:0/);
 });

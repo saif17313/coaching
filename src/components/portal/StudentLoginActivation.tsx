@@ -30,11 +30,21 @@ export function StudentLoginActivation({studentId}:{studentId:string}){
    setNotice('Invitation sent. The Student keeps the same record, batches, payments and results after signing in.');setOperation(crypto.randomUUID());setVersion(v=>v+1);
   }catch(e){setError((e as Error).message);setOperation(crypto.randomUUID());}finally{setBusy(false);}
  }
+ async function resetPassword(){
+  if(busy||!window.confirm('Reset this student?s password to their Student ID? They must choose a new password at their next login.'))return;
+  setBusy(true);setError('');setNotice('');
+  try{
+   const response=await fetch(`/api/v1/teacher/students/${studentId}/reset-password`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':operation},body:'{}'});
+   const body=await response.json();if(!response.ok||!body.success)throw Error(body.error?.code==='RESET_RATE_LIMIT'?'Please wait one minute before resetting again.':'Password reset failed. Retry with the same request.');
+   setNotice(`Password reset. Login ID and temporary password: ${body.data.studentNumber}. The student must choose a private password after signing in.`);setOperation(crypto.randomUUID());
+  }catch(e){setError((e as Error).message);}finally{setBusy(false);}
+ }
  return <fieldset className="studio-expansion" aria-label="Portal login">
   <legend>Portal login</legend>
   {state?<p><strong>{labels[state.state]}</strong>{state.email&&<> · {state.email}</>}</p>:!error&&<p role="status">Checking portal login…</p>}
   {error&&<p className="portal-alert" role="alert">{error}</p>}{notice&&<p className="portal-success" role="status">{notice}</p>}
-  {state&&state.state!=='linked'&&<form className="studio-form" onSubmit={event=>void activate(event)}>
+  {state?.state==='linked'&&<div className="studio-actions"><button type="button" className="portal-primary" disabled={busy} onClick={()=>void resetPassword()}>{busy?'Resetting?':'Reset password to Student ID'}</button><p className="studio-hint">The student signs in with their ID and temporary ID password, then chooses a new private password.</p></div>}
+  {state&&state.state!=='linked' &&<form className="studio-form" onSubmit={event=>void activate(event)}>
    <label>Student email<input type="email" required maxLength={254} autoComplete="off" value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/></label>
    <p className="studio-hint">Only use an email the Student owns. Access starts after the Student verifies it.</p>
    <div className="studio-actions"><button type="submit" className="portal-primary" disabled={busy||!email.trim()}>{busy?'Sending…':state.state==='invited'?'Resend invitation':'Activate portal login'}</button></div>
