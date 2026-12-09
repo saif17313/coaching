@@ -88,6 +88,7 @@ export const STUDENT_READS={
  'batch-profile':{rpc:'coaching_batch_profile',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
  'attendance-summary':{rpc:'coaching_attendance_summary',keys:[],args:()=>({p_student_id:null})},
  'id-card':{rpc:'coaching_student_id_card',keys:[],args:()=>({p_student_id:null})},
+ 'my-alerts':{rpc:'coaching_my_alerts',keys:[],args:()=>({})},
 };
 
 export function parseRead(table,action,query){
@@ -203,7 +204,7 @@ export const TEACHER_COMMANDS={
    &&Array.isArray(b.answers)&&b.answers.length>=1&&b.answers.length<=300&&b.answers.every(x=>int(x,-1,3))&&typeof b.submit==='boolean',
   args:(b,op)=>({p_set_id:b.setId,p_exam_id:b.examId,p_student_id:b.studentId,p_answers:b.answers,p_submit:b.submit,p_operation_id:op})},
  'guardian-share':{rpc:'coaching_guardian_share_write',valid:b=>only(b,['action','studentId','linkId','fields','hours','note'])&&(b.action==='create'?isUuid(b.studentId)&&b.linkId===undefined&&Array.isArray(b.fields)&&b.fields.length>=1&&b.fields.length<=4
-   &&b.fields.every(f=>oneOf(f,['attendance','results','routine','fees']))&&new Set(b.fields).size===b.fields.length&&[24,72,168,720].includes(b.hours)&&(b.note===undefined||text(b.note,200))
+   &&b.fields.every(f=>oneOf(f,['attendance','results','routine','fees']))&&new Set(b.fields).size===b.fields.length&&[24,72,168,720,2160,8760].includes(b.hours)&&(b.note===undefined||text(b.note,200))
    :b.action==='revoke'&&isUuid(b.linkId)&&b.studentId===undefined&&(b.note===undefined||text(b.note,200))),
   args:(b,op)=>({p_action:b.action,p_student_id:b.studentId??null,p_link_id:b.linkId??null,p_fields:b.fields??null,p_hours:b.hours??null,p_note:(b.note??'').trim(),p_operation_id:op})},
  'collect-payment':{rpc:'coaching_collect_payment',valid:b=>only(b,['studentId','allocations','totalMinor','method','reference','note'])&&isUuid(b.studentId)

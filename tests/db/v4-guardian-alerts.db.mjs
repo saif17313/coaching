@@ -32,6 +32,8 @@ assert.equal((await as(db,null,`select public.coaching_public_guardian_view($1) 
 assert.equal((await as(db,null,`select public.coaching_public_guardian_view('x'||repeat('y',42)) v`))[0].v.status,'invalid');
 await assert.rejects(as(db,null,`select * from public.guardian_share_links`),/permission denied/);
 // Alerts + pauses
+// Owner thresholds live in Settings → Alerts; this scenario uses a 2-class absence streak.
+await as(db,T,`select public.coaching_settings_write('alerts',$1,0,$2)`,[JSON.stringify({absenceStreak:2}),id()]);
 let al=(await as(db,T,`select public.coaching_alerts_current() r`))[0].r;
 const s1abs=al.alerts.find(a=>a.studentId===S1&&a.kind==='absence');assert.ok(s1abs&&!s1abs.paused,'two consecutive absences raise an alert');
 assert.ok(!al.alerts.some(a=>a.studentId===S2),'regular attendee has no alert');

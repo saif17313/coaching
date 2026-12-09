@@ -21,7 +21,7 @@ const errors:Record<string,string>={
 /** Teacher-only: activates portal access for an existing Student without changing any of its records. */
 export function StudentLoginActivation({studentId}:{studentId:string}){
  const [state,setState]=useState<LoginState|null>(null);const [email,setEmail]=useState('');const [busy,setBusy]=useState(false);
- const [error,setError]=useState('');const [notice,setNotice]=useState('');const [credential,setCredential]=useState<{id:string;password:string}|null>(null);const [version,setVersion]=useState(0);const [operation,setOperation]=useState(()=>crypto.randomUUID());
+ const [error,setError]=useState('');const [notice,setNotice]=useState('');const [credential,setCredential]=useState<{id:string;password:string}|null>(null);const [sms,setSms]=useState('');const [version,setVersion]=useState(0);const [operation,setOperation]=useState(()=>crypto.randomUUID());
  useEffect(()=>{let active=true;void fetch(`/api/v1/teacher/students/${studentId}/login`,{cache:'no-store',credentials:'same-origin'}).then(r=>readApiJson(r)).then(body=>{
   if(!active)return;if(body?.success){setState(body.data);setEmail(current=>current||body.data.email||'');}else setError(errors[body?.error?.code]??`Login status unavailable (${body?.error?.code??'error'}).`);
  }).catch(()=>{if(active)setError('Login status unavailable.');});return()=>{active=false;};},[studentId,version]);
@@ -42,8 +42,17 @@ export function StudentLoginActivation({studentId}:{studentId:string}){
   try{
    const response=await fetch(`/api/v1/teacher/students/${studentId}/instant-login`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':operation},body:'{}'});
    const body=await readApiJson(response);if(!response.ok||!body?.success)throw Error(errors[body?.error?.code]??`Login could not be opened (${body?.error?.code??response.status}).`);
-   setCredential({id:body.data.studentNumber,password:body.data.password});setNotice('Portal login opened. Give these to the Student; they choose a private password at the first sign-in.');setOperation(crypto.randomUUID());setVersion(v=>v+1);
+   setCredential({id:body.data.studentNumber,password:body.data.password});setNotice('Portal login opened. Login details go by SMS; the Student chooses a private password at the first sign-in.');setOperation(crypto.randomUUID());setVersion(v=>v+1);void sendSms();
   }catch(e){setError((e as Error).message);setOperation(crypto.randomUUID());}finally{setBusy(false);}
+ }
+ async function sendSms(){
+  setSms('Sending SMS…');
+  try{const r=await fetch(`/api/v1/teacher/students/${studentId}/welcome-sms`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','x-musa-ui':'1'},body:'{}'});const b=await readApiJson(r);
+   if(!r.ok||!b?.success){setSms(b?.error?.code==='NO_MOBILE'?'No Student or guardian mobile on the admission form.':'SMS could not be sent right now.');return;}
+   const d=b.data as {login?:{status:string;toGuardian:boolean;error:string};guardian?:{status:string;error:string};email?:{status:string}};
+   const word=(x?:{status:string;error?:string})=>!x?'—':x.status==='sent'?'sent ✓':x.error==='SMS_NOT_CONFIGURED'?'not sent (SMS gateway not set up)':x.status==='skipped'?'logged only':'failed';
+   setSms(`Login SMS${d.login?.toGuardian?' (to guardian)':''}: ${word(d.login)} · Guardian link SMS: ${word(d.guardian)}${d.email?` · Email: ${d.email.status}`:''}`);
+  }catch{setSms('SMS could not be sent right now.');}
  }
  async function resetPassword(){
   if(busy||!window.confirm('Reset the password to last name + Student ID? The Student must choose a new password at the next sign-in.'))return;
@@ -62,7 +71,8 @@ export function StudentLoginActivation({studentId}:{studentId:string}){
 ID: ${credential.id}
 Password: ${credential.password}
 ${location.origin}/portal`)}>Copy</button></div>}
-  {state?.state==='linked'&&<div className="studio-actions"><button type="button" className="portal-primary" disabled={busy} onClick={()=>void resetPassword()}>{busy?'Resetting...':'Reset to name + Student ID'}</button><p className="studio-hint">First password = last word of the name + Student ID (e.g. Saif1000001003). The Student then chooses a private password.</p></div>}
+  {sms&&<p className="studio-hint" role="status">{sms}</p>}
+  {state?.state==='linked'&&<div className="studio-actions"><button type="button" className="portal-secondary" disabled={busy} onClick={()=>void sendSms()}>Send login + guardian link by SMS</button><button type="button" className="portal-primary" disabled={busy} onClick={()=>void resetPassword()}>{busy?'Resetting...':'Reset to name + Student ID'}</button><p className="studio-hint">First password = last word of the name + Student ID (e.g. Saif1000001003). The Student then chooses a private password.</p></div>}
   {state?.state==='none'&&<div className="studio-actions"><button type="button" className="portal-primary" disabled={busy} onClick={()=>void openInstant()}>{busy?'Opening…':'Open login with Student ID'}</button><p className="studio-hint">No email needed. Login ID = Student ID; first password = last name + Student ID.</p></div>}
   {state&&state.state!=='linked' &&<details className="login-email-option" open={state.state!=='none'}><summary>Or invite by email</summary><form className="studio-form" onSubmit={event=>void activate(event)}>
    <label>Student email<input type="email" required maxLength={254} autoComplete="off" value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/></label>

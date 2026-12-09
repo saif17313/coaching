@@ -1,4 +1,5 @@
 import type {Metadata} from 'next';
+import {alertText} from '@/shared/alert-text.mjs';
 import {headers} from 'next/headers';
 import {publicVerify,rateLimited} from '@/server/public-verify';
 import '../../../verify/verify.css';
@@ -24,6 +25,7 @@ export default async function GuardianShare({params}:{params:Promise<{token:stri
   <header className="share-head"><p className="verify-kicker">{s(d?.institution)} · Guardian view · অভিভাবকের জন্য</p><h1>{s(d?.name)}</h1>
    <p>{[s(d?.className),arr(d?.batches).map(String).join(', ')].filter(Boolean).join(' · ')}</p>
    <p className="share-expiry">Link valid until {new Date(s(d?.expiresAt)).toLocaleString('en-GB',{timeZone:'Asia/Dhaka',dateStyle:'medium',timeStyle:'short'})} (Bangladesh time). Read-only.</p></header>
+  {arr(d?.alerts).length>0&&<section className="share-card share-alerts" aria-label="Alerts"><h2>Needs attention · সতর্কবার্তা</h2><ul>{arr(d?.alerts).map((a,i)=>{const t=alertText(a);return <li key={i} className={'is-'+t.tone}><b>{t.title}</b><span lang="bn">{t.bn}</span>{t.detail&&<small>{t.detail}</small>}</li>;})}</ul></section>}
   {att&&<section className="share-card"><h2>Attendance · উপস্থিতি</h2>
    <ul className="share-rates">{arr(att.batches).map((b,i)=><li key={i}><b>{s(b.batch)}</b><span>{b.rate===null?'—':`${s(b.rate)}%`}</span><small>Present {s(b.present)} · Late {s(b.late)} · Absent {s(b.absent)} · Excused {s(b.excused)}</small></li>)}</ul>
    {arr(att.recent).length>0&&<table className="share-table"><caption>Recent classes</caption><thead><tr><th>Date</th><th>Batch</th><th>Status</th></tr></thead><tbody>{arr(att.recent).map((r,i)=><tr key={i}><td>{s(r.date)}</td><td>{s(r.batch)}</td><td>{STATUS[s(r.status)]??s(r.status)}</td></tr>)}</tbody></table>}</section>}
