@@ -2,6 +2,8 @@ import {freshDb,as} from './pglite-harness.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID as id} from 'node:crypto';
 const {db}=await freshDb();
+// Multi-batch scenario: the owner's one-batch / admission-fee rules (settings, 2026-12-10) are tested in v4-admission-rules.
+await db.exec('alter table public.enrollments disable trigger enrollment_owner_rules');
 const q=async(sql,p=[])=>(await db.query(sql,p)).rows;
 const T=id(),OLD=id();
 for(const [u,e] of [[T,'t@x.test'],[OLD,'old@x.test']])await q(`insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())`,[u,e]);

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {randomUUID as id} from 'node:crypto';
 
 const {db}=await freshDb();
+// Multi-batch scenario: the owner's one-batch / admission-fee rules (settings, 2026-12-10) are tested in v4-admission-rules.
+await db.exec('alter table public.enrollments disable trigger enrollment_owner_rules');
 const q=async(sql,p=[])=>(await db.query(sql,p)).rows;
 const T=id(),S1=id(),S2=id(),S3=id();
 for(const [u,e] of [[T,'t@x.test'],[S1,'s1@x.test'],[S2,'s2@x.test'],[S3,'s3@x.test']])await q(`insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())`,[u,e]);

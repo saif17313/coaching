@@ -78,3 +78,4 @@
 .login-credential strong{display:block;font:700 15px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:#0b3a4c;overflow-wrap:anywhere}
 .login-email-option{margin-top:10px}.login-email-option>summary{cursor:pointer;font-size:12.5px;color:#315f70;padding:6px 0}
 @media(max-width:480px){.login-credential{grid-template-columns:1fr 1fr}.login-credential button{grid-column:1/-1}}
+.mgmt-inline-check{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;font-weight:600;color:#315f70}

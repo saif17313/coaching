@@ -4,10 +4,22 @@ import {friendlyError,managementCommand,managementRead} from '@/client/managemen
 import './v4-workspace.css';
 
 type Field={key:string;label:string;help?:string}&({type:'bool'}|{type:'int';min:number;max:number;unit?:string}|{type:'enum';options:[string,string][]}|{type:'text';max:number;long?:boolean});
-type Group={key:'attendance'|'studentId'|'questionBank'|'smartScan'|'papers';title:string;bn:string;intro:string;fields:Field[]};
+type Group={key:'admission'|'alerts'|'attendance'|'studentId'|'questionBank'|'smartScan'|'papers';title:string;bn:string;intro:string;fields:Field[]};
 type Stored=Record<string,{value:Record<string,unknown>;revision:number;updatedAt:string|null}>;
 
 export const SETTING_GROUPS:Group[]=[
+ {key:'admission',title:'Admission rules',bn:'ভর্তির নিয়ম',intro:'Applied when a Student requests a batch and when the enrollment is approved. Existing enrollments are not changed.',fields:[
+  {key:'oneBatchPerStudent',label:'A Student can be in only one batch',type:'bool',help:'Mathematics coaching: one active or waiting batch per Student.'},
+  {key:'requireAdmissionFee',label:'Admit only after the admission fee is paid',type:'bool',help:'The batch admission fee (set with the batch fee) must be paid in cash or online before the Student is admitted.'},
+  {key:'sendLoginSms',label:'Send login ID and password by SMS when admission completes',type:'bool',help:'Needs an SMS gateway (Settings → SMS). Guardian gets the profile link; Student (or guardian) gets the login.'}]},
+ {key:'alerts',title:'Alerts to Student & guardian',bn:'সতর্কবার্তা',intro:'Alerts appear in the Student portal and on the guardian link. With SMS on, the guardian primary number also gets an SMS.',fields:[
+  {key:'absenceStreak',label:'Absent this many classes in a row',type:'int',min:1,max:30,unit:'classes'},
+  {key:'missedExamStreak',label:'Missed this many exams in a row',type:'int',min:1,max:10,unit:'exams'},
+  {key:'lowResultStreak',label:'Low result in this many exams in a row',type:'int',min:1,max:10,unit:'exams'},
+  {key:'lowResultPercent',label:'Low result means below',type:'int',min:1,max:99,unit:'%'},
+  {key:'lowAttendancePercent',label:'Attendance rate below',type:'int',min:1,max:99,unit:'%'},
+  {key:'feeOverdue',label:'Fee overdue alert after the batch payment day',type:'bool'},
+  {key:'smsGuardian',label:'Also send alerts by SMS to the guardian',type:'bool'},{key:'smsStudent',label:'Also send alerts by SMS to the Student',type:'bool'}]},
  {key:'attendance',title:'Attendance',bn:'উপস্থিতি',intro:'Roster and Student ID QR attendance. Security checks (staff login, enrolment, one record per class) are always on.',fields:[
   {key:'enabled',label:'Attendance module on',type:'bool'},{key:'rosterEnabled',label:'One-tap roster',type:'bool'},{key:'qrEnabled',label:'Student ID QR scanning',type:'bool'},
   {key:'graceMinutes',label:'Late after (minutes past start)',type:'int',min:0,max:120,unit:'min'},

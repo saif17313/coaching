@@ -27,9 +27,11 @@ await q(`insert into public.exams(batch_id,subject_id,title,scheduled_at,max_mar
 
 
 const pub=(await as(db,null,`select public.coaching_calendar_feed('2026-12-13','2026-12-20') f`).catch(()=>null))?.[0]?.f;
+const [{d:D}]=await q(`insert into public.batches(code,name,capacity,schedule_days,class_start_minute,class_end_minute) values('C8_D','Class 8 Math D',30,'{5}',900,960) returning id d`);
 const staff=(await as(db,T,`select public.coaching_calendar_feed('2026-12-13','2026-12-20') f`))[0].f;
 assert.equal(staff.scope,'staff');
-assert.deepEqual(staff.batches.map(b=>b.code).sort(),['HM_A','SM_B'],'completed batches are not on the calendar');
+assert.deepEqual(staff.batches.map(b=>b.code).sort(),['C8_D','HM_A','SM_B'],'completed batches are not on the calendar');
+assert.deepEqual(staff.classes.filter(c=>c.batchId===D).map(c=>c.date+' '+c.start+'-'+c.end),['2026-12-18 15:00-16:00'],'batch days/time used when there is no routine');void D;
 const aDays=staff.classes.filter(c=>c.batchId===A).map(c=>c.date+':'+c.status);
 assert.deepEqual(aDays,['2026-12-13:scheduled','2026-12-15:scheduled','2026-12-19:completed','2026-12-20:cancelled'],'routine days + extra class + cancelled class');
 assert.equal(staff.classes.find(c=>c.date==='2026-12-13').start,'16:00');assert.equal(staff.classes.find(c=>c.date==='2026-12-13').end,'17:30');

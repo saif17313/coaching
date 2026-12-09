@@ -182,7 +182,7 @@ export const TEACHER_COMMANDS={
  'attendance-leave':{rpc:'coaching_attendance_leave_write',valid:b=>only(b,['action','leaveId','data'])&&(b.action==='create'?b.leaveId===undefined&&only(b.data,['studentId','from','to','note'])&&isUuid(b.data.studentId)
     &&DATE.test(b.data.from??'')&&DATE.test(b.data.to??'')&&b.data.to>=b.data.from&&(b.data.note===undefined||text(b.data.note,300)):b.action==='cancel'&&isUuid(b.leaveId)&&only(b.data,[])),
   args:(b,op)=>({p_action:b.action,p_leave_id:b.leaveId??null,p_data:b.data,p_operation_id:op})},
- 'settings-write':{rpc:'coaching_settings_write',valid:b=>only(b,['key','patch','revision'])&&oneOf(b.key,['attendance','studentId','questionBank','smartScan','papers','dashboard'])&&plain(b.patch)
+ 'settings-write':{rpc:'coaching_settings_write',valid:b=>only(b,['key','patch','revision'])&&oneOf(b.key,['attendance','studentId','questionBank','smartScan','papers','dashboard','admission','alerts'])&&plain(b.patch)
    &&Object.keys(b.patch).length>=1&&Object.keys(b.patch).length<=20&&Object.values(b.patch).every(v=>typeof v==='boolean'||Number.isSafeInteger(v)||(typeof v==='string'&&v.length<=1000)||(Array.isArray(v)&&v.length<=20&&v.every(x=>typeof x==='string'&&/^[a-z][a-z-]{0,39}$/.test(x))))&&int(b.revision,0,1000000000),
   args:(b,op)=>({p_key:b.key,p_patch:b.patch,p_expected_revision:b.revision,p_operation_id:op})},
  'id-token':{rpc:'coaching_student_id_token_write',valid:b=>only(b,['studentId','action','reason'])&&isUuid(b.studentId)&&oneOf(b.action,['revoke','reissue'])&&text(b.reason,300,3),
@@ -280,7 +280,7 @@ const KNOWN=new Map(Object.entries({
  INVALID_SESSION:400,INVALID_SESSION_TRANSITION:409,SESSION_NOT_FOUND:404,SESSION_IN_FUTURE:409,
  INVALID_SYLLABUS:400,PARENT_SUBJECT_MISMATCH:400,SYLLABUS_DEPTH_EXCEEDED:409,SYLLABUS_TOO_LARGE:409,COMPLETION_IN_FUTURE:400,INVALID_FILTER:400,
  INVALID_PAYMENT:400,ALLOCATION_TOTAL_MISMATCH:400,PAYMENT_EXCEEDS_BALANCE:409,PAYMENT_REFERENCE_EXISTS:409,DUE_NOT_FOUND:404,PAYMENT_REPORT_NOT_FOUND:404,PAYMENT_REPORT_REVIEWED:409,
- REVISION_CONFLICT:409,CASH_DAY_CLOSED:409,CHARGE_ALREADY_ASSIGNED:409,LOGIN_NOT_LINKED:409,LOGIN_INVITE_PENDING:409,GUARDIAN_LOCKED:409,INVALID_EMAIL:400,INVALID_EXAM:400,ADMISSION_NOT_CREATED:409,IDENTITY_NOTE_REQUIRED:400,CASH_DAY_NOT_CLOSED:409,CASH_REASON_REQUIRED:400,
+ REVISION_CONFLICT:409,CASH_DAY_CLOSED:409,CHARGE_ALREADY_ASSIGNED:409,LOGIN_NOT_LINKED:409,LOGIN_INVITE_PENDING:409,GUARDIAN_LOCKED:409,STAFF_ONLY_FIELD:403,INVALID_MOBILE:400,ONE_BATCH_ONLY:409,ADMISSION_FEE_REQUIRED:409,INVALID_EMAIL:400,INVALID_EXAM:400,ADMISSION_NOT_CREATED:409,IDENTITY_NOTE_REQUIRED:400,CASH_DAY_NOT_CLOSED:409,CASH_REASON_REQUIRED:400,
 }));
 /** Maps a PostgREST RPC error body to a safe status/code; unknown errors never leak details. */
 export function managementFailure(status,body){
