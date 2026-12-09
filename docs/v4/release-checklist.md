@@ -15,6 +15,7 @@ Branch `feature/v4-effy-edu` (not pushed). Live site = previous build. Do not de
 | `20261208190000_v4_student_form_and_id_login.sql` | **Applied 2026-12-09** | Student admission form and Student-ID activation |
 | `20261209000100` … `20261209000300` | **Applied 2026-12-09** | Student password reset to Student ID, temporary login, optional public contact (student-access release) |
 | `20261209120000_v4_dashboard_preferences.sql` | **Pending owner approval** | Adds the `dashboard` settings key (quick-action order, hidden Overview sections). Additive: widens the key check, adds a uniqueness check and replaces three settings functions with the same bodies plus the new key. Code works without it (defaults shown, Customize disabled). |
+| `20261209130000_v4_student_overview_batch_roster.sql` | **Pending owner approval** | Read-only staff functions: Student overview (batches, attendance, results, assignments, dues) and batch roster. No table changes. The UI falls back to the older roster list until it is applied. |
 
 Status checked with `npx supabase migration list --linked` on 2026-12-09.
 

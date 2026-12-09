@@ -5,6 +5,7 @@ import Image from 'next/image';
 import {ProfileAvatar} from './ProfileAvatar';
 import {StudentWorkflowPanel} from './StudentWorkflowPanel';
 import {StudentLifecyclePanel} from './StudentLifecyclePanel';
+import {StudentOverview} from './StudentOverview';
 import {TeacherPaymentLedger} from './TeacherPaymentLedger';
 import {StudentLoginActivation} from './StudentLoginActivation';
 import {studentCommand} from '@/client/student-experience.mjs';
@@ -13,7 +14,7 @@ type Fields=Record<string,string>;
 export const admissionGroups=[{title:'Personal information',fields:[['fullName','Full name'],['phone','Student phone'],['dateOfBirth','Date of birth']]},{title:'Guardian',fields:[['guardianName','Guardian name'],['relationship','Relationship'],['guardianMobile','Guardian mobile'],['emergencyContact','Alternate / emergency contact']]},{title:'Academic information',fields:[['schoolName','School / college'],['className','Class'],['stream','Group / stream'],['academicSession','Academic session / year']]},{title:'Address',fields:[['presentAddress','Present address'],['district','District']]},{title:'Admission',fields:[['admittedOn','Admission date']]}];
 function flat(profile:AdmissionProfile):Fields{return {...Object.fromEntries(Object.entries(profile.personal).map(([key,value])=>[key,value??''])),fullName:profile.fullName,guardianName:profile.guardian.fullName,relationship:profile.guardian.relationship,guardianMobile:profile.guardian.mobile,emergencyContact:profile.guardian.emergencyContact??'',admittedOn:profile.admittedOn??'',admissionDueId:profile.admissionDueId??''};}
 async function read(path:string,role:'teacher'|'student',studentId?:string):Promise<AdmissionProfile>{const response=await fetch(path,{cache:'no-store'}),body=await readApiJson(response);if(!response.ok||!body.success)throw Error(body.error?.code??'PROFILE_UNAVAILABLE');return validateAdmissionProfile(body.data,studentId??body.data?.id,role);}
-export function StudentAdmissionProfile({role,studentId,onClose,onAssignBatch}:{role:'teacher'|'student';studentId?:string;onClose?:()=>void;onAssignBatch?:()=>void}){
+export function StudentAdmissionProfile({role,studentId,onClose,onAssignBatch,onOpenBatch}:{role:'teacher'|'student';studentId?:string;onClose?:()=>void;onAssignBatch?:()=>void;onOpenBatch?:(batchId:string)=>void}){
  const [profileTab,setProfileTab]=useState('Personal information');
  const path=role==='teacher'?`/api/v1/teacher/students/${studentId}/admission`:'/api/v1/student/admission-profile';
  const [profile,setProfile]=useState<AdmissionProfile|null>(null),[fields,setFields]=useState<Fields>({}),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[version,setVersion]=useState(0),[loading,setLoading]=useState(true);
@@ -61,7 +62,8 @@ export function StudentAdmissionProfile({role,studentId,onClose,onAssignBatch}:{
   </div>
   {error&&<p className="portal-alert" role="alert">{error.replaceAll('_',' ')}{error.includes('REVISION_CONFLICT')&&' — another update was saved. Reload before editing again.'}</p>}{notice&&<p className="portal-success" role="status">{notice}</p>}
   {loading?<p role="status">Loading verified Student profile…</p>:profile?<>
-   <dl className="admission-summary"><div><dt>Student ID</dt><dd>{profile.admissionRoll||'Not admitted yet'}</dd></div><div><dt>Account</dt><dd>{profile.accountStatus}</dd></div><div><dt>Email</dt><dd>{profile.email||'No portal login'}</dd></div></dl>
+   <dl className="admission-summary"><div><dt>Student ID</dt><dd>{profile.admissionRoll||'Not admitted yet'}</dd></div><div><dt>Account</dt><dd>{profile.accountStatus}</dd></div><div><dt>Email</dt><dd>{profile.email?.endsWith('@student-id.invalid')?'Signs in with Student ID':profile.email||'No portal login'}</dd></div></dl>
+   {role==='teacher'&&<StudentOverview studentId={profile.id} onOpenBatch={onOpenBatch}/>}
    {role==='teacher'&&<StudentLifecyclePanel studentId={profile.id}/>}
    {role==='teacher'&&<StudentLoginActivation studentId={profile.id}/>}
    <dl className="admission-summary" aria-label="Verified admission details"><div><dt>Student phone</dt><dd>{profile.personal.phone||'Not provided'}</dd></div><div><dt>School / college</dt><dd>{profile.personal.schoolName||'Not provided'}</dd></div><div><dt>Class / group</dt><dd>{[profile.personal.className,profile.personal.stream].filter(Boolean).join(' · ')||'Not provided'}</dd></div><div><dt>Academic session</dt><dd>{profile.personal.academicSession||'Not provided'}</dd></div><div><dt>Guardian</dt><dd>{profile.guardian.fullName||'Not provided'}</dd></div><div><dt>Guardian phone</dt><dd>{profile.guardian.mobile||'Not provided'}</dd></div></dl>

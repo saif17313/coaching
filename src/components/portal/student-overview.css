@@ -1,0 +1,74 @@
+/* Student overview (staff profile) and batch roster. Portal tokens: ink #0b2c40, teal #0a5f5a, mint #e8f4f1, line #e3ece9. */
+.so{display:grid;gap:12px;margin:0 0 16px;color:#0b2c40}
+.so-loading{grid-template-columns:repeat(3,1fr)}
+.so-loading span{height:64px;border-radius:14px;background:linear-gradient(90deg,#eef5f3,#f7fbfa,#eef5f3);background-size:200% 100%;animation:so-shimmer 1.2s linear infinite}
+@keyframes so-shimmer{to{background-position:-200% 0}}
+.so-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.so-kpis>div{display:grid;gap:2px;padding:10px 12px;border:1px solid #e3ece9;border-radius:14px;background:#fff;min-width:0}
+.so-kpis strong{font-size:1.2rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.so-kpis span{font-size:.75rem;color:#5a7682}
+.so-kpis [data-tone=due] strong{color:#b3382c}
+.so-kpis [data-tone=clear] strong{color:#176b45}
+.so-h{margin:4px 0 0;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:#5a7682}
+.so-batches{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.so-batches li{display:grid;gap:8px;padding:12px;border:1px solid #e3ece9;border-radius:16px;background:#fff;min-width:0}
+.so-batch-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.so-batch-top>div{display:grid;min-width:0}
+.so-batch-top strong{font-size:.95rem;overflow-wrap:anywhere}
+.so-batch-top small,.so-batch-foot{font-size:.75rem;color:#5a7682}
+.so-batch-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.so-batch-foot .portal-text-button{min-height:32px;font-size:.8rem}
+.so-rate{display:grid;gap:4px}
+.so-rate-track{height:6px;border-radius:9px;background:#edf3f1;overflow:hidden}
+.so-rate-track span{display:block;height:100%;border-radius:9px;background:#0a8f7d}
+.so-rate-track [data-tone=mid]{background:#c9952b}.so-rate-track [data-tone=low]{background:#c4473a}
+.so-rate small{font-size:.75rem;color:#4f6b77}
+.so-pill{flex:none;align-self:flex-start;padding:3px 9px;border-radius:999px;font-size:.7rem;font-weight:700;background:#eef3f1;color:#3d5a66;white-space:nowrap}
+.so-pill[data-tone=active],.so-pill[data-tone=present]{background:#e3f5ec;color:#176b45}
+.so-pill[data-tone=pending],.so-pill[data-tone=late]{background:#fff3dc;color:#8a5a06}
+.so-pill[data-tone=absent],.so-pill[data-tone=rejected],.so-pill[data-tone=cancelled]{background:#fde9e6;color:#a23224}
+.so-pill[data-tone=excused]{background:#eef0fb;color:#3a4a9a}
+.so-due{color:#b3382c;font-weight:700}.so-clear{color:#176b45}
+.so-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:#f1f6f4;overflow-x:auto;scrollbar-width:none}
+.so-tabs button{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;color:#3d5a66;font-weight:700;font-size:.84rem;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.so-tabs button small{font-size:.7rem;padding:1px 7px;border-radius:999px;background:#e2ece9}
+.so-tabs button.is-on{background:#fff;color:#0a5f5a;box-shadow:0 2px 8px -4px #0b2c4040}
+.so-tabs button:focus-visible,.so-chips button:focus-visible,.so-roster-list button:focus-visible{outline:3px solid #c9a24a;outline-offset:2px}
+.so-list{list-style:none;margin:0;padding:0;display:grid}
+.so-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid #eef3f1}
+.so-list li:last-child{border-bottom:0}
+.so-main{display:grid;min-width:0}
+.so-main strong{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.so-main small{font-size:.75rem;color:#5a7682;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.so-date{width:42px;display:grid;justify-items:center;padding:4px 0;border-radius:12px;background:#f1f6f4;line-height:1.1}
+.so-date b{font-size:.95rem}.so-date small{font-size:.66rem;color:#5a7682;text-transform:uppercase}
+.so-score{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;font-weight:800;font-size:.82rem;background:#f1f6f4;color:#3d5a66}
+.so-score[data-tone=good]{background:#e3f5ec;color:#176b45}.so-score[data-tone=mid]{background:#fff3dc;color:#8a5a06}.so-score[data-tone=low]{background:#fde9e6;color:#a23224}
+.so-marks{display:grid;justify-items:end;font-size:.8rem;color:#5a7682}
+.so-marks b{font-size:1rem;color:#0b2c40}
+.so-draft{color:#8a5a06;font-weight:700}
+.so-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#e8f4f1;color:#0a5f5a}
+/* Roster */
+.so-roster{display:grid;gap:10px}
+.so-roster-head h4{margin:0;display:flex;align-items:baseline;gap:8px}
+.so-roster-head small{font-size:.78rem;font-weight:600;color:#5a7682}
+.so-search{display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid #dfe9e6;border-radius:12px;background:#fff;color:#5a7682}
+.so-search input{flex:1;min-height:42px;border:0;outline:0;background:transparent;font-size:16px;min-width:0}
+.so-chips{display:flex;gap:6px;flex-wrap:wrap}
+.so-chips button{min-height:34px;padding:0 12px;border:1px solid #dfe9e6;border-radius:999px;background:#fff;color:#3d5a66;font-size:.8rem;font-weight:700;cursor:pointer}
+.so-chips button[aria-pressed=true]{background:#0a5f5a;border-color:#0a5f5a;color:#fff}
+.so-chips small{opacity:.8}
+.so-roster-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:520px;overflow:auto}
+.so-roster-list button{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:8px 10px;min-height:56px;border:1px solid #e9f0ee;border-radius:14px;background:#fff;text-align:left;cursor:pointer;color:#0b2c40}
+.so-roster-list button:hover{border-color:#bfdcd5}
+.so-avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#e8f4f1;color:#0a5f5a;font-weight:800;font-size:.78rem}
+.so-roster-stats{display:grid;justify-items:end;font-size:.72rem;color:#5a7682}
+.so-roster-stats b{font-size:.9rem;color:#3d5a66}
+.so-roster-stats b[data-tone=good]{color:#176b45}.so-roster-stats b[data-tone=mid]{color:#8a5a06}.so-roster-stats b[data-tone=low]{color:#a23224}
+.so-chev{color:#9ab0b8;font-size:1.2rem}
+@media(max-width:900px){
+ .so-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .so-batches{grid-template-columns:1fr}
+ .so-roster-list{max-height:none}
+}
+@media(prefers-reduced-motion:reduce){.so-loading span{animation:none}}

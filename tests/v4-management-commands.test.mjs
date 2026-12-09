@@ -27,6 +27,10 @@ test('V4 commands parse with exact keys and reject extras',()=>{
 
 test('V4 reads: token/code lookups and role separation',()=>{
  assert.ok(TOKEN.test(tok));assert.ok(!TOKEN.test('<script>'));
+ assert.equal(parseRead(TEACHER_READS,'student-overview',new URLSearchParams({studentId:id})).args.p_student_id,id);
+ assert.equal(parseRead(TEACHER_READS,'batch-roster',new URLSearchParams({batchId:id})).args.p_batch_id,id);
+ assert.throws(()=>parseRead(TEACHER_READS,'student-overview',new URLSearchParams({studentId:'x'})));
+ assert.equal(STUDENT_READS['student-overview'],undefined,'Students cannot call the staff overview');
  assert.equal(parseRead(TEACHER_READS,'set-key',new URLSearchParams({token:tok})).args.p_token,tok);
  assert.equal(parseRead(TEACHER_READS,'set-key',new URLSearchParams({code:'AB12CD34EF'})).args.p_code,'AB12CD34EF');
  assert.throws(()=>parseRead(TEACHER_READS,'set-key',new URLSearchParams({token:tok,code:'AB12CD34EF'})),/INVALID_FILTER/);

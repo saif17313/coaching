@@ -3,6 +3,8 @@ import {PortalScreen} from './PortalScreen';
 import Image from 'next/image';
 import {useEffect,useState,type FormEvent} from 'react';
 import {PortalEmpty,PortalIcon,PortalMetric} from './PortalPrimitives';
+import {BatchRoster} from './StudentOverview';
+import {StudentAdmissionProfile} from './StudentAdmissionProfile';
 import {DAY_LABELS,WEEK_ORDER,clock,currentPeriod,managementCommand,managementRead,minuteOf,periodLabel,scheduleText,taka,toMinor,uploadImage} from '@/client/management-api';
 
 type Status='draft'|'open'|'running'|'completed'|'archived'|'cancelled';
@@ -105,6 +107,7 @@ function BatchEditor({state,onClose,onSaved}:{state:{id:string|null;form:Form;lo
 
 function BatchDetail({batchId,onClose,onChanged,onEdit,onNavigate}:{batchId:string;onClose:()=>void;onChanged:(message:string)=>void;onEdit:(batch:Batch)=>void;onNavigate?:(page:string,batchId:string)=>void}){
  const [profile,setProfile]=useState<Profile|null>(null),[roster,setRoster]=useState<Roster['students']>([]),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(''),[version,setVersion]=useState(0);
+ const [viewStudent,setViewStudent]=useState<{id:string;name:string}|null>(null);
  const [period,setPeriod]=useState(currentPeriod()),[fee,setFee]=useState({effectiveFrom:currentPeriod(),monthly:'',admission:'0',dueDay:'10',reason:''}),[grant,setGrant]=useState({studentId:'',kind:'percent',value:'',startsPeriod:currentPeriod(),endsPeriod:'',reason:''});
  useEffect(()=>{let active=true;Promise.all([managementRead<Profile>('batch-profile',{batchId}),managementRead<Roster>('students',{batchId,limit:50})]).then(([p,r])=>{if(active){setProfile(p);setRoster(r.students);
    if(p.currentFee)setFee(f=>({...f,admission:String(Number(p.currentFee!.admissionFeeMinor)/100),dueDay:String(p.currentFee!.dueDay)}));}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[batchId,version]);
@@ -112,6 +115,8 @@ function BatchDetail({batchId,onClose,onChanged,onEdit,onNavigate}:{batchId:stri
  // One screen for both the loading and loaded states, so it is never remounted (one history entry).
  if(!profile)return <PortalScreen trail={['Batch']} kicker="BATCH" title="Loading batch…" onBack={onClose}>{error?<div className="portal-alert" role="alert">{error}</div>:<div className="portal-loading" role="status">Loading batch…</div>}</PortalScreen>;
  const p=profile,active=roster.filter(s=>s.batches.some(b=>b.batchId===batchId&&b.status==='active'));
+ // A Student opened from the roster gets the full staff profile (batches, attendance, results, dues).
+ if(viewStudent)return <PortalScreen trail={[p.name,viewStudent.name]} kicker="STUDENT PROFILE" title={viewStudent.name} hideHead onBack={()=>setViewStudent(null)}><StudentAdmissionProfile key={viewStudent.id} role="teacher" studentId={viewStudent.id} onOpenBatch={id=>{if(id===batchId)setViewStudent(null);else onNavigate?.('batches',id);}}/></PortalScreen>;
  const transition=(status:Status,label:string)=>void act(status,'batch-write',{action:'update',batchId,data:{status}},`Batch marked ${label.toLowerCase()}.`);
  return <PortalScreen trail={[p.name]} kicker={p.code} title={p.name} subtitle={[p.subject,p.academicLevel,p.academicSession].filter(Boolean).join(' · ')||undefined} onBack={()=>{if(!busy)onClose();}}><section className="teacher-ops-modal mgmt-modal-wide mgmt-detail" aria-label={`${p.name} details`}>
   <div className="teacher-ops-modal-head"><div><span className="portal-kicker">{p.code}</span><h3 id="batch-detail-heading">{p.name}</h3><p className="portal-muted">{[p.subject,p.academicLevel,p.academicSession].filter(Boolean).join(' · ')}</p></div><button className="portal-secondary" onClick={onClose} aria-label="Close batch details">✕</button></div>
@@ -128,6 +133,7 @@ function BatchDetail({batchId,onClose,onChanged,onEdit,onNavigate}:{batchId:stri
    {!['cancelled','archived'].includes(p.status)&&<button className="portal-secondary mgmt-danger" onClick={()=>{if(confirm(`Cancel ${p.name}? Enrollments, payments and results are kept, but no new enrollments or billing will be allowed.`))transition('cancelled','Cancelled');}}>Cancel batch</button>}
   </div>
   <div className="mgmt-detail-grid">
+   <BatchRoster key={version} batchId={batchId} fallback={active.map(s=>({id:s.id,fullName:s.fullName,admissionRoll:s.admissionRoll??null}))} onOpen={(id,name)=>setViewStudent({id,name})}/>
    <section className="mgmt-panel"><h4>Monthly billing</h4><p className="mgmt-hint">Adds the selected month&apos;s tuition fees for active students, including any approved discounts. Students already billed for that month will not be charged again.</p>
     <div className="mgmt-inline"><label>Billing month<input type="month" value={period} onChange={e=>setPeriod(e.target.value)}/></label><button className="portal-primary" disabled={!!busy||!/^\d{4}-\d{2}$/.test(period)} onClick={()=>void act('bill','bill-period',{batchId,period},`${periodLabel(period)} billed: {created} new due(s), {applied} concession(s) applied.`)}>{busy==='bill'?'Billing…':'Add monthly fees'}</button></div>
     <button className="portal-text-button" onClick={()=>onNavigate?.('ledger',batchId)}>View payment history →</button></section>
@@ -144,7 +150,7 @@ function BatchDetail({batchId,onClose,onChanged,onEdit,onNavigate}:{batchId:stri
      <label>Type<select value={grant.kind} onChange={e=>setGrant({...grant,kind:e.target.value})}><option value="percent">Percent</option><option value="amount">Fixed BDT</option></select></label><label>{grant.kind==='percent'?'Percent off':'BDT off'}<input required inputMode="decimal" value={grant.value} onChange={e=>setGrant({...grant,value:e.target.value})}/></label>
      <label>From<input type="month" required value={grant.startsPeriod} onChange={e=>setGrant({...grant,startsPeriod:e.target.value})}/></label><label>Until (optional)<input type="month" value={grant.endsPeriod} onChange={e=>setGrant({...grant,endsPeriod:e.target.value})}/></label>
      <label className="mgmt-span">Reason<input required minLength={5} maxLength={300} value={grant.reason} onChange={e=>setGrant({...grant,reason:e.target.value})} placeholder="e.g. Sibling discount approved"/></label><button className="portal-secondary" disabled={!!busy||!grant.studentId}>Add fee discount</button></form></section>
-   <section className="mgmt-panel"><h4>Students ({active.length})</h4>{active.length?<ul className="mgmt-roster">{active.map(s=><li key={s.id}><span>{s.fullName}</span><small>{s.admissionRoll??'Student ID unavailable'}{s.lifecycleStatus&&s.lifecycleStatus!=='active'?` · ${s.lifecycleStatus}`:''}</small></li>)}</ul>:<p className="portal-muted">No active Students yet.</p>}
+   <section className="mgmt-panel mgmt-links"><h4>Batch workspace</h4>
     <div className="mgmt-quick-row"><button className="portal-text-button" onClick={()=>onNavigate?.('enrollments',batchId)}>Enrollments →</button><button className="portal-text-button" onClick={()=>onNavigate?.('syllabus',batchId)}>Syllabus →</button><button className="portal-text-button" onClick={()=>onNavigate?.('exams',batchId)}>Exams →</button><button className="portal-text-button" onClick={()=>onNavigate?.('materials',batchId)}>Materials →</button></div></section>
   </div>
  </section></PortalScreen>;

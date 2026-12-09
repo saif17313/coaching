@@ -38,6 +38,8 @@ export const TEACHER_READS={
   p_search:filter(q,'q',search).trim(),p_status:filter(q,'status',v=>['','draft','open','running','completed','archived','cancelled','current','upcoming'].includes(v)),
   p_admission:filter(q,'admission',v=>['','open','closed'].includes(v)),p_level:filter(q,'level',v=>text(v,80)),...page(q,50)})},
  'batch-profile':{rpc:'coaching_batch_profile',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
+ 'batch-roster':{rpc:'coaching_batch_roster',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
+ 'student-overview':{rpc:'coaching_student_overview',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
  'payment-ledger':{rpc:'coaching_teacher_payment_ledger',keys:['period','batchId','status','method','q','studentId','limit','offset'],args:q=>({
   p_period:filter(q,'period',v=>v===''||/^\d{4}$/.test(v)||PERIOD.test(v)),p_batch_id:optionalUuid(q,'batchId'),
   p_status:filter(q,'status',v=>['','paid','partial','unpaid','waived','overdue','refunded'].includes(v)),

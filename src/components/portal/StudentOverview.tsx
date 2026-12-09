@@ -1,0 +1,101 @@
+'use client';
+import {useEffect,useMemo,useState} from 'react';
+import {clock,friendlyError,managementRead} from '@/client/management-api';
+import {minorToBDT} from '@/client/teacher-finance.mjs';
+import {PortalIcon} from './PortalPrimitives';
+import './student-overview.css';
+
+type Counts={present:number;late:number;absent:number;excused:number};
+type BatchRow=Counts&{batchId:string;name:string;code:string;batchStatus:string;enrollmentStatus:string;requestedAt:string;decidedAt:string|null;outstandingMinor:string};
+type Mark={date:string;startMinute:number;batch:string;subject:string;topic:string;status:'present'|'late'|'absent'|'excused';source:'manual'|'qr'};
+type Result={examId:string;title:string;batch:string;subject:string;scheduledAt:string;maxMarks:number;marks:number|null;rank:number|null;published:boolean};
+type Work={title:string;batch:string;submittedAt:string;dueAt:string;points:number|null;maxPoints:number;gradeStatus:string;gradesPublished:boolean};
+type Overview={batches:BatchRow[];attendance:Mark[];results:Result[];assignments:Work[]};
+type RosterRow=Counts&{studentId:string;fullName:string;admissionRoll:string|null;enrollmentStatus:string;requestedAt:string;outstandingMinor:string};
+
+/** Attendance rate = (present + late) ÷ (present + late + absent); excused and unmarked classes are left out. */
+export function rate(c:Counts){const held=c.present+c.late+c.absent;return held?Math.round((c.present+c.late)/held*100):null;}
+const due=(minor:string)=>{try{return BigInt(minor)>0n;}catch{return false;}};
+const day=(iso:string)=>new Date(iso.length===10?iso+'T00:00:00+06:00':iso).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Dhaka'});
+const STATUS:Record<string,string>={present:'Present',late:'Late',absent:'Absent',excused:'Excused'};
+const ENROLL:Record<string,string>={active:'Active',pending:'Pending',rejected:'Rejected',cancelled:'Cancelled',completed:'Completed',inactive:'Inactive'};
+
+function RateBar({c}:{c:Counts}){const r=rate(c);const held=c.present+c.late+c.absent;
+ return <div className="so-rate" aria-label={r===null?'No attendance marked yet':`Attendance ${r}%, ${c.present+c.late} of ${held} classes`}>
+  <span className="so-rate-track"><span style={{width:(r??0)+'%'}} data-tone={r===null?'none':r>=80?'good':r>=60?'mid':'low'}/></span>
+  <small>{r===null?'No classes marked':`${r}% · ${c.present+c.late}/${held}${c.late?` · ${c.late} late`:''}`}</small></div>;}
+
+/** Staff view of one Student across batches: enrollment, attendance, results and assignments, from recorded data only. */
+export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpenBatch?:(batchId:string)=>void}){
+ const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(''),[tab,setTab]=useState<'attendance'|'results'|'assignments'>('attendance');
+ useEffect(()=>{const c=new AbortController();managementRead<Overview>('student-overview',{studentId},'teacher',c.signal).then(d=>{if(!c.signal.aborted)setData(d);}).catch(e=>{if(!c.signal.aborted)setError(friendlyError((e as Error).message));});return()=>c.abort();},[studentId]);
+ // Supplementary panel: if the summary cannot load (e.g. before its database update), the rest of the profile still works.
+ if(error)return <p className="studio-hint" role="status">Batch, attendance and result summary is not available right now.</p>;
+ if(!data)return <div className="so so-loading" aria-busy="true"><span/><span/><span/></div>;
+ const totals=data.batches.reduce((a,b)=>({present:a.present+b.present,late:a.late+b.late,absent:a.absent+b.absent,excused:a.excused+b.excused}),{present:0,late:0,absent:0,excused:0});
+ const active=data.batches.filter(b=>b.enrollmentStatus==='active').length;
+ const owed=data.batches.reduce((a,b)=>a+BigInt(b.outstandingMinor||'0'),0n);
+ const published=data.results.filter(r=>r.published&&r.marks!==null);
+ const avg=published.length?Math.round(published.reduce((a,r)=>a+Number(r.marks)/r.maxMarks*100,0)/published.length):null;
+ const r=rate(totals);
+ return <section className="so" aria-label="Student overview">
+  <div className="so-kpis">
+   <div><strong>{active}</strong><span>Active batch{active===1?'':'es'}</span></div>
+   <div><strong>{r===null?'—':r+'%'}</strong><span>Attendance</span></div>
+   <div><strong>{avg===null?'—':avg+'%'}</strong><span>Exam average</span></div>
+   <div data-tone={owed>0n?'due':'clear'}><strong>{owed>0n?minorToBDT(owed.toString()):'Clear'}</strong><span>Fees due</span></div>
+  </div>
+  <h4 className="so-h">Batches</h4>
+  {data.batches.length?<ul className="so-batches">{data.batches.map(b=><li key={b.batchId}>
+   <div className="so-batch-top"><div><strong>{b.name}</strong><small>{b.code} · joined {day(b.decidedAt??b.requestedAt)}</small></div>
+    <span className="so-pill" data-tone={b.enrollmentStatus}>{ENROLL[b.enrollmentStatus]??b.enrollmentStatus}</span></div>
+   <RateBar c={b}/>
+   <div className="so-batch-foot">{due(b.outstandingMinor)?<span className="so-due">{minorToBDT(b.outstandingMinor)} due</span>:<span className="so-clear">No fees due</span>}
+    {onOpenBatch&&<button type="button" className="portal-text-button" onClick={()=>onOpenBatch(b.batchId)}>Open batch →</button>}</div>
+  </li>)}</ul>:<p className="studio-hint">Not enrolled in any batch yet.</p>}
+  <div className="so-tabs" role="tablist" aria-label="Student records">{([['attendance','Attendance',data.attendance.length],['results','Results',data.results.length],['assignments','Assignments',data.assignments.length]] as const).map(([id,label,n])=>
+   <button key={id} type="button" role="tab" aria-selected={tab===id} className={tab===id?'is-on':''} onClick={()=>setTab(id)}>{label}<small>{n}</small></button>)}</div>
+  <div role="tabpanel" aria-label={tab}>
+   {tab==='attendance'&&(data.attendance.length?<ul className="so-list">{data.attendance.map((m,i)=><li key={i}>
+     <span className="so-date"><b>{new Date(m.date+'T00:00:00+06:00').toLocaleDateString('en-GB',{day:'2-digit',timeZone:'Asia/Dhaka'})}</b><small>{new Date(m.date+'T00:00:00+06:00').toLocaleDateString('en-GB',{month:'short',timeZone:'Asia/Dhaka'})}</small></span>
+     <span className="so-main"><strong>{m.batch}{m.subject?' · '+m.subject:''}</strong><small>{clock(m.startMinute)}{m.topic?' · '+m.topic:''}{m.source==='qr'?' · QR':''}</small></span>
+     <span className="so-pill" data-tone={m.status}>{STATUS[m.status]}</span></li>)}</ul>:<p className="studio-hint">No attendance has been marked for this Student yet.</p>)}
+   {tab==='results'&&(data.results.length?<ul className="so-list">{data.results.map(x=>{const pct=x.marks===null?null:Math.round(Number(x.marks)/x.maxMarks*100);return <li key={x.examId}>
+     <span className="so-score" data-tone={pct===null?'none':pct>=80?'good':pct>=50?'mid':'low'}>{pct===null?'—':pct+'%'}</span>
+     <span className="so-main"><strong>{x.title}</strong><small>{x.batch} · {x.subject} · {day(x.scheduledAt)}</small></span>
+     <span className="so-marks"><b>{x.marks===null?'—':Number(x.marks)}</b>/{x.maxMarks}{x.rank?<small>Rank {x.rank}</small>:null}{!x.published&&<small className="so-draft">Draft</small>}</span></li>;})}</ul>
+    :<p className="studio-hint">No exam results recorded yet.</p>)}
+   {tab==='assignments'&&(data.assignments.length?<ul className="so-list">{data.assignments.map((a,i)=><li key={i}>
+     <span className="so-icon"><PortalIcon name="assignments" size={18}/></span>
+     <span className="so-main"><strong>{a.title}</strong><small>{a.batch} · submitted {day(a.submittedAt)}{new Date(a.submittedAt)>new Date(a.dueAt)?' · late':''}</small></span>
+     <span className="so-marks">{a.points===null?<small>{a.gradeStatus==='ungraded'?'Not graded':a.gradeStatus}</small>:<><b>{a.points}</b>/{a.maxPoints}</>}{a.points!==null&&!a.gradesPublished&&<small className="so-draft">Unpublished</small>}</span></li>)}</ul>
+    :<p className="studio-hint">No assignment submissions yet.</p>)}
+  </div>
+ </section>;
+}
+
+/** Students of one batch with attendance and money due; tap a row to open the full profile. */
+/** `fallback`: names from the older batch read, shown (without attendance and dues) if the roster read is not available yet. */
+export function BatchRoster({batchId,onOpen,fallback=[]}:{batchId:string;onOpen:(studentId:string,name:string)=>void;fallback?:{id:string;fullName:string;admissionRoll:string|null}[]}){
+ const [rows,setRows]=useState<RosterRow[]|null>(null),[limited,setLimited]=useState(false),[error,setError]=useState(''),[q,setQ]=useState(''),[show,setShow]=useState<'active'|'pending'|'all'>('active');
+ useEffect(()=>{const c=new AbortController();managementRead<{students:RosterRow[]}>('batch-roster',{batchId},'teacher',c.signal).then(d=>{if(!c.signal.aborted)setRows(d.students);}).catch(e=>{if(c.signal.aborted)return;if(fallback.length){setRows(fallback.map(f=>({studentId:f.id,fullName:f.fullName,admissionRoll:f.admissionRoll,enrollmentStatus:'active',requestedAt:'',present:0,late:0,absent:0,excused:0,outstandingMinor:'-1'})));setLimited(true);}else setError(friendlyError((e as Error).message));});return()=>c.abort();
+  // fallback is read once when the read fails; it does not need to re-run the request.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[batchId]);
+ const counts=useMemo(()=>({active:(rows??[]).filter(r=>r.enrollmentStatus==='active').length,pending:(rows??[]).filter(r=>r.enrollmentStatus==='pending').length,all:(rows??[]).length}),[rows]);
+ const term=q.trim().toLowerCase();
+ const shown=(rows??[]).filter(r=>(show==='all'||r.enrollmentStatus===show)&&(!term||r.fullName.toLowerCase().includes(term)||(r.admissionRoll??'').includes(term)));
+ return <section className="mgmt-panel so-roster" aria-label="Enrolled Students">
+  <div className="so-roster-head"><h4>Students <small>{counts.active} active{counts.pending?` · ${counts.pending} pending`:''}</small></h4></div>
+  {error?<div className="portal-alert" role="alert">{error}</div>:rows===null?<div className="so so-loading" aria-busy="true"><span/><span/></div>:<>
+   {rows.length>6&&<label className="so-search"><span className="sr-only">Search Students in this batch</span><PortalIcon name="search" size={16}/><input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Name or Student ID"/></label>}
+   <div className="so-chips" role="group" aria-label="Enrollment status">{(['active','pending','all'] as const).map(k=><button key={k} type="button" aria-pressed={show===k} onClick={()=>setShow(k)}>{k==='all'?'All':ENROLL[k]} <small>{counts[k]}</small></button>)}</div>
+   {shown.length?<ul className="so-roster-list">{shown.map(r=>{const p=rate(r);return <li key={r.studentId}><button type="button" onClick={()=>onOpen(r.studentId,r.fullName)}>
+    <span className="so-avatar" aria-hidden="true">{r.fullName.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase()}</span>
+    <span className="so-main"><strong>{r.fullName}</strong><small>{r.admissionRoll??'ID pending'}{r.enrollmentStatus!=='active'?' · '+(ENROLL[r.enrollmentStatus]??r.enrollmentStatus):''}</small></span>
+    {!limited&&<span className="so-roster-stats"><b data-tone={p===null?'none':p>=80?'good':p>=60?'mid':'low'}>{p===null?'—':p+'%'}</b>{due(r.outstandingMinor)?<small className="so-due">{minorToBDT(r.outstandingMinor)}</small>:<small>Clear</small>}</span>}
+    <span className="so-chev" aria-hidden="true">›</span></button></li>;})}</ul>
+   :<p className="studio-hint">{rows.length?'No Students match.':'No Students enrolled yet. Use Quick admission or Enrollments to add them.'}</p>}
+  </>}
+ </section>;
+}

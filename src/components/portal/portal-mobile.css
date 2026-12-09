@@ -249,3 +249,78 @@
  .portal-shell .premium-metric-icon{display:none!important}
  .portal-shell .premium-metric>div>span{white-space:normal!important}
 }
+/* Shrink-to-fit safeguard: grid/flex children and fieldsets may not force the page wider than the phone
+   (min-width:auto on grid items and min-inline-size on fieldsets were cutting off right-hand content). */
+@media(max-width:900px){
+ .portal-shell .portal-main :is(div,section,article,form,label,li,dl,dd,dt,details,summary,p,span){min-width:0}
+ .portal-shell .portal-main fieldset{min-inline-size:0;min-width:0;max-width:100%}
+ .portal-shell .portal-main :is(input,select,textarea,button,img,video,canvas,svg,table){max-width:100%}
+ .portal-shell .portal-main :is(.mgmt-form-grid,.portal-form-grid,.mgmt-detail-grid,.v4-settings-fields){grid-template-columns:minmax(0,1fr)!important}
+ .portal-shell .portal-main .mgmt-inline input{min-width:0;flex:1 1 140px}
+
+ /* Batch detail (Manage): full-width page, compact panels, roster first. */
+ .portal-shell .mgmt-modal-wide,.portal-shell .portal-main .teacher-ops-modal{width:auto!important;max-width:100%!important;max-height:none!important;overflow:visible!important;padding:12px!important;border-radius:18px!important;box-sizing:border-box}
+ .portal-shell .mgmt-detail .teacher-ops-modal-head{display:none}
+ .portal-shell .mgmt-detail-status{gap:6px!important;margin:0 0 8px!important;font-size:.75rem!important}
+ .portal-shell .mgmt-detail .mgmt-quick-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important}
+ .portal-shell .mgmt-detail .mgmt-quick-row>button{min-height:40px;padding:0 8px!important;font-size:.8rem!important}
+ .portal-shell .mgmt-detail-grid{gap:10px!important;margin-top:10px!important}
+ .portal-shell .mgmt-panel{padding:12px!important;border-radius:16px!important}
+ .portal-shell .mgmt-panel h4{font-size:.95rem!important;margin:0 0 4px!important}
+ .portal-shell .mgmt-hint,.portal-shell .mgmt-panel .portal-muted{font-size:.78rem!important;line-height:1.4;margin:0 0 8px!important}
+ .portal-shell .mgmt-form-grid{gap:8px!important}
+ .portal-shell .mgmt-form-grid label,.portal-shell .mgmt-block{font-size:.75rem!important;gap:4px!important}
+ .portal-shell .mgmt-inline{gap:8px!important}
+ .portal-shell .mgmt-inline .portal-primary{min-height:44px;flex:1 1 140px}
+ .portal-shell .mgmt-fee-now{font-size:.85rem!important;margin:0 0 8px!important}
+ .portal-shell .mgmt-history li{padding:8px 10px!important;font-size:.8rem!important}
+ .portal-shell .mgmt-links .mgmt-quick-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .portal-shell .mgmt-links .portal-text-button{justify-content:flex-start;min-height:40px;padding:0 10px;border:1px solid #e3ece9;border-radius:12px;text-decoration:none}
+ /* Screen header used by sub-pages (Back · trail · title). */
+ .portal-shell .portal-screen-head,.portal-shell [class*=portal-screen] h2{margin-top:0}
+}
+/* Sub-screens (batch page, Student profile, editors): one Back only — the screen's own Back returns to the
+   previous screen, so the app bar shows the menu instead of a second "back to Overview" arrow. */
+@media(max-width:900px){
+ .portal-shell:has(.portal-screen-slot .portal-screen) .m-back{display:none!important}
+ .portal-shell:has(.portal-screen-slot .portal-screen) .portal-topbar .portal-menu-trigger{display:grid!important;place-items:center}
+ .portal-shell .portal-screen-bar{display:flex!important;align-items:center;gap:8px!important;margin:0 0 8px!important;padding:0!important;min-width:0}
+ .portal-shell .portal-screen-back{min-height:40px!important;padding:0 12px!important;border-radius:12px!important;font-size:.82rem!important;flex:none;gap:6px}
+ .portal-shell .portal-screen-crumbs{min-width:0;overflow:hidden}
+ .portal-shell .portal-screen-crumbs ol{display:flex!important;flex-wrap:nowrap!important;gap:4px;margin:0;padding:0;white-space:nowrap;overflow:hidden;font-size:.75rem!important}
+ .portal-shell .portal-screen-crumbs li{flex:none;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+ .portal-shell .portal-screen-crumbs li:not(:last-child):not(:nth-last-child(2)){display:none}
+ .portal-shell .portal-screen-head{margin:0 0 10px!important;padding:0!important;gap:8px!important}
+ .portal-shell .portal-screen-head h2{font-size:1.15rem!important;line-height:1.2!important;margin:2px 0 0!important}
+ .portal-shell .portal-screen-head p{font-size:.8rem!important;margin:2px 0 0!important}
+ .portal-shell .portal-screen-head .portal-kicker{font-size:.62rem!important}
+ .portal-shell .portal-screen-actions{gap:6px!important}
+}
+/* Batch page forms: inputs keep their natural height; fee and discount fields sit two per row. */
+@media(max-width:900px){
+ .portal-shell .portal-main .mgmt-inline input{flex:none!important;min-height:44px}
+ .portal-shell .portal-main .mgmt-inline>label{flex:1 1 150px;min-width:0}
+ .portal-shell .portal-main .mgmt-panel .mgmt-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .portal-shell .portal-main .mgmt-panel .mgmt-form-grid>.mgmt-span,.portal-shell .portal-main .mgmt-panel .mgmt-form-grid>button{grid-column:1/-1}
+ .portal-shell .portal-main .mgmt-panel :is(input,select){min-height:44px;padding:8px 10px!important;font-size:16px}
+}
+@media(max-width:340px){.portal-shell .portal-main .mgmt-panel .mgmt-form-grid{grid-template-columns:minmax(0,1fr)!important}}
+/* Staff Student profile on phones: smaller portrait, tighter header. */
+@media(max-width:900px){
+ .portal-shell .student-profile-header-premium{gap:10px!important;padding-bottom:10px!important}
+ .portal-shell .student-profile-identity{gap:12px!important;align-items:center!important}
+ .portal-shell .student-avatar-large{width:72px!important;height:72px!important;flex:none}
+ .portal-shell .student-avatar-large>*:first-child{width:72px!important;height:72px!important;font-size:1.4rem!important}
+ .portal-shell .admission-profile{padding:12px!important}
+ .portal-shell .admission-summary{padding:12px!important;gap:10px!important}
+}
+/* 320px fixes: paired action buttons wrap, breadcrumb trail truncates inside its own width. */
+@media(max-width:900px){
+ .portal-shell .qb-actions-main{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .portal-shell .qb-actions-main>button{min-width:0;white-space:normal;padding:8px 10px!important;font-size:.88rem!important;min-height:48px}
+ .portal-shell .portal-screen-crumbs{flex:1 1 auto}
+ .portal-shell .portal-screen-crumbs ol{width:100%}
+ .portal-shell .portal-screen-crumbs li{max-width:none!important;min-width:0}
+ .portal-shell .portal-screen-crumbs li:last-child{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis}
+ .portal-shell .portal-screen-crumbs li>*{white-space:nowrap}
+}
