@@ -9,6 +9,9 @@ export function appliedCmsSchemas(){
  Object.assign(base.REVIEWS_ITEMS.item.properties,fields[0]);Object.assign(base.HOME_TESTIMONIALS.section.properties,fields[1]);
  const calendar=readFileSync('supabase/migrations/20261208000100_academic_calendar_events.sql','utf8');
  Object.assign(base.CALENDAR_CARD.section.properties,JSON.parse(calendar.match(/\$fields\$([\s\S]*?)\$fields\$/)[1]));
+ const headers=readFileSync('supabase/migrations/20261208140000_v4_page_header_backgrounds.sql','utf8');
+ const headerFields=JSON.parse(headers.match(/\$fields\$([\s\S]*?)\$fields\$/)[1]);
+ for(const key of headers.match(/p_key in \(([^)]*)\)/)[1].split(',').map(k=>k.trim().replaceAll("'","")))Object.assign(base[key].section.properties,headerFields);
  return base;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

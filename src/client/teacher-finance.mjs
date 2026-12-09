@@ -1,3 +1,4 @@
+import {readApiJson} from './api-response.mjs';
 /** Part S: secure browser-only Finance Studio contract; never handles bearer JWT. */
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PER=/^20\d{2}-(0[1-9]|1[0-2])$/;
@@ -39,12 +40,12 @@ function validate(kind,input){const keys=cmds[kind]?.fields;
 function failMessage(payload,status){const code=payload?.error?.code;
  if(status===401)return 'Session expired. Please sign in again.';
  if(status===403)return 'Your account is not authorized for this finance action.';
- if(status===503)return code==='MUTATIONS_DISABLED'?'This server is read-only. The reviewed write session must be enabled before saving.':'The service is temporarily unavailable. Your changes could not be confirmed; reload before retrying.';
+ if(status===503)return code==='MUTATIONS_DISABLED'?'Saving is temporarily unavailable. Please try again later.':'The service is temporarily unavailable. Your changes could not be confirmed; reload before retrying.';
  if(typeof code==='string'&&/^[A-Z][A-Z0-9_]{1,65}$/.test(code))return code.replaceAll('_',' ').toLowerCase();
  return `Finance request failed (HTTP ${status}).`;
 }
 async function transport(url,options,fetchImpl){const r=await fetchImpl(url,{...options,credentials:'same-origin',cache:'no-store'});
- let payload=null;if((r.headers.get('content-type')||'').includes('application/json')){try{payload=await r.json();}catch{throw Error('Invalid finance response format.');}}
+ const payload=await readApiJson(r,{rejectHttpErrors:false});
  if(!r.ok)throw Error(failMessage(payload,r.status));
  if(!payload||payload.success!==true||!Object.hasOwn(payload,'data'))throw Error('Invalid finance response.');
  return payload.data;

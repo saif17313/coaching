@@ -69,7 +69,7 @@ const csvCell=(value:string|number|null)=>{const text=value===null?'':String(val
 function exportResultsCsv(sheet:Sheet){
  const {exam}=sheet,label={attempted:'Attempted',absent:'Absent',not_recorded:'Not recorded'} as const;
  const rows=[['Exam',exam.title],['Batch',exam.batchName],['Subject',exam.subject],['Scheduled',new Date(exam.scheduledAt).toISOString()],['Total marks',exam.maxMarks],['Pass marks',exam.passMarks],[],
-  ['Admission roll','Student','Attendance','Marks','Percent','Grade','Rank','Result','Status','Remarks'],
+  ['Student ID','Student','Attendance','Marks','Percent','Grade','Rank','Result','Status','Remarks'],
   ...sheet.rows.map(row=>{const percent=row.marks===null?null:Math.round(row.marks/exam.maxMarks*1000)/10;return [row.admissionRoll,row.fullName,label[row.participation],row.marks,percent,percent===null?'':grade(percent),row.rank,row.marks===null||exam.passMarks===null?'':row.marks>=exam.passMarks?'Pass':'Fail',row.resultStatus??'',row.remarks];})];
  const blob=new Blob(['﻿'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');
  link.href=url;link.download=`results-${exam.title.replace(/[^\w-]+/g,'-').slice(0,60)}.csv`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -102,7 +102,7 @@ export function ExamResultsSheet({exams}:{exams:{id:string;title:string}[]}){
    <div className="premium-table-wrap" tabIndex={0} role="region" aria-label="Result entries"><table className="premium-table"><thead><tr><th>Student</th><th>Attendance</th><th>Marks / {sheet.exam.maxMarks}</th><th>Grade</th><th>Remarks</th><th>Rank</th><th></th></tr></thead>
     <tbody>{sheet.rows.map(row=>{const edit=edits[row.studentId]??{participation:row.participation,marks:row.marks===null?'':String(row.marks),remarks:row.remarks},locked=row.resultStatus==='published'||published||!held,dirty=!!edits[row.studentId];
      const percent=row.marks!==null?Number(row.marks)/sheet.exam.maxMarks*100:null;
-     return <tr key={row.studentId}><td><strong>{row.fullName}</strong><small>{row.admissionRoll??'No roll'}</small></td>
+     return <tr key={row.studentId}><td><strong>{row.fullName}</strong><small>{row.admissionRoll??'Student ID unavailable'}</small></td>
       <td><select aria-label={`${row.fullName} attendance`} disabled={locked} value={edit.participation} onChange={e=>setEdits(x=>({...x,[row.studentId]:{...edit,participation:e.target.value,marks:e.target.value==='absent'?'':edit.marks}}))}><option value="not_recorded">Not recorded</option><option value="attempted">Attempted</option><option value="absent">Absent</option></select></td>
       <td><input aria-label={`${row.fullName} marks`} className="mgmt-marks" inputMode="decimal" disabled={locked||edit.participation!=='attempted'} value={edit.marks} onChange={e=>setEdits(x=>({...x,[row.studentId]:{...edit,marks:e.target.value}}))}/></td>
       <td>{percent!==null?<span className="premium-badge" data-status={sheet.exam.passMarks!==null&&Number(row.marks)<sheet.exam.passMarks?'rejected':'active'}>{grade(percent)}</span>:row.participation==='absent'?'Absent':'—'}</td>

@@ -28,7 +28,7 @@ try{
  await teacher.evaluate(()=>{window.confirm=()=>true;});
  const saved=teacher.waitForResponse(response=>response.url().endsWith(root)&&response.request().method()==='PATCH');
  await form.getByRole('button',{name:'Create admission & roll',exact:true}).click();check('Teacher UI saves admission', (await saved).status(),200);
- await form.getByText('Profile saved and confirmed from the database.',{exact:true}).waitFor();}
+ await form.getByText('Profile saved successfully.',{exact:true}).waitFor();}
  initial=await api(teacher,root);check('Saved admission revision',initial.body.data.revision,1);assert.match(initial.body.data.admissionRoll,/^EC-\d{4}-\d{8}$/);report.admissionRoll=initial.body.data.admissionRoll;
  check('Guardian persists independently',initial.body.data.guardian.fullName,'DEMO Admission Guardian');
  await form.getByRole('button',{name:'Reload profile',exact:true}).click();await form.getByRole('button',{name:'Save profile',exact:true}).waitFor();check('Teacher reload retrieves academic details',await form.getByLabel('School / college',{exact:true}).inputValue(),'DEMO Admission School');
@@ -40,7 +40,7 @@ try{
  check('Student guardian fields are read-only',await own.getByLabel('Guardian name',{exact:true}).getAttribute('readonly'),'');
  check('Student emergency contact absent from UI',await own.getByLabel('Alternate / emergency contact',{exact:true}).count(),0);
  const selfSaved=student.waitForResponse(response=>response.url().endsWith('/api/v1/student/admission-profile')&&response.request().method()==='PATCH');
- await own.getByRole('button',{name:'Save profile',exact:true}).click();check('Student permitted UI self-edit',(await selfSaved).status(),200);await own.getByText('Profile saved and confirmed from the database.',{exact:true}).waitFor();
+ await own.getByRole('button',{name:'Save profile',exact:true}).click();check('Student permitted UI self-edit',(await selfSaved).status(),200);await own.getByText('Profile saved successfully.',{exact:true}).waitFor();
  const confirmed=await api(teacher,root);check('Teacher sees Student phone update',confirmed.body.data.personal.phone,'00000000001');check('Shared revision increments',confirmed.body.data.revision,2);check('Guardian administrative data preserved',confirmed.body.data.guardian.emergencyContact,'DEMO private emergency contact');
  await teacher.screenshot({path:directory+'/admission-teacher.png',fullPage:true});await student.screenshot({path:directory+'/admission-student.png',fullPage:true});
  report.status='Pass';

@@ -1,0 +1,27 @@
+/* Account access pages (activate / reset / invitation). Centred card, full-width fields, app-like on phones. */
+.acc-screen{min-height:100dvh;display:grid;place-items:center;padding:clamp(16px,4vw,40px);background:radial-gradient(90% 70% at 10% 0%,#e6f4f0 0%,transparent 60%),radial-gradient(80% 60% at 100% 100%,#f7ecd6 0%,transparent 55%),#f6f8f7}
+.acc-card{width:min(460px,100%);display:grid;gap:14px;padding:clamp(22px,5vw,34px);border-radius:26px;background:#fff;border:1px solid #e3ecea;box-shadow:0 30px 60px -36px #0b2a3a88,0 2px 0 #fff inset;animation:acc-in .35s cubic-bezier(.2,.8,.2,1) both}
+.acc-mark{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:1.5rem;background:linear-gradient(135deg,#0f7a6c,#0b3a48);color:#fff;box-shadow:0 12px 24px -14px #0b3a48}
+.acc-card h1{margin:0;font-size:clamp(1.35rem,4.5vw,1.65rem);line-height:1.2;color:#0b2a3a;letter-spacing:-.01em}
+.acc-lead{margin:-6px 0 0;color:#4d6672;font-size:.95rem;line-height:1.5}
+.acc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:#eef4f2}
+.acc-tabs button{min-height:52px;border:0;border-radius:12px;background:transparent;font-weight:800;color:#5b7380;cursor:pointer;display:grid;place-content:center;line-height:1.15;transition:background .15s,color .15s,box-shadow .15s}
+.acc-tabs button small{font-weight:600;font-size:.72rem;opacity:.85}
+.acc-tabs button.is-on{background:#fff;color:#0b2a3a;box-shadow:0 6px 16px -10px #0b3a3a88}
+.acc-form{display:grid;gap:12px}
+.acc-form label{display:grid;gap:6px;font-size:.82rem;font-weight:750;color:#35505c}
+.acc-form input{width:100%;min-height:50px;padding:12px 14px;border:1px solid #d7e3e1;border-radius:14px;font-size:16px;color:#0b2a3a;background:#fbfdfd;transition:border-color .15s,box-shadow .15s}
+.acc-form input:focus{outline:none;border-color:#0f7a6c;box-shadow:0 0 0 4px #0f7a6c22;background:#fff}
+.acc-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;font-weight:700}
+.acc-two{display:grid;gap:12px}@media(min-width:460px){.acc-two{grid-template-columns:1fr 1fr}}
+.acc-hint{margin:0;font-size:.82rem;color:#5b7380;line-height:1.45}
+.acc-alert{margin:0;padding:10px 12px;border-radius:12px;background:#fdecea;color:#8f1d12;font-size:.86rem}
+.acc-primary{min-height:52px;border:0;border-radius:16px;font-weight:800;font-size:1rem;color:#fff;cursor:pointer;background:linear-gradient(135deg,#0f7a6c,#0b3a48);box-shadow:0 14px 28px -16px #0b3a48;transition:transform .12s,box-shadow .12s}
+.acc-primary:active{transform:scale(.985)}.acc-primary:disabled{opacity:.6;cursor:progress}
+.acc-primary:focus-visible,.acc-tabs button:focus-visible,.acc-back:focus-visible{outline:3px solid #c9a24a;outline-offset:3px}
+.acc-back{justify-self:start;font-weight:700;font-size:.88rem;color:#0a5f5a;text-decoration:none}
+@keyframes acc-in{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.acc-card{animation:none}.acc-primary,.acc-tabs button{transition:none}}
+.acc-card .acc-tabs button{background:transparent;box-shadow:none;border:0}
+.acc-card .acc-tabs button.is-on{background:linear-gradient(135deg,#0f7a6c,#0b3a48);color:#fff;box-shadow:0 8px 18px -12px #0b3a48}
+.acc-card .acc-tabs button.is-on small{opacity:.9}

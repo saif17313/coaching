@@ -1,9 +1,10 @@
 'use client';
+import {readApiJson} from '@/client/api-response.mjs';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 type Notice={id:string;title:string;body:string;status:string;visibleFrom:string|null};
 async function call(path:string,body?:Record<string,unknown>){
  const response=await fetch(path,{method:body?'POST':'GET',cache:'no-store',credentials:'same-origin',...(body?{headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify(body)}:{})});
- const value=await response.json();if(!response.ok||value?.success!==true)throw Error(response.status===401?'Session expired. Sign in again.':response.status===403?'Teacher access is required.':String(value?.error?.code??'ANNOUNCEMENT_SERVICE_UNAVAILABLE').replaceAll('_',' ').toLowerCase());return value.data;
+ const value=await readApiJson(response);if(!response.ok||value?.success!==true)throw Error(response.status===401?'Session expired. Sign in again.':response.status===403?'Teacher access is required.':String(value?.error?.code??'ANNOUNCEMENT_SERVICE_UNAVAILABLE').replaceAll('_',' ').toLowerCase());return value.data;
 }
 export function TeacherAnnouncements({batchId}:{batchId:string}){
  const [rows,setRows]=useState<Notice[]>([]),[offset,setOffset]=useState(0),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[editing,setEditing]=useState<string|null>(null),[title,setTitle]=useState(''),[body,setBody]=useState(''),[visibleFrom,setVisibleFrom]=useState('');
@@ -12,10 +13,10 @@ export function TeacherAnnouncements({batchId}:{batchId:string}){
  useEffect(()=>{let active=true;void call(`${root}?limit=20&offset=${offset}`).then(data=>{if(active){if(!Array.isArray(data?.items))throw Error('Invalid announcement list.');setRows(data.items);}}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[root,offset]);
  async function run(action:()=>Promise<void>){if(guard.current)return;guard.current=true;setBusy(true);setError('');setNotice('');try{await action();}catch(e){setError((e as Error).message);}finally{guard.current=false;setBusy(false);}}
  function edit(row?:Notice){setEditing(row?.id??'new');setTitle(row?.title??'');setBody(row?.body??'');setVisibleFrom(row?.visibleFrom?new Date(row.visibleFrom).toISOString().slice(0,16):'');}
- async function save(event:FormEvent){event.preventDefault();await run(async()=>{const data={title:title.trim(),body:body.trim(),visibleFrom:visibleFrom?new Date(visibleFrom).toISOString():null};const result=await call(editing==='new'?root+'/create':`/api/v1/teacher/announcements/${editing}/edit`,data);const next=await load();const saved=next.find(x=>x.id===result.id);if(!saved||saved.title!==data.title||saved.body!==data.body)throw Error('Saved announcement is outside this page or read-back failed. Reload before retrying.');setEditing(null);setNotice('Announcement draft saved and read back.');});}
+ async function save(event:FormEvent){event.preventDefault();await run(async()=>{const data={title:title.trim(),body:body.trim(),visibleFrom:visibleFrom?new Date(visibleFrom).toISOString():null};const result=await call(editing==='new'?root+'/create':`/api/v1/teacher/announcements/${editing}/edit`,data);const next=await load();const saved=next.find(x=>x.id===result.id);if(!saved||saved.title!==data.title||saved.body!==data.body)throw Error('Saved announcement is outside this page or read-back failed. Reload before retrying.');setEditing(null);setNotice('Announcement draft saved successfully.');});}
  async function change(row:Notice,action:'publish'|'archive'){
   if(!window.confirm(`${action==='publish'?'Publish':'Archive'} “${row.title}” for this batch?`))return;
-  await run(async()=>{await call(`/api/v1/teacher/announcements/${row.id}/${action}`,{});const next=await load();if(next.find(x=>x.id===row.id)?.status!==(action==='publish'?'published':'archived'))throw Error('Read-back could not confirm the new state.');setNotice(action==='publish'?'Announcement published and read back.':'Announcement archived and read back.');});
+  await run(async()=>{await call(`/api/v1/teacher/announcements/${row.id}/${action}`,{});const next=await load();if(next.find(x=>x.id===row.id)?.status!==(action==='publish'?'published':'archived'))throw Error('Read-back could not confirm the new state.');setNotice(action==='publish'?'Announcement published successfully.':'Announcement archived successfully.');});
  }
  async function notify(row:Notice){
   if(!window.confirm(`Send “${row.title}” to the currently enrolled Students’ inboxes? This dispatch is recorded once for this announcement.`))return;

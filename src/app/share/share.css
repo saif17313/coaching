@@ -1,0 +1,9 @@
+.share-page{min-height:100dvh;padding:20px 14px 40px;background:#f6f7f3;font-family:var(--font-sans,system-ui),'Noto Sans Bengali',sans-serif;color:#0f1b33;display:grid;gap:14px;align-content:start;justify-items:center}
+.share-page>*{width:min(720px,100%)}
+.share-head{background:#0b2c40;color:#fff;border-radius:20px;padding:20px}.share-head h1{margin:4px 0;font-size:1.6rem}.share-head .verify-kicker{color:#f3dfae}.share-head p{margin:2px 0;opacity:.9}
+.share-expiry{font-size:.82rem;opacity:.8!important}
+.share-card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 14px 40px -30px rgba(15,27,51,.5)}.share-card h2{margin:0 0 10px;font-size:1.05rem}
+.share-rates{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}.share-rates li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px;border-radius:12px;background:#f3f6f8}
+.share-rates span{font-weight:800;font-size:1.2rem;color:#0a5f5a}.share-rates small{grid-column:1/-1;color:#5b6478}
+.share-table{width:100%;border-collapse:collapse;font-size:.92rem}.share-table caption{text-align:left;font-weight:700;margin-bottom:6px}
+.share-table th,.share-table td{text-align:left;padding:8px 6px;border-bottom:1px solid #e6e9ef}.share-list{margin:0;padding-left:18px;display:grid;gap:6px}

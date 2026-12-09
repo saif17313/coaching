@@ -1,4 +1,5 @@
 'use client';
+import {readApiJson} from '@/client/api-response.mjs';
 import {managementRead} from '@/client/management-api';
 import {CmsImageField} from './CmsImageField';
 import {TeacherBatchStudio} from './TeacherBatchStudio';
@@ -18,7 +19,7 @@ const isId=(x:unknown):x is string=>typeof x==='string'&&ID.test(x);
 function short(id:string){return id.slice(0,8);}
 function heading(mode:Mode){return ({students:'Student directory',batches:'Batch management',enrollments:'Enrollment requests'})[mode];}
 function roleLabel(status?:string){return (status||'unknown').replace(/^./,s=>s.toUpperCase());}
-function confirmAction(action:string,subject:string){return window.confirm(`${action} — ${subject}? This writes to your coaching database and may affect access.`);}
+function confirmAction(action:string,subject:string){return window.confirm(`${action} — ${subject}? This updates the saved record and may change account access.`);}
 export function TeacherManagement({mode,onNavigate,onSelectBatch}:{mode:Mode;onNavigate?:(page:string)=>void;onSelectBatch?:(id:string)=>void}){
  const [items,setItems]=useState<TeacherRow[]>([]),[offset,setOffset]=useState(0),[filter,setFilter]=useState('');
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -75,16 +76,18 @@ export function TeacherManagement({mode,onNavigate,onSelectBatch}:{mode:Mode;onN
    const core=validateAdmissionChanges({fullName:name.trim(),admittedOn:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka'}).format(new Date()),...Object.fromEntries(Object.entries(registration).filter(([key,value])=>Object.hasOwn(admissionFields,key)&&value))},'teacher');
    const extras={gender:registration.gender??'',guardianEmail:registration.guardianEmail??'',previousSchool:registration.previousSchool??'',previousClass:registration.previousClass??'',previousResult:registration.previousResult??'',privateNotes:registration.privateNotes??'',applicationStatus:'draft',reviewReason:'',documents:[],expectedRevision:0};
    workflowInput('details.save',extras,'teacher');
-   const identity=await fetch('/api/v1/teacher/students/identity',{method:'POST',headers:{'Content-Type':'application/json','x-musa-ui':'1'},body:JSON.stringify({email:email.trim().toLowerCase()})});const existing=await identity.json();
+   const identity=await fetch('/api/v1/teacher/students/identity',{method:'POST',headers:{'Content-Type':'application/json','x-musa-ui':'1'},body:JSON.stringify({email:email.trim().toLowerCase()})});const existing=await readApiJson(identity);
    if(!identity.ok||!existing.success)throw Error('The account identity check failed. Retry before creating an account.');
    if(existing.data.state==='role_conflict')throw Error('This email belongs to a different account role. It cannot be linked as a Student.');
    if(existing.data.state==='existing'){if(window.confirm('An existing Student account uses this email. Open its current profile without creating a duplicate?')){setAdmissionStudent(existing.data.studentId);setAction(null);setNotice('Existing Auth identity linked through its original Student profile. No account was created or replaced.');}return;}
    const response=await fetch('/api/v1/teacher/students/invite',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({email:email.trim().toLowerCase(),fullName:name.trim()})});
-   const result=await response.json();
+   const result=await readApiJson(response);
    if(!response.ok||result?.success!==true)throw Error(result?.error?.code==='AUTH_ADMIN_NOT_CONFIGURED'?'The server Auth invitation credential is not configured. Configure SUPABASE_AUTH_ADMIN_KEY on the server, then restart the reviewed DEV launcher. Never share it in chat.':result?.error?.code==='AUTH_INVITATION_REJECTED'?'Supabase rejected this invitation. Check whether the email already has an account; do not send repeated invitations.':`Invitation could not be confirmed (${result?.error?.code??response.status}).`);
    const id=result.data.studentId;if(!isId(id))throw Error('Invitation was accepted, but the Student identifier requires review.');
    setAdmissionStudent(id);setAction(null);setInitialPassword('');
-   const profile=await fetch(`/api/v1/teacher/students/${id}/admission`,{method:'PATCH',headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({data:core,expectedRevision:0})});const saved=await profile.json();
+   const currentProfile=await readApiJson(await fetch(`/api/v1/teacher/students/${id}/admission`,{cache:'no-store'}));
+   if(!Number.isSafeInteger(currentProfile.data?.revision))throw Error('Student details could not be loaded. Open the Student profile to continue.');
+   const profile=await fetch(`/api/v1/teacher/students/${id}/admission`,{method:'PATCH',headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({data:core,expectedRevision:currentProfile.data.revision})});const saved=await readApiJson(profile);
    if(!profile.ok||!saved.success)throw Error('Invitation was accepted. Admission details were not confirmed; finish them in the open Student profile. Do not create another account.');
    const workflow=await fetch(`/api/v1/teacher/students/${id}/workflow`,{method:'POST',headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({action:'details.save',data:extras})});if(!workflow.ok)throw Error('Student and admission were created. Finish the application details in the open profile; no second account is needed.');
    setNotice('Invitation and admission details confirmed. Review the application, verify fees and explicitly approve account access and enrollment when eligible.');setRefresh(x=>x+1);
@@ -98,14 +101,16 @@ export function TeacherManagement({mode,onNavigate,onSelectBatch}:{mode:Mode;onN
    const extras={gender:registration.gender??'',guardianEmail:registration.guardianEmail??'',previousSchool:registration.previousSchool??'',previousClass:registration.previousClass??'',previousResult:registration.previousResult??'',privateNotes:registration.privateNotes??'',applicationStatus:'draft',reviewReason:'',documents:[],expectedRevision:0};
    workflowInput('details.save',extras,'teacher');
    const response=await fetch('/api/v1/teacher/students/offline',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':offlineOperation.current},body:JSON.stringify({fullName:name.trim()})});
-   const result=await response.json();
+   const result=await readApiJson(response);
    if(!response.ok||result?.success!==true)throw Error(result?.error?.code==='MIGRATION_NOT_APPLIED'?'Offline admission is not available until the database update is applied.':`Student could not be created (${result?.error?.code??response.status}).`);
    const id=result.data.studentId;if(!isId(id))throw Error('The Student was created, but its identifier requires review.');
    offlineOperation.current=crypto.randomUUID();setAdmissionStudent(id);setAction(null);
-   const profile=await fetch(`/api/v1/teacher/students/${id}/admission`,{method:'PATCH',headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({data:core,expectedRevision:0})});const saved=await profile.json();
+   const currentProfile=await readApiJson(await fetch(`/api/v1/teacher/students/${id}/admission`,{cache:'no-store'}));
+   if(!Number.isSafeInteger(currentProfile.data?.revision))throw Error('Student details could not be loaded. Open the Student profile to continue.');
+   const profile=await fetch(`/api/v1/teacher/students/${id}/admission`,{method:'PATCH',headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({data:core,expectedRevision:currentProfile.data.revision})});const saved=await readApiJson(profile);
    if(!profile.ok||!saved.success)throw Error('The Student was created. Admission details were not confirmed; finish them in the open profile. Do not add the Student again.');
    const workflow=await fetch(`/api/v1/teacher/students/${id}/workflow`,{method:'POST',headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({action:'details.save',data:extras})});if(!workflow.ok)throw Error('The Student and admission were saved. Finish the application details in the open profile.');
-   setNotice('Student admitted without a portal login. Add the photograph, assign batches and record payments from the profile. Activate a login later if the Student needs portal access.');setRefresh(x=>x+1);
+   setNotice('Student admitted with an automatically assigned Student ID and no portal login. Add the photograph, assign batches and record payments from the profile. Activate a login later if the Student needs portal access.');setRefresh(x=>x+1);
   }catch(e){setError((e as Error).message);}finally{submissionBusy.current=false;setSaving(false);}
  }
  async function onboardStudent(){
@@ -113,7 +118,7 @@ export function TeacherManagement({mode,onNavigate,onSelectBatch}:{mode:Mode;onN
   setSaving(true);setError('');setNotice('');
   try{
    const response=await fetch('/api/v1/teacher/students/onboard',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','x-musa-ui':'1'},body:JSON.stringify({email:email.trim().toLowerCase(),fullName:name.trim(),initialPassword})});
-   const payload:unknown=await response.json();
+   const payload:unknown=await readApiJson(response);
    if(!response.ok||!payload||typeof payload!=='object'||Reflect.get(payload,'success')!==true){
     const code=payload&&typeof payload==='object'?Reflect.get(Reflect.get(payload,'error')??{},'code'):null;
     throw Error(code==='AUTH_SIGNUP_DISABLED'?'Public signup is disabled in Supabase. Use an approved server-side Auth invitation; enabling the CMS write gate does not enable account signup.':code==='AUTH_WEAK_PASSWORD'?'The password does not meet the Supabase password policy. Choose another password locally.':code==='WRITE_SERVICE_UNAVAILABLE'?'Student onboarding requires the guarded write gate.':code==='STUDENT_ALREADY_EXISTS_OR_UNCONFIRMED'?'Account already exists or needs confirmation. Do not create a duplicate.':`Student onboarding failed (${String(code||response.status)}).`);
@@ -170,7 +175,7 @@ export function TeacherManagement({mode,onNavigate,onSelectBatch}:{mode:Mode;onN
   {mode==='students'&&admissionStudent&&<PortalScreen trail={[admissionRow?.name||'Student profile']} kicker="STUDENT PROFILE" title={admissionRow?.name||'Student profile'} hideHead onBack={()=>{setAdmissionStudent(null);setRefresh(value=>value+1);}}><StudentAdmissionProfile key={`${admissionStudent}:${refresh}`} role="teacher" studentId={admissionStudent} onAssignBatch={()=>void beginEnrollment(admissionRow??items.find(row=>row.id===admissionStudent))}/></PortalScreen>}
   {action&&<PortalScreen trail={[...(action==='enroll'&&admissionStudent&&admissionRow?.name?[admissionRow.name]:[]),...(action==='edit'&&selected?.name?[selected.name]:[]),formTitle]} kicker="MANAGEMENT ACTION" title={formTitle} onBack={()=>{if(!saving&&!photoUploading)setAction(null);}}><div className="teacher-ops-modal"><div className="teacher-ops-modal-head"><div><span className="portal-kicker">MANAGEMENT ACTION</span><h3 id="teacher-form-heading">{action==='create'?'Create a batch':action==='enroll'?'Request enrollment':action==='onboard'?'Add a student':action==='invite'?'Invite a student':action==='offline'?'Add a student':mode==='students'?'Edit student name':'Edit batch'}</h3></div><button type="button" className="portal-secondary" aria-label="Close form" disabled={saving||photoUploading} onClick={()=>setAction(null)}>✕</button></div>
     {error&&<div className="portal-alert" role="alert">{error}</div>}
-    <form className="teacher-ops-form" onSubmit={e=>void submitForm(e)}>
+    <form className="teacher-ops-form" onSubmit={e=>void submitForm(e)}>{mode==='students'&&['offline','invite','onboard'].includes(action??'')&&<p className="studio-hint">A unique 10-digit Student ID is assigned automatically. You do not need to enter an ID.</p>}
      {mode==='batches'&&action!=='enroll'&&<>{action==='create'&&<label>Batch code <small>2–24 uppercase letters, numbers, underscores or hyphens</small><input required minLength={2} maxLength={24} pattern="[A-Z0-9][A-Z0-9_-]{1,23}" value={code} onChange={e=>setCode(e.target.value.toUpperCase())} placeholder="MATH_2026"/></label>}<label>Batch name<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)} placeholder="HSC Mathematics"/></label><label>Capacity<input required type="number" min={1} max={100000} step={1} value={capacity} onChange={e=>setCapacity(e.target.value)}/></label></>}
      {mode==='students'&&action==='invite'&&<><p className="portal-muted">Sends an invitation through the server Auth administrator. Public signup can remain disabled. The student confirms email and chooses their own password; Teacher approval and enrollment remain required.</p><label>Student name<input required minLength={2} maxLength={160} value={name} onChange={e=>setName(e.target.value)}/></label><label>Student email<input required type="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label></>}
      {mode==='students'&&action==='offline'&&<><p className="portal-muted">Records a Student admitted at the centre. Email and password are not needed: the Student gets a permanent record now, and a portal login can be activated later from the profile without losing any data.</p><label>Student name<input required minLength={2} maxLength={160} value={name} onChange={e=>setName(e.target.value)}/></label><label>Admission date<input type="date" value={registration.admittedOn??''} onChange={e=>setRegistration(previous=>({...previous,admittedOn:e.target.value}))}/></label></>}

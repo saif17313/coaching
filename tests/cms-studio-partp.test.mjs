@@ -46,7 +46,7 @@ test('write command sends cookie-scoped request with receipt and CSRF marker, no
 test('invalid request does not make network calls and provider failure is sanitized',async()=>{
  let count=0;const fetcher=async()=>{count++;return okResponse({});};
  await assert.rejects(()=>cmsFetch('item',{pageId:a,sectionId:b,itemId:'bad',payload:item},fetcher,()=>c));assert.equal(count,0);
- await assert.rejects(()=>cmsFetch('item',{pageId:a,sectionId:b,itemId:c,payload:item},async()=>({ok:false,status:503,json:async()=>({error:{code:'SENSITIVE_INTERNAL_DETAILS'}})}),()=>c),/Write service unavailable/);
+ await assert.rejects(()=>cmsFetch('item',{pageId:a,sectionId:b,itemId:c,payload:item},async()=>({ok:false,status:503,json:async()=>({error:{code:'SENSITIVE_INTERNAL_DETAILS'}})}),()=>c),/Saving is temporarily unavailable/);
 });
 test('draft page projection refuses duplicate section and item positions',()=>{
  assert.equal(validateCmsPage(page),page);

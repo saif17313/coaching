@@ -1,0 +1,1 @@
+export function createPromotionsRoute(ports:{verify:(token:string)=>Promise<{verified:boolean;role:string;accountStatus:string}>;call:(name:string,token:string,args:Record<string,unknown>)=>Promise<unknown>;mutationsEnabled:()=>boolean}):(request:Request)=>Promise<Response>;

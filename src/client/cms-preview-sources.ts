@@ -1,3 +1,4 @@
+import {readApiJson} from './api-response.mjs';
 import type {NavItem,SitePage} from '@/server/website/public-site';
 type Sources={related:Record<string,SitePage|null>;navigation:NavItem[]};
 // Only public snapshots are shared, and only while a request is in flight.
@@ -8,12 +9,12 @@ export function loadCmsPreviewSources():Promise<Sources>{
   Promise.all(['home','about','courses','results','reviews','news-events','gallery'].map(async slug=>{
    const response=await fetch('/api/v1/public/site-pages/'+slug,{cache:'no-store'});
    if(response.status===404)return [slug,null] as const;
-   const body=await response.json();
+   const body=await readApiJson(response);
    if(!response.ok||!body.success)throw Error('Published preview sources are unavailable.');
    return [slug,body.data as SitePage] as const;
   })),
   fetch('/api/v1/public/site-navigation',{cache:'no-store'}).then(async response=>{
-   const body=await response.json();
+   const body=await readApiJson(response);
    if(!response.ok||!body.success||!Array.isArray(body.data?.items))throw Error('Published navigation is unavailable.');
    return body.data.items as NavItem[];
   })

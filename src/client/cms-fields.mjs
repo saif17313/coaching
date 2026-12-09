@@ -56,6 +56,13 @@ add('HOME_LAYOUT','Homepage arrangement','footer',{"sectionOrder":{"type":"array
 forms.GLOBAL_FOOTER.section.properties.appearance=object({visualStyle:{type:'string',title:'Website visual style',enum:['premium','classic']},enableMotion:{type:'boolean',title:'Enable subtle website motion'}},'Website appearance');
 forms.GLOBAL_FOOTER.section.properties.interfaceLabels=object(Object.fromEntries(['brandTagline','academicMenu','dashboardButton','mobileDashboard','footerExplore','footerAcademics','footerContact','portalLink','backToTop','skipContent','viewCard','exploreMore','viewCourse','previousCourse','nextCourse','pauseRotation','resumeRotation','programLabel','galleryEyebrow','newsEyebrow','reviewsEyebrow','resultsEyebrow','coursesEyebrow','benefitsEyebrow','discoverEyebrow','videoEyebrow','videoEmpty','allCourses','allReviews','exploreGallery','explorePage','searchPage','findContent','searchHint'].map(key=>[key,string(key.replace(/([A-Z])/g,' $1'),300)])),'Website interface labels');
 forms.CALENDAR_CARD.section.properties.events={type:'array',title:'Calendar events',items:calendarEventSchema,maxItems:100};
+// V4: separately configurable background image for every interior page header (draft → preview → publish).
+export const PAGE_HEADER_KEYS=['ABOUT_HERO','COURSES_HERO','GALLERY_HERO','RESULTS_HERO','MATERIALS_HERO','CALENDAR_HERO','ROUTINE_HERO','NEWS_EVENTS_HERO','REVIEWS_HERO','CONTACT_HERO'];
+export const PAGE_HEADER_FIELDS={headerShowImage:{type:'boolean',title:'Show header background image'},headerImage:media('Header background image (desktop)'),headerImageMobile:media('Header background image (mobile, optional)'),
+ headerImageAlt:string('Image description (leave empty if purely decorative)',200),headerFocalX:{type:'integer',title:'Focal point — horizontal %',minimum:0,maximum:100},headerFocalY:{type:'integer',title:'Focal point — vertical %',minimum:0,maximum:100},
+ headerOverlay:{type:'integer',title:'Overlay strength % (text readability)',minimum:0,maximum:90},headerTone:{type:'string',title:'Overlay colour',enum:['navy','teal','ink','warm']},headerAlign:{type:'string',title:'Text alignment',enum:['left','center']},
+ headerCredit:string('Photo credit / source (shown small)',200)};
+for(const key of PAGE_HEADER_KEYS)Object.assign(forms[key].section.properties,PAGE_HEADER_FIELDS);
 export const CMS_FORMS=Object.freeze(forms);
 export function validateSchema(value,schema){
  if(schema.oneOf)return schema.oneOf.filter(x=>validateSchema(value,x)).length===1;

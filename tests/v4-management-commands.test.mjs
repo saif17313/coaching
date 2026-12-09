@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseCommand,parseRead,TEACHER_READS,STUDENT_READS,TOKEN,BODY_LIMITS} from '../src/server/management-commands.mjs';
+
+const op='3f0c6a4e-2b1d-4c8e-9f7a-1b2c3d4e5f60',id='0b0c6a4e-2b1d-4c8e-9f7a-1b2c3d4e5f61',tok='a'.repeat(43);
+
+test('V4 commands parse with exact keys and reject extras',()=>{
+ assert.equal(parseCommand('attendance-scan',{token:tok},op).args.p_session_id,null);
+ assert.equal(parseCommand('attendance-scan',{token:tok,sessionId:id},op).args.p_session_id,id);
+ assert.throws(()=>parseCommand('attendance-scan',{token:'short'},op),/INVALID_INPUT/);
+ assert.throws(()=>parseCommand('attendance-scan',{token:tok,extra:1},op),/INVALID_INPUT/);
+ assert.equal(parseCommand('attendance-mark',{sessionId:id,marks:[{studentId:id,status:'present',expectedRevision:0}]},op).rpc,'coaching_attendance_mark');
+ assert.throws(()=>parseCommand('attendance-mark',{sessionId:id,marks:[{studentId:id,status:'here'}]},op),/INVALID_INPUT/);
+ assert.throws(()=>parseCommand('attendance-mark',{sessionId:id,marks:[{studentId:id,status:'present'},{studentId:id,status:'absent'}]},op),/INVALID_INPUT/,'duplicate student rejected');
+ assert.equal(parseCommand('attendance-finalize',{sessionId:id,unmarked:'absent'},op).args.p_unmarked,'absent');
+ assert.equal(parseCommand('settings-write',{key:'attendance',patch:{graceMinutes:5},revision:0},op).args.p_key,'attendance');
+ assert.throws(()=>parseCommand('settings-write',{key:'secrets',patch:{a:1},revision:0},op),/INVALID_INPUT/);
+ assert.equal(parseCommand('id-token',{studentId:id,action:'reissue',reason:'Lost card'},op).args.p_action,'reissue');
+ assert.equal(parseCommand('paper-grade',{setId:id,examId:id,studentId:id,answers:[0,-1,3],submit:false},op).args.p_answers.length,3);
+ assert.throws(()=>parseCommand('paper-grade',{setId:id,examId:id,studentId:id,answers:[4],submit:false},op),/INVALID_INPUT/);
+});
+
+test('V4 reads: token/code lookups and role separation',()=>{
+ assert.ok(TOKEN.test(tok));assert.ok(!TOKEN.test('<script>'));
+ assert.equal(parseRead(TEACHER_READS,'set-key',new URLSearchParams({token:tok})).args.p_token,tok);
+ assert.equal(parseRead(TEACHER_READS,'set-key',new URLSearchParams({code:'AB12CD34EF'})).args.p_code,'AB12CD34EF');
+ assert.throws(()=>parseRead(TEACHER_READS,'set-key',new URLSearchParams({token:tok,code:'AB12CD34EF'})),/INVALID_FILTER/);
+ assert.equal(parseRead(TEACHER_READS,'resolve-token',new URLSearchParams({token:tok})).rpc,'coaching_resolve_student_token');
+ assert.equal(parseRead(STUDENT_READS,'attendance-summary',new URLSearchParams()).args.p_student_id,null,'students only ever read their own summary');
+ assert.throws(()=>parseRead(STUDENT_READS,'questions',new URLSearchParams({batchId:id})),/UNKNOWN_ACTION/);
+ assert.throws(()=>parseRead(STUDENT_READS,'set-key',new URLSearchParams({token:tok})),/UNKNOWN_ACTION/);
+ assert.ok(BODY_LIMITS['question-import']>BODY_LIMITS['question-write']);
+});
+
+test('office collection, claim review and cash close commands validate strictly',()=>{
+ const id2='1b0c6a4e-2b1d-4c8e-9f7a-1b2c3d4e5f62';
+ const ok={studentId:id,allocations:[{dueId:id,amountMinor:100000},{dueId:id2,amountMinor:50000}],totalMinor:150000,method:'mobile_banking',reference:' TRX-1 '};
+ const c=parseCommand('collect-payment',ok,op);assert.equal(c.rpc,'coaching_collect_payment');assert.equal(c.args.p_reference,'TRX-1');assert.equal(c.args.p_note,'');
+ assert.throws(()=>parseCommand('collect-payment',{...ok,totalMinor:150001},op),/INVALID_INPUT/,'total must equal the allocations');
+ assert.throws(()=>parseCommand('collect-payment',{...ok,allocations:[{dueId:id,amountMinor:75000},{dueId:id,amountMinor:75000}]},op),/INVALID_INPUT/,'duplicate due');
+ assert.throws(()=>parseCommand('collect-payment',{...ok,reference:''},op),/INVALID_INPUT/,'digital needs a reference');
+ assert.equal(parseCommand('collect-payment',{...ok,method:'cash',reference:''},op).args.p_method,'cash');
+ assert.throws(()=>parseCommand('collect-payment',{...ok,allocations:[{dueId:id,amountMinor:1.5}],totalMinor:1.5},op),/INVALID_INPUT/,'paisa are integers');
+ assert.throws(()=>parseCommand('collect-payment',{...ok,advance:true},op),/INVALID_INPUT/);
+ assert.equal(parseCommand('claim-review',{studentId:id,claimId:id2,decision:'verify',reason:''},op).args.p_data.decision,'verify');
+ assert.equal(parseCommand('claim-review',{studentId:id,claimId:id2,decision:'verify',reason:''},op).args.p_action,'payment.review');
+ assert.throws(()=>parseCommand('claim-review',{studentId:id,claimId:id2,decision:'reject',reason:'no'},op),/INVALID_INPUT/,'reject needs a reason');
+ assert.equal(parseCommand('cash-close',{action:'close',date:'2026-12-08',openingMinor:0,countedMinor:5000,reason:'',expectedRevision:0},op).args.p_counted_minor,5000);
+ assert.throws(()=>parseCommand('cash-close',{action:'close',date:'2026-12-08',openingMinor:0,reason:'',expectedRevision:0},op),/INVALID_INPUT/,'count required');
+ assert.equal(parseCommand('cash-close',{action:'reopen',date:'2026-12-08',reason:'Late payment',expectedRevision:1},op).args.p_opening_minor,null);
+ assert.throws(()=>parseCommand('cash-close',{action:'reopen',date:'2026-12-08',reason:'x',expectedRevision:1},op),/INVALID_INPUT/);
+ assert.equal(parseRead(TEACHER_READS,'claims-inbox',new URLSearchParams('status=pending&limit=20&offset=0')).args.p_method,'');
+ assert.throws(()=>parseRead(TEACHER_READS,'claims-inbox',new URLSearchParams('status=all')),/INVALID_FILTER/);
+ assert.equal(parseRead(TEACHER_READS,'cash-day',new URLSearchParams('date=2026-12-08')).rpc,'coaching_cash_day');
+ assert.equal(parseRead(TEACHER_READS,'collection-search',new URLSearchParams('q= rahim ')).args.p_q,'rahim');
+});
+
+test('quick admission reads and first-charge command validate strictly',()=>{
+ const c=parseCommand('admission-charge',{studentId:id,batchId:id,period:'2026-12',includeAdmission:true},op);
+ assert.equal(c.rpc,'coaching_admission_charge');assert.equal(c.args.p_include_admission,true);
+ assert.throws(()=>parseCommand('admission-charge',{studentId:id,batchId:id,period:'2026-13',includeAdmission:true},op),/INVALID_INPUT/);
+ assert.throws(()=>parseCommand('admission-charge',{studentId:id,batchId:id,period:'2026-12',includeAdmission:'yes'},op),/INVALID_INPUT/);
+ assert.throws(()=>parseCommand('admission-charge',{studentId:id,batchId:id,period:'2026-12',includeAdmission:true,amountMinor:1},op),/INVALID_INPUT/,'amount always comes from the fee rule');
+ assert.equal(parseRead(TEACHER_READS,'admission-dedupe',new URLSearchParams('name= Tania &phone=017&guardianMobile=')).args.p_name,'Tania');
+ assert.equal(parseRead(TEACHER_READS,'admission-status',new URLSearchParams('studentId='+id)).rpc,'coaching_admission_status');
+ assert.throws(()=>parseRead(TEACHER_READS,'admission-unfinished',new URLSearchParams('all=1')),/INVALID_FILTER/);
+});
+
+test('Student form: Student table accepts only my-form; staff need student-form; strict fields',async()=>{
+ const {STUDENT_COMMANDS,validStudentForm}=await import('../src/server/management-commands.mjs');
+ const row={exam:'SSC',institution:'Khulna Zilla School',board:'Jashore',passingYear:2024,gpa:'4.50'};
+ const s=parseCommand('my-form',{data:{section:'B',email:'a@b.co',exams:[row]},expectedRevision:3},op,STUDENT_COMMANDS);
+ assert.equal(s.rpc,'coaching_student_form_write');assert.equal(s.args.p_student_id,null,'always own record');
+ assert.throws(()=>parseCommand('my-form',{data:{section:'B'},expectedRevision:3},op),/UNKNOWN_ACTION/,'not a staff command');
+ assert.throws(()=>parseCommand('student-form',{studentId:id,data:{section:'B'},expectedRevision:1},op,STUDENT_COMMANDS),/UNKNOWN_ACTION/,'Students cannot name another Student');
+ assert.equal(parseCommand('student-form',{studentId:id,data:{guardianMobile:'01711000000'},expectedRevision:1},op).args.p_student_id,id);
+ assert.equal(validStudentForm({exams:[{...row,gpa:'5.5'}]}),false);assert.equal(validStudentForm({exams:[{...row,gpa:'5'}]}),true);
+ assert.equal(validStudentForm({exams:[row,row]}),false,'one row per exam');assert.equal(validStudentForm({email:'nope'}),false);assert.equal(validStudentForm({email:''}),true);
+ assert.equal(validStudentForm({accountStatus:'active'}),false);assert.equal(validStudentForm({fullName:'A'}),false);
+});

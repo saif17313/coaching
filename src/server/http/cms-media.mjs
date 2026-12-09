@@ -1,3 +1,4 @@
+import {MAX_UPLOAD_BYTES} from '../../shared/upload-limits.mjs';
 /** Part M: verified private media pipeline. No service-role credentials or public draft previews. */
 import {createHash} from 'node:crypto';
 import {cmsFailure} from './cms-errors.mjs';
@@ -21,10 +22,10 @@ export function imageSignature(bytes,type){
  return false;
 }
 async function limitedBytes(req){
- if(req.headers.has('content-length')){const n=Number(req.headers.get('content-length'));if(!Number.isSafeInteger(n)||n<1||n>maxBytes)fail('INVALID_MEDIA_SIZE',413);}
+ if(req.headers.has('content-length')){const n=Number(req.headers.get('content-length'));if(!Number.isSafeInteger(n)||n<1||n>MAX_UPLOAD_BYTES)fail('INVALID_MEDIA_SIZE',413);}
  const reader=req.body?.getReader();if(!reader)fail('INVALID_MEDIA',400);
  let size=0;const chunks=[];
- try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>maxBytes)fail('INVALID_MEDIA_SIZE',413);chunks.push(value);} }catch(e){await reader.cancel().catch(()=>{});throw e;}
+ try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>MAX_UPLOAD_BYTES)fail('INVALID_MEDIA_SIZE',413);chunks.push(value);} }catch(e){await reader.cancel().catch(()=>{});throw e;}
  if(!size)fail('INVALID_MEDIA_SIZE',400);
  const bytes=new Uint8Array(size);let at=0;for(const chunk of chunks){bytes.set(chunk,at);at+=chunk.length;}return bytes;
 }

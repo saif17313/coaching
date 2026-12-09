@@ -1,4 +1,5 @@
 'use client';
+import {readApiJson} from '@/client/api-response.mjs';
 import {useEffect,useState} from 'react';
 import './structured-cms.css';
 import {CMS_FORMS,validateCmsFields,validateSchema,type FieldSchema} from '@/client/cms-fields.mjs';
@@ -45,7 +46,7 @@ export function StructuredCmsEditor({sectionKey,suggestedKey,kind,value,item=fal
   const slug=key==='HOME_FEATURED_COURSES'?'courses':key==='HOME_STUDENT_SUCCESS'||key==='HOME_TOP_STUDENTS'?'results':key==='HOME_TESTIMONIALS'?'reviews':key==='HOME_GALLERY'?'gallery':key==='HOME_NEWS_EVENTS'?'news-events':null;
   if(slug)void fetch(`/api/v1/public/site-pages/${slug}`,{cache:'no-store',signal:controller.signal}).then(async response=>{
    if(!response.ok)return;
-   const json=await response.json();if(controller.signal.aborted)return;
+   const json=await readApiJson(response);if(controller.signal.aborted)return;
    const sections=json?.data?.sections;
    if(Array.isArray(sections))setChoices(sections.flatMap((s:{items:Choice[]})=>s.items??[]).map((x:Choice)=>({id:x.id,title:x.title})));
   }).catch(()=>{});

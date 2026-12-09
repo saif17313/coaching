@@ -20,7 +20,8 @@ export function HeroDepth({enabled=true}:{enabled?:boolean}){
   const nav=navigator as Navigator&{deviceMemory?:number};
   const lite=(nav.hardwareConcurrency??8)<=4||(nav.deviceMemory??8)<=4||matchMedia('(max-width: 700px)').matches;
   // Mount the scene after first paint so it never competes with the hero text for the main thread.
-  const mount=()=>{if(webgl)setMode(lite?'lite':'full');},usesIdle=typeof window.requestIdleCallback==='function',idle=usesIdle?window.requestIdleCallback(mount,{timeout:1500}):window.setTimeout(mount,600);
+  // V4 performance: phones and low-power devices keep the static illustration (measured: WebGL chunk cost ~2.3 s CPU on mobile).
+  const mount=()=>{if(webgl&&!lite)setMode('full');},usesIdle=typeof window.requestIdleCallback==='function',idle=usesIdle?window.requestIdleCallback(mount,{timeout:1500}):window.setTimeout(mount,600);
   const observer=new IntersectionObserver(entries=>setActive(entries[0]?.isIntersecting??false),{rootMargin:'80px'});observer.observe(element);
   const fine=matchMedia('(hover: hover) and (pointer: fine)');let frame=0;
   const move=(event:PointerEvent)=>{if(!fine.matches)return;const box=hero.getBoundingClientRect();pointer.current={x:(event.clientX-box.left)/box.width-.5,y:(event.clientY-box.top)/box.height-.5};

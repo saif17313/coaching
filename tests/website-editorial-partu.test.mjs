@@ -57,7 +57,9 @@ test('Part U published homepage SEO uses public snapshot metadata, not fixed mar
  assert.match(homepage,/generateMetadata/);
  assert.match(homepage,/publicPage\('home'\)/);
  assert.match(homepage,/title:publicText\(page\.seoTitle\)/);
- assert.match(homepage,/description:publicText\(page\.seoDescription\)/);
+ // V4: the published snapshot description comes first; the published tagline/footer text is only a fallback.
+ assert.match(homepage,/publicText\(page\?\.seoDescription\?\?''\)\|\|publicText\(settings\?\.settings\.tagline/);
+ assert.doesNotMatch(homepage,/description:'[^']+'/);
  assert.match(homepage,/index:false/);
  assert.match(source,/musa-skip-link/);
 });

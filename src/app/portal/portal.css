@@ -64,3 +64,4 @@
 .portal-login-screen input:focus{border-color:#c6a15b;box-shadow:0 0 0 3px #c6a15b2e}
 .portal-login-screen .portal-back{color:#0b5f5a}
 .portal-login-wrap{box-shadow:0 40px 80px -30px #0f274766}
+.portal-forgot{justify-self:end;font-size:.85rem;font-weight:650;color:#0a5f5a;text-decoration:underline;margin-top:-4px}

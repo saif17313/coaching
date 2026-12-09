@@ -1,6 +1,6 @@
 import {verifyActiveActor} from '@/server/http/production-read-adapter';
 import {allowedBrowserMutation,safeSupabaseAuthConfig} from '@/server/browser-session.mjs';
-import {STUDENT_READS,TEACHER_READS,managementFailure,parseCommand,parseRead} from '@/server/management-commands.mjs';
+import {BODY_LIMITS,STUDENT_READS,TEACHER_READS,managementFailure,parseCommand,parseRead} from '@/server/management-commands.mjs';
 
 const headers={'Cache-Control':'private, no-store','Vary':'Authorization','X-Content-Type-Options':'nosniff'};
 const deny=(status:number,code:string)=>Response.json({success:false,error:{code}},{status,headers});
@@ -16,7 +16,7 @@ const thrown=(e:unknown)=>{
 export async function callRpc(auth:string,name:string,args:Record<string,unknown>):Promise<{ok:true;body:unknown}|{ok:false;status:number;code:string}>{
  const {root,key}=safeSupabaseAuthConfig(process.env);
  const response=await fetch(new URL(`/rest/v1/rpc/${name}`,root),{method:'POST',headers:{apikey:key,Authorization:auth,'Content-Type':'application/json',Accept:'application/json'},
-  body:JSON.stringify(args),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+  body:JSON.stringify(args),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(name==='coaching_paper_generate'||name==='coaching_question_import'?45000:15000)});
  const body:unknown=await response.json().catch(()=>null);
  if(!response.ok)return {ok:false,...managementFailure(response.status,body)};
  return {ok:true,body};
@@ -49,7 +49,7 @@ export async function managementCommand(request:Request,context:Context){
  if(process.env.COACHING_ENABLE_MUTATION_APIS!=='enabled-after-db-verification')return deny(503,'WRITE_SERVICE_UNAVAILABLE');
  try{
   const {action}=await context.params;
-  const raw=await request.text();if(raw.length>12000)return deny(413,'BODY_TOO_LARGE');
+  const raw=await request.text();if(raw.length>(Object.hasOwn(BODY_LIMITS,action)?BODY_LIMITS[action]:12000))return deny(413,'BODY_TOO_LARGE');
   let body:unknown;try{body=JSON.parse(raw);}catch{return deny(400,'INVALID_INPUT');}
   const {rpc:name,args}=parseCommand(action,body,request.headers.get('idempotency-key')??'');
   const actor=await verifyActiveActor(auth.slice(7));if(actor.role!=='teacher')return deny(403,'TEACHER_ONLY');

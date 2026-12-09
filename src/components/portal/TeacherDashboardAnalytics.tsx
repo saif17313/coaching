@@ -40,7 +40,7 @@ export function TeacherDashboardAnalytics({onNavigate,onOpenBatch,version=0}:{on
    <label className="dash-period"><span className="sr-only">Billing month</span><input type="month" value={period} onChange={e=>setPeriod(e.target.value||currentPeriod())}/></label></header>
   {error?<p className="premium-error" role="alert">{error}</p>:!data?<div className="portal-loading" role="status">Loading analytics…</div>:<div className="dash-grid">
    <article className="dash-card dash-card-payments">
-    <div className="dash-card-head"><h4>Payment status</h4><button type="button" className="portal-text-button" onClick={()=>onNavigate('ledger')}>Open ledger →</button></div>
+    <div className="dash-card-head"><h4>Payment status</h4><button type="button" className="portal-text-button" onClick={()=>onNavigate('ledger')}>View payment history →</button></div>
     {p!.dues?<><Donut payments={p!} onOpen={()=>onNavigate('ledger')}/>
      <dl className="dash-money"><div><dt>Expected</dt><dd>{taka(p!.expectedMinor)}</dd></div><div><dt>Collected</dt><dd className="good">{taka(p!.collectedMinor)}</dd></div><div><dt>Outstanding</dt><dd className="bad">{taka(p!.outstandingMinor)}</dd></div></dl>
      {p!.overdue>0&&<p className="dash-alert">⚠ {p!.overdue} due{p!.overdue===1?' is':'s are'} past the due date.</p>}</>

@@ -1,7 +1,8 @@
 'use client';
+import {readApiJson} from '@/client/api-response.mjs';
 import {useEffect,useState,type FormEvent} from 'react';
 type LoginState={studentId:string;state:'none'|'reserved'|'invited'|'linked';email:string};
-const labels:Record<LoginState['state'],string>={none:'No portal login (offline record)',reserved:'Email reserved, invitation not sent',invited:'Invitation sent, waiting for the Student to verify',linked:'Portal login active'};
+const labels:Record<LoginState['state'],string>={none:'No portal login (offline record)',reserved:'Email reserved, invitation not sent',invited:'Invitation sent, waiting for the Student to verify',linked:'Portal login active (Student ID or email + password)'};
 const errors:Record<string,string>={
  EMAIL_ALREADY_REGISTERED:'This email already belongs to another account. Use an email the Student owns that is not registered yet.',
  EMAIL_ALREADY_RESERVED:'This email is already reserved for another Student.',
@@ -16,7 +17,7 @@ const errors:Record<string,string>={
 export function StudentLoginActivation({studentId}:{studentId:string}){
  const [state,setState]=useState<LoginState|null>(null);const [email,setEmail]=useState('');const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');const [notice,setNotice]=useState('');const [version,setVersion]=useState(0);const [operation,setOperation]=useState(()=>crypto.randomUUID());
- useEffect(()=>{let active=true;void fetch(`/api/v1/teacher/students/${studentId}/login`,{cache:'no-store',credentials:'same-origin'}).then(r=>r.json()).then(body=>{
+ useEffect(()=>{let active=true;void fetch(`/api/v1/teacher/students/${studentId}/login`,{cache:'no-store',credentials:'same-origin'}).then(r=>readApiJson(r)).then(body=>{
   if(!active)return;if(body?.success){setState(body.data);setEmail(current=>current||body.data.email||'');}else setError(errors[body?.error?.code]??`Login status unavailable (${body?.error?.code??'error'}).`);
  }).catch(()=>{if(active)setError('Login status unavailable.');});return()=>{active=false;};},[studentId,version]);
  async function activate(event:FormEvent<HTMLFormElement>){
@@ -25,13 +26,13 @@ export function StudentLoginActivation({studentId}:{studentId:string}){
   setBusy(true);setError('');setNotice('');
   try{
    const response=await fetch(`/api/v1/teacher/students/${studentId}/login`,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':operation},body:JSON.stringify({email:email.trim().toLowerCase()})});
-   const body=await response.json();
+   const body=await readApiJson(response);
    if(!response.ok||!body?.success)throw Error(errors[body?.error?.code]??`Activation failed (${body?.error?.code??response.status}).`);
    setNotice('Invitation sent. The Student keeps the same record, batches, payments and results after signing in.');setOperation(crypto.randomUUID());setVersion(v=>v+1);
   }catch(e){setError((e as Error).message);setOperation(crypto.randomUUID());}finally{setBusy(false);}
  }
  async function resetPassword(){
-  if(busy||!window.confirm('Reset this student?s password to their Student ID? They must choose a new password at their next login.'))return;
+  if(busy||!window.confirm('Reset the student password to their Student ID? They must choose a new password at their next login.'))return;
   setBusy(true);setError('');setNotice('');
   try{
    const response=await fetch(`/api/v1/teacher/students/${studentId}/reset-password`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','x-musa-ui':'1','Idempotency-Key':operation},body:'{}'});
@@ -43,10 +44,10 @@ export function StudentLoginActivation({studentId}:{studentId:string}){
   <legend>Portal login</legend>
   {state?<p><strong>{labels[state.state]}</strong>{state.email&&<> · {state.email}</>}</p>:!error&&<p role="status">Checking portal login…</p>}
   {error&&<p className="portal-alert" role="alert">{error}</p>}{notice&&<p className="portal-success" role="status">{notice}</p>}
-  {state?.state==='linked'&&<div className="studio-actions"><button type="button" className="portal-primary" disabled={busy} onClick={()=>void resetPassword()}>{busy?'Resetting?':'Reset password to Student ID'}</button><p className="studio-hint">The student signs in with their ID and temporary ID password, then chooses a new private password.</p></div>}
+  {state?.state==='linked'&&<div className="studio-actions"><button type="button" className="portal-primary" disabled={busy} onClick={()=>void resetPassword()}>{busy?'Resetting...':'Reset password to Student ID'}</button><p className="studio-hint">The student signs in with their ID and temporary ID password, then chooses a new private password.</p></div>}
   {state&&state.state!=='linked' &&<form className="studio-form" onSubmit={event=>void activate(event)}>
    <label>Student email<input type="email" required maxLength={254} autoComplete="off" value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/></label>
-   <p className="studio-hint">Only use an email the Student owns. Access starts after the Student verifies it.</p>
+   <p className="studio-hint">Use an email the student owns. After verifying the email and choosing a password, the student can sign in with their Student ID or email address.</p>
    <div className="studio-actions"><button type="submit" className="portal-primary" disabled={busy||!email.trim()}>{busy?'Sending…':state.state==='invited'?'Resend invitation':'Activate portal login'}</button></div>
   </form>}
  </fieldset>;

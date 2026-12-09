@@ -34,7 +34,7 @@ export function FinanceTrendChart(){
     <div><dt>Collected</dt><dd>{taka(data.totals.collectedMinor)}</dd></div>
     <div><dt>Billed</dt><dd>{taka(data.totals.billedMinor)}</dd></div>
     <div><dt>Expenses</dt><dd>{taka(data.totals.expensesMinor)}</dd></div>
-    <div><dt>Net cash</dt><dd data-tone={net<0n?'negative':'positive'}>{taka(data.totals.netMinor)}</dd><small>Collected − refunds − expenses</small></div>
+    <div><dt>Balance after expenses</dt><dd data-tone={net<0n?'negative':'positive'}>{taka(data.totals.netMinor)}</dd><small>Collected − refunds − expenses</small></div>
    </dl>
    <ul className="finance-trend-legend" aria-label="Chart legend">{SERIES.map(s=><li key={s.key}><i style={{background:s.color}} aria-hidden="true"/>{s.label}</li>)}</ul>
    <div className="finance-trend-plot" ref={host} onMouseLeave={()=>setActive(null)}>

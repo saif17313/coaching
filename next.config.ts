@@ -2,10 +2,34 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // HarfBuzz (text shaping for question-paper PDFs) loads its own WASM; keep it as a native Node package.
+  serverExternalPackages: ["harfbuzzjs"],
   reactStrictMode: true,
   outputFileTracingIncludes: {
-    "/api/v1/*/payments/*/receipt": ["./public/fonts/NotoSansBengali.ttf", "./public/brand/icon-192.png"],
-    "/api/v1/*/demo-workspace/receipts/*": ["./public/fonts/NotoSansBengali.ttf", "./public/brand/icon-192.png"],
+    "/api/v1/*/payments/*/receipt": ["./public/fonts/pdf/*.ttf", "./public/brand/icon-192.png", "./node_modules/harfbuzzjs/dist/*"],
+    "/api/v1/*/demo-workspace/receipts/*": ["./public/fonts/pdf/*.ttf", "./public/brand/icon-192.png", "./node_modules/harfbuzzjs/dist/*"],
+    "/api/v1/teacher/papers/*/pdf": ["./public/fonts/pdf/*.ttf", "./node_modules/harfbuzzjs/dist/*"],
+  },
+  async headers() {
+    return [
+      { source: "/verify/:path*", headers: [
+        { key: "Cache-Control", value: "private, no-store" },
+        { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+        { key: "Referrer-Policy", value: "no-referrer" },
+      ] },
+      { source: "/exams/sets/verify/:path*", headers: [
+        { key: "Cache-Control", value: "private, no-store" },
+        { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+        { key: "Referrer-Policy", value: "no-referrer" },
+      ] },
+      { source: "/share/:path*", headers: [
+        { key: "Cache-Control", value: "private, no-store" },
+        { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+        { key: "Referrer-Policy", value: "no-referrer" },
+      ] },
+      // Self-hosted OCR engine and language models: public, versioned by package, cached for a week.
+      { source: "/ocr/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }] },
+    ];
   },
 };
 

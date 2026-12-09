@@ -15,21 +15,28 @@
     "test": "node scripts/run-tests.mjs",
     "verify:structure": "node scripts/check-foundation.mjs",
     "verify": "npm run verify:structure && npm run lint && npm run typecheck && npm test && npm run audit:prod && npm run build",
-    "audit:prod": "npm audit --omit=dev --audit-level=high"
+    "audit:prod": "npm audit --omit=dev --audit-level=high",
+    "test:db": "node tests/db/run-db-tests.mjs"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "harfbuzzjs": "^1.6.4",
+    "jsqr": "^1.4.0",
     "motion": "^14.6.0",
     "next": "16.4.6",
     "pdf-lib": "^1.17.1",
+    "qrcode-generator": "^2.0.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "regenerator-runtime": "^0.14.1",
+    "sharp": "^0.35.5",
+    "tesseract.js": "^7.0.0",
     "three": "^0.186.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.2",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
