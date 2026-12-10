@@ -109,3 +109,12 @@
 .bid-chip{font-size:12.5px;font-weight:800;padding:5px 11px;border-radius:999px;background:#e6f4f1;color:#0b5f5a}
 .bid-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.bid-row label{display:grid;gap:4px;font-size:13px;font-weight:600}.bid-row input{width:120px}
 .bid .portal-primary{justify-self:start}
+/* Alert rules panel */
+.ar{display:grid;gap:12px;margin-top:16px}.ar h3{margin:0}
+.ar-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}.ar-list button{display:grid;gap:2px;width:100%;text-align:left}.ar-list small{color:#5b7380;font-weight:500}
+.ar-target{display:grid;gap:4px;font-size:13px;font-weight:600;max-width:420px}
+.ar-form{border:0;margin:0;padding:0;display:grid;gap:12px;min-inline-size:0}
+.ar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.ar-grid label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.ar-grid span{display:flex;align-items:center;gap:6px}.ar-grid input{width:100%}.ar-grid em{font-style:normal;color:#5b7380;font-size:12px}
+.ar-bools{display:grid;gap:8px}.ar-bool{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:#f7fbfa;border:1px solid #e3ecee}.ar-bool>span{font-weight:700;font-size:13px}
+.ar-bool .fa-modes button{min-height:32px;padding:5px 11px;font-size:12px}

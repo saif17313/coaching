@@ -42,6 +42,7 @@ export const TEACHER_READS={
  'online-payments':{rpc:'coaching_online_payments_read',keys:[],args:()=>({})},
  'admission-fee-status':{rpc:'coaching_admission_fee_status',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
  'batch-id-status':{rpc:'coaching_batch_id_status',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
+ 'alert-rules':{rpc:'coaching_alert_overrides_read',keys:[],args:()=>({})},
  'material-scope':{rpc:'coaching_material_scope_read',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
  'student-overview':{rpc:'coaching_student_overview',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
  'payment-ledger':{rpc:'coaching_teacher_payment_ledger',keys:['period','batchId','status','method','q','studentId','limit','offset'],args:q=>({
@@ -142,6 +143,9 @@ function validSession(data,create){
 }
 
 export const TEACHER_COMMANDS={
+ 'alert-rules':{rpc:'coaching_alert_override_write',valid:b=>only(b,['scope','targetId','settings'])&&oneOf(b.scope,['batch','student'])&&isUuid(b.targetId)&&plain(b.settings)&&Object.keys(b.settings).length<=9
+   &&Object.entries(b.settings).every(([k,v])=>(['enabled','feeOverdue','smsGuardian','smsStudent'].includes(k)&&typeof v==='boolean')||(['absenceStreak','missedExamStreak','lowResultStreak'].includes(k)&&int(v,1,30))||(['lowResultPercent','lowAttendancePercent'].includes(k)&&int(v,1,99))),
+  args:(b,op)=>({p_scope:b.scope,p_target_id:b.targetId,p_settings:b.settings,p_operation_id:op})},
  'batch-ids':{rpc:'coaching_assign_batch_ids',valid:b=>only(b,['batchId'])&&isUuid(b.batchId),args:(b,op)=>({p_batch_id:b.batchId,p_operation_id:op})},
  'batch-id-prefix':{rpc:'coaching_batch_id_prefix',valid:b=>only(b,['batchId','prefix'])&&isUuid(b.batchId)&&int(b.prefix,1,99),args:b=>({p_batch_id:b.batchId,p_prefix:b.prefix})},
  'complete-enrollment':{rpc:'coaching_complete_enrollment',valid:b=>only(b,['studentId','batchId','note'])&&isUuid(b.studentId)&&isUuid(b.batchId)&&(b.note===''||text(b.note,300,1)),args:(b,op)=>({p_student_id:b.studentId,p_batch_id:b.batchId,p_note:b.note,p_operation_id:op})},
