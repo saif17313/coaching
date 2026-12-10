@@ -10,7 +10,7 @@ test('Teacher can switch directly between Teacher Portal and Website Admin under
 });
 test('Shifat Tales homepage section order is implemented against published CMS pages',()=>{
  const home=source('src/components/website/SitePresentation.tsx');
- const seq=['tale-home-hero','tale-trust-strip','kind="courses"','kind="why"','tale-mentor','tale-top-students','tale-video-showcase','kind="reviews"','kind="news"','kind="gallery"'];
+ const seq=['tale-home-hero','tale-trust-strip','<CoursePosterFan items=','kind="why"','tale-mentor','tale-top-students','tale-video-showcase','kind="reviews"','<NewsSpotlight items=','kind="gallery"'];
  let last=-1;for(const item of seq){const index=home.indexOf(item,last+1);assert.ok(index>last,`${item} must appear after preceding section`);last=index;}
  const server=source('src/app/page.tsx');assert.match(server,/publicPage\(slug\)/);assert.match(server,/related=\{related\}/);
 });

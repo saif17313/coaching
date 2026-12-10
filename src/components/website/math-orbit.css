@@ -7,17 +7,17 @@
  animation:mo-orbit 20s linear infinite,mo-depth 20s linear infinite;animation-delay:calc(var(--i) * -5s),calc(var(--i) * -5s)}
 .mo-ring-b span{offset-path:ellipse(38% 13% at 50% 30%);animation-duration:28s,28s;animation-delay:calc(var(--i) * -7s),calc(var(--i) * -7s);animation-direction:reverse,reverse}
 .mo-ring b{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;font:800 21px/1 Georgia,'Times New Roman',serif;color:var(--tale-ink,#102f41);
- background:linear-gradient(145deg,#fff,#f6ecd6);box-shadow:0 12px 22px -10px #6b4a13aa,inset 0 1px 0 #fff;transform:translate(-50%,-50%)}
-.mo-ring-b b{width:36px;height:36px;font-size:16px;color:#7a5a20}
+ background:linear-gradient(145deg,#fff,#e6f4f1);box-shadow:0 12px 22px -10px #0b5f5a88,inset 0 1px 0 #fff;transform:translate(-50%,-50%)}
+.mo-ring-b b{width:36px;height:36px;font-size:16px;color:var(--ec-teal-deep,#0b5f5a)}
 @keyframes mo-orbit{to{offset-distance:100%}}
 /* Front of the ellipse (lower half) is larger and fully opaque; the back is smaller and fainter. */
 @keyframes mo-depth{0%{scale:1;opacity:1}25%{scale:1.18;opacity:1}50%{scale:1;opacity:.9}75%{scale:.72;opacity:.55}100%{scale:1;opacity:1}}
 .mo-cube{position:absolute;left:4%;bottom:10%;width:46px;height:46px;transform-style:preserve-3d;animation:mo-cube 14s linear infinite}
-.mo-cube em{position:absolute;inset:0;border:1.5px solid #c99a3b;background:#f1d48c22}
+.mo-cube em{position:absolute;inset:0;border:1.5px solid var(--ec-teal,#0e7c74);background:#0e7c7414}
 .mo-cube em:nth-child(1){transform:translateZ(23px)}.mo-cube em:nth-child(2){transform:rotateY(180deg) translateZ(23px)}.mo-cube em:nth-child(3){transform:rotateY(90deg) translateZ(23px)}
 .mo-cube em:nth-child(4){transform:rotateY(-90deg) translateZ(23px)}.mo-cube em:nth-child(5){transform:rotateX(90deg) translateZ(23px)}.mo-cube em:nth-child(6){transform:rotateX(-90deg) translateZ(23px)}
 @keyframes mo-cube{to{transform:rotateX(360deg) rotateY(720deg)}}
-.mo-dot{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#c99a3b);box-shadow:0 0 14px #f1d48c;animation:mo-float 6s ease-in-out infinite}
+.mo-dot{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e6f4f1,var(--ec-teal,#0e7c74));box-shadow:0 0 14px #9fd9cf;animation:mo-float 6s ease-in-out infinite}
 .mo-dot-1{right:8%;top:14%}.mo-dot-2{left:12%;top:22%;width:8px;height:8px;animation-delay:-2s}.mo-dot-3{right:16%;bottom:8%;animation-delay:-4s;background:radial-gradient(circle at 35% 30%,#fff,#102f41)}
 @keyframes mo-float{50%{transform:translateY(-14px)}}
 @media(max-width:700px){.mo-ring b{width:34px;height:34px;font-size:15px;border-radius:10px}.mo-ring-b b{width:28px;height:28px;font-size:13px}.mo-cube{width:32px;height:32px}}

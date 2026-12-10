@@ -1,28 +1,28 @@
-/* Premium hover effects (2026-12-10), in the site's own navy + gold. Transform/opacity/colour only. */
+/* Premium hover effects (2026-12-10), in the site's own teal theme. Transform/opacity/colour only. */
 
-/* "Why learn" cards: big index watermark; on hover the card turns navy with a soft gold wave and lifts in 3D. */
+/* "Why learn" cards: big index watermark; on hover the card turns deep teal with a soft wave and lifts in 3D. */
 .tale-cards-why .tale-card{position:relative;overflow:hidden;isolation:isolate;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,color .35s;transform-style:preserve-3d}
 .tale-cards-why .tale-card::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .35s;
- background:radial-gradient(120% 70% at 100% 100%,#c99a3b33,transparent 60%),linear-gradient(160deg,#173d5e,#0f2742 60%,#0b1d33)}
+ background:radial-gradient(120% 70% at 100% 100%,#9fd9cf33,transparent 60%),linear-gradient(160deg,#12877e,#0b5f5a 60%,#084a46)}
 .tale-cards-why .tale-card::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-30px;height:90px;z-index:-1;opacity:0;transition:opacity .35s,transform .6s;transform:translateY(20px);
- background:radial-gradient(60% 100% at 30% 100%,#f1d48c40,transparent 70%),radial-gradient(50% 90% at 80% 100%,#ffffff22,transparent 70%)}
+ background:radial-gradient(60% 100% at 30% 100%,#e7cf9c33,transparent 70%),radial-gradient(50% 90% at 80% 100%,#ffffff22,transparent 70%)}
 .tale-cards-why .tale-card .tale-card-index{position:absolute;right:14px;bottom:6px;font:900 54px/1 var(--font-site-sans,Arial),sans-serif;color:#10264212;transition:color .35s}
-.tale-cards-why .tale-card:hover{transform:translateY(-8px) rotateX(3deg);box-shadow:0 34px 60px -30px #0b1d33}
+.tale-cards-why .tale-card:hover{transform:translateY(-8px) rotateX(3deg);box-shadow:0 34px 60px -30px #0b5f5a}
 .tale-cards-why .tale-card:hover::before,.tale-cards-why .tale-card:hover::after{opacity:1}.tale-cards-why .tale-card:hover::after{transform:none}
-.tale-cards-why .tale-card:hover :is(h3,p,.tale-card-symbol){color:#fff}.tale-cards-why .tale-card:hover p{color:#d9e4ef}
-.tale-cards-why .tale-card:hover .tale-card-index{color:#f1d48c33}
+.tale-cards-why .tale-card:hover :is(h3,p,.tale-card-symbol){color:#fff}.tale-cards-why .tale-card:hover p{color:#d7f0eb}
+.tale-cards-why .tale-card:hover .tale-card-index{color:#ffffff26}
 .tale-cards-why .tale-card:hover .tale-card-symbol{background:#ffffff1a}
 
 /* Gallery albums: photo stack — two prints peek behind the cover and fan out on hover. */
 .tale-cards-gallery .tale-card{overflow:visible}
 .tale-cards-gallery .tale-card-media{position:relative;isolation:isolate;border-radius:16px;box-shadow:0 0 0 5px #fff,0 18px 30px -18px #102f41;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
-.tale-cards-gallery .tale-card-media::before,.tale-cards-gallery .tale-card-media::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:16px;background:linear-gradient(160deg,#fffdf8,#efe6d2);
+.tale-cards-gallery .tale-card-media::before,.tale-cards-gallery .tale-card-media::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:16px;background:linear-gradient(160deg,#fff,#e9f3f1);
  box-shadow:0 0 0 5px #fff,0 12px 24px -16px #102f41;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
-.tale-cards-gallery .tale-card-media::before{transform:rotate(-3deg) translate(-4px,4px)}.tale-cards-gallery .tale-card-media::after{transform:rotate(3deg) translate(4px,6px);background:linear-gradient(160deg,#f7efe0,#e6dac0)}
+.tale-cards-gallery .tale-card-media::before{transform:rotate(-3deg) translate(-4px,4px)}.tale-cards-gallery .tale-card-media::after{transform:rotate(3deg) translate(4px,6px);background:linear-gradient(160deg,#f3f8f7,#d9ebe7)}
 .tale-cards-gallery .tale-card:hover .tale-card-media{transform:translateY(-8px) rotate(-1deg) scale(1.02)}
 .tale-cards-gallery .tale-card:hover .tale-card-media::before{transform:rotate(-12deg) translate(-26px,-6px)}
 .tale-cards-gallery .tale-card:hover .tale-card-media::after{transform:rotate(11deg) translate(26px,-2px)}
-.tale-cards-gallery .tale-card:hover h3{color:var(--tale-accent,#b98642)}
+.tale-cards-gallery .tale-card:hover h3{color:var(--ec-teal,#0e7c74)}
 .tale-cards-gallery .tale-card-media img{border-radius:16px}
 
 /* Mentor teaching methods (typed list) as compact cards. */
