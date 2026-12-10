@@ -62,7 +62,8 @@ export async function publicReviews():Promise<{open:boolean;items:PublicReview[]
 }
 /** Approved website reviews join the Reviews page catalogue; featured ones also join the home page selection. */
 async function withSubmittedReviews(page:SitePage):Promise<SitePage>{
- const catalog=page.sections.find(s=>s.sectionKey==='REVIEWS_ITEMS'),featured=page.sections.find(s=>s.sectionKey==='HOME_TESTIMONIALS');
+ // The Reviews page catalogue: the typed section, or the classic reviews section of older sites.
+ const catalog=page.sections.find(s=>s.sectionKey==='REVIEWS_ITEMS')??(page.slug==='reviews'?page.sections.find(s=>s.kind==='reviews'):undefined),featured=page.sections.find(s=>s.sectionKey==='HOME_TESTIMONIALS');
  if(!catalog&&!featured)return page;
  const {items}=await publicReviews();if(!items.length)return page;
  const sections=page.sections.map(s=>{

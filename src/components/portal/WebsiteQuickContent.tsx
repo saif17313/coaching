@@ -6,7 +6,7 @@ import {friendlyError,managementCommand,managementRead} from '@/client/managemen
 import './website-quick.css';
 
 type Item={id:string;order:number;title:string;description:string;url:string|null;mediaId:string|null;visible:boolean;metadata?:Record<string,unknown>};
-type Section={id:string;kind:string;sectionKey?:string;heading:string;items:Item[];content?:Record<string,unknown>};
+type Section={id:string;kind:string;order:number;sectionKey?:string;heading:string;items:Item[];content?:Record<string,unknown>};
 type Page={id:string;slug:string;title:string;draftRevision:number;publishedRevision:number|null;sections:Section[]};
 type Review={id:string;author:string;relationship:string;studentContext:string;rating:number;title:string;body:string;contact:string;status:string;featured:boolean;createdAt:string};
 type Inbox={open:boolean;counts:Record<'pending'|'approved'|'rejected'|'hidden',number>;items:Review[]};
@@ -31,6 +31,8 @@ async function addCard(slug:string,key:string,kind:string,card:{title:string;des
  const section=page.sections.find(s=>s.sectionKey===key)??page.sections.find(s=>s.kind===kind);
  if(!section)throw Error(`The “${page.title}” page has no ${kind} section yet. Add one in Website Admin first.`);
  const order=Math.max(-1,...section.items.map(i=>i.order))+1;if(order>1000||section.items.length>=100)throw Error('This section is full (100 cards). Remove old cards first.');
+ // A classic (untyped) section gets its structured type first, so author, rating, year and so on are kept.
+ if(!section.sectionKey){page=await step(page,'fields',{sectionId:section.id,payload:{sectionKey:key,content:{},itemId:null}});section.sectionKey=key;}
  const itemId=crypto.randomUUID();
  page=await step(page,'item',{sectionId:section.id,itemId,payload:{order,title:card.title,description:card.description,url:null,visible:true}});
  if(section.sectionKey)page=await step(page,'fields',{sectionId:section.id,payload:{sectionKey:section.sectionKey,content:metadata,itemId}});
@@ -39,7 +41,11 @@ async function addCard(slug:string,key:string,kind:string,card:{title:string;des
 }
 async function featureOnHome(itemId:string,period:string,carousel:boolean){
  let page=await freshPage('home');const clean=page.publishedRevision===page.draftRevision;let changed=false;
- const top=page.sections.find(s=>s.sectionKey==='HOME_TOP_STUDENTS');
+ let top=page.sections.find(s=>s.sectionKey==='HOME_TOP_STUDENTS');
+ // First Wall of Fame entry: add the home section that shows it.
+ if(period&&!top){const sid=crypto.randomUUID(),order=Math.max(-1,...page.sections.map(s=>s.order))+1;
+  page=await step(page,'section',{sectionId:sid,payload:{kind:'results',order,heading:'Celebrating excellence',body:'',visible:true}});
+  page=await step(page,'fields',{sectionId:sid,payload:{sectionKey:'HOME_TOP_STUDENTS',content:{months:[]},itemId:null}});top=page.sections.find(s=>s.id===sid);}
  if(period&&top){const months=Array.isArray(top.content?.months)?(top.content!.months as {title?:string;description?:string;selectedStudentIds?:string[]}[]).map(m=>({...m})):[];
   const at=months.findIndex(m=>(m.title??'').trim().toLowerCase()===period.trim().toLowerCase());
   if(at>=0){const ids=months[at].selectedStudentIds??[];if(ids.length>=30)throw Error(`“${period}” already shows 30 students.`);months[at]={...months[at],selectedStudentIds:[...ids,itemId]};}
@@ -112,7 +118,7 @@ function StudentForm({onDone}:{onDone:()=>void}){
  return <Shell title="Add a top student" busy={busy} error={error} notice={notice} submit="Publish student" onSubmit={async()=>{if(await run(async()=>{
    if(f.name.trim().length<2||f.achievement.trim().length<2)throw Error('Write the Student’s name and result.');
    const mediaId=photo?await uploadPhoto(photo,`${f.name.trim()} photo`):null;
-   const r=await addCard('results','RESULTS_STUDENTS','results',{title:f.name.trim(),description:f.achievement.trim()},{achievement:f.achievement.trim(),examType:f.examType.trim(),year:f.year.trim(),institution:f.institution.trim(),verified:true,demo:false},mediaId);
+   const r=await addCard('results','RESULTS_STUDENTS','results',{title:f.name.trim(),description:''},{achievement:f.achievement.trim(),examType:f.examType.trim(),year:f.year.trim(),institution:f.institution.trim(),verified:true,demo:false},mediaId);
    const home=f.period.trim()||f.carousel?await featureOnHome(r.itemId,f.period,f.carousel):true;
    return done(r.published&&home,'The student',r.published?'Home':r.pageTitle);})){setF(blank());setPhoto(null);onDone();}}}>
   <div className="wq-two"><label className="wq-field">Student name *<input required maxLength={160} value={f.name} onChange={e=>setF({...f,name:e.target.value})}/></label>
