@@ -141,6 +141,10 @@ function validSession(data,create){
 }
 
 export const TEACHER_COMMANDS={
+ 'admission-fee-relief':{rpc:'coaching_admission_fee_relief',valid:b=>only(b,['studentId','batchId','mode','amountMinor','reason'])&&isUuid(b.studentId)&&isUuid(b.batchId)&&oneOf(b.mode,['waive','discount'])&&(b.amountMinor===null||int(b.amountMinor,1,100000000000))&&text(b.reason,300,5),
+  args:(b,op)=>({p_student_id:b.studentId,p_batch_id:b.batchId,p_mode:b.mode,p_amount_minor:b.amountMinor,p_reason:b.reason.trim(),p_operation_id:op})},
+ 'month-fee-adjust':{rpc:'coaching_month_fee_adjust',valid:b=>only(b,['batchId','period','studentId','mode','amountMinor','reason'])&&isUuid(b.batchId)&&PERIOD.test(b.period??'')&&(b.studentId===null||isUuid(b.studentId))&&oneOf(b.mode,['off','set','discount'])&&(b.mode==='off'?b.amountMinor===null:int(b.amountMinor,0,100000000000))&&text(b.reason,300,5),
+  args:(b,op)=>({p_batch_id:b.batchId,p_period:b.period,p_student_id:b.studentId,p_mode:b.mode,p_amount_minor:b.amountMinor,p_reason:b.reason.trim(),p_operation_id:op})},
  'admission-fee':{rpc:'coaching_add_admission_fee',valid:b=>only(b,['batchId','studentId'])&&isUuid(b.batchId)&&(b.studentId===null||isUuid(b.studentId)),args:(b,op)=>({p_batch_id:b.batchId,p_student_id:b.studentId,p_operation_id:op})},
  'material-scope':{rpc:'coaching_material_scope_write',valid:b=>only(b,['contentId','unitId','availableUntil','excluded'])&&isUuid(b.contentId)&&(b.unitId===null||isUuid(b.unitId))&&(b.availableUntil===null||(typeof b.availableUntil==='string'&&!Number.isNaN(Date.parse(b.availableUntil))))&&Array.isArray(b.excluded)&&b.excluded.length<=500&&b.excluded.every(isUuid)&&new Set(b.excluded).size===b.excluded.length,
   args:(b,op)=>({p_content_id:b.contentId,p_unit_id:b.unitId,p_available_until:b.availableUntil?new Date(b.availableUntil).toISOString():null,p_excluded:b.excluded,p_operation_id:op})},
@@ -287,7 +291,7 @@ const KNOWN=new Map(Object.entries({
  INVALID_SESSION:400,INVALID_SESSION_TRANSITION:409,SESSION_NOT_FOUND:404,SESSION_IN_FUTURE:409,
  INVALID_SYLLABUS:400,PARENT_SUBJECT_MISMATCH:400,SYLLABUS_DEPTH_EXCEEDED:409,SYLLABUS_TOO_LARGE:409,COMPLETION_IN_FUTURE:400,INVALID_FILTER:400,
  INVALID_PAYMENT:400,ALLOCATION_TOTAL_MISMATCH:400,PAYMENT_EXCEEDS_BALANCE:409,PAYMENT_REFERENCE_EXISTS:409,DUE_NOT_FOUND:404,PAYMENT_REPORT_NOT_FOUND:404,PAYMENT_REPORT_REVIEWED:409,
- REVISION_CONFLICT:409,CASH_DAY_CLOSED:409,CHARGE_ALREADY_ASSIGNED:409,LOGIN_NOT_LINKED:409,LOGIN_INVITE_PENDING:409,GUARDIAN_LOCKED:409,NO_ADMISSION_FEE:409,ADMISSION_FEE_ALREADY_CHARGED:409,INVALID_UNIT:400,INVALID_WINDOW:400,MATERIAL_NOT_FOUND:404,STAFF_ONLY_FIELD:403,INVALID_MOBILE:400,ONE_BATCH_ONLY:409,ADMISSION_FEE_REQUIRED:409,INVALID_EMAIL:400,INVALID_EXAM:400,ADMISSION_NOT_CREATED:409,IDENTITY_NOTE_REQUIRED:400,CASH_DAY_NOT_CLOSED:409,CASH_REASON_REQUIRED:400,
+ REVISION_CONFLICT:409,CASH_DAY_CLOSED:409,CHARGE_ALREADY_ASSIGNED:409,LOGIN_NOT_LINKED:409,LOGIN_INVITE_PENDING:409,GUARDIAN_LOCKED:409,INVALID_AMOUNT:400,NOTHING_TO_WAIVE:409,MONTH_NOT_BILLED:409,NO_ADMISSION_FEE:409,ADMISSION_FEE_ALREADY_CHARGED:409,INVALID_UNIT:400,INVALID_WINDOW:400,MATERIAL_NOT_FOUND:404,STAFF_ONLY_FIELD:403,INVALID_MOBILE:400,ONE_BATCH_ONLY:409,ADMISSION_FEE_REQUIRED:409,INVALID_EMAIL:400,INVALID_EXAM:400,ADMISSION_NOT_CREATED:409,IDENTITY_NOTE_REQUIRED:400,CASH_DAY_NOT_CLOSED:409,CASH_REASON_REQUIRED:400,
 }));
 /** Maps a PostgREST RPC error body to a safe status/code; unknown errors never leak details. */
 export function managementFailure(status,body){

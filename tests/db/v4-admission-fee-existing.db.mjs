@@ -4,7 +4,9 @@ import {randomUUID as id} from 'node:crypto';
 
 // Admission fee for Students enrolled before the rule: added to this month's bill, once per batch.
 const {db}=await freshDb();
+// Students enrolled before the rules existed: no automatic admission fee at enrollment.
 await db.exec('alter table public.enrollments disable trigger enrollment_owner_rules');
+await db.exec('alter table public.enrollments disable trigger enrollment_auto_admission_fee');
 const q=async(sql,p=[])=>(await db.query(sql,p)).rows;
 const T=id();await q(`insert into auth.users(id,email,email_confirmed_at) values($1,'t@x.test',now())`,[T]);
 await q(`update public.profiles set role='teacher',account_status='active',full_name='Office' where id=$1`,[T]);

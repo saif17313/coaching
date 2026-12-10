@@ -36,7 +36,7 @@ await assert.rejects(as(db,T,`select public.coaching_admission_charge($1,$2,$3,t
 const op=id();const ch=(await as(db,T,`select public.coaching_admission_charge($1,$2,$3,true,$4) r`,[S,B,period,op]))[0].r;
 assert.equal(ch.amountMinor,'200000');assert.equal(ch.admissionMinor,'50000');
 assert.equal((await as(db,T,`select public.coaching_admission_charge($1,$2,$3,true,$4) r`,[S,B,period,op]))[0].r.dueId,ch.dueId,'idempotent');
-await assert.rejects(as(db,T,`select public.coaching_admission_charge($1,$2,$3,false,$4)`,[S,B,period,id()]),/CHARGE_ALREADY_ASSIGNED/);
+assert.equal((await as(db,T,`select public.coaching_admission_charge($1,$2,$3,false,$4) r`,[S,B,period,id()]))[0].r.existing,true,'an existing bill for the month is returned, never doubled');
 assert.equal((await q(`select count(*)::int n from public.monthly_dues where batch_id=$1`,[B]))[0].n,1,'only this Student was charged');
 assert.equal((await q(`select admission_due_id from public.student_admission_details where student_id=$1`,[S]))[0].admission_due_id,ch.dueId);
 

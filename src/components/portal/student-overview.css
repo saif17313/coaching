@@ -97,3 +97,10 @@
 .af-banner>div:first-child{display:grid;gap:2px}.af-banner strong{color:#4a3305;font-size:14px}.af-banner span{color:#6b4a0a;font-size:12.5px}
 .af-banner-actions{display:flex;gap:8px;flex-wrap:wrap}
 .af-banner ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.af-banner li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:#fff;font-size:13px}
+/* Fee adjustments panel */
+.fa{display:grid;gap:12px;grid-column:1/-1}.fa-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}.fa-head h3{margin:0}
+.fa-tabs,.fa-modes{display:flex;flex-wrap:wrap;gap:6px}
+.fa-tabs button,.fa-modes button{border:1px solid #cfe2de;background:#fff;color:#0b5f5a;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:38px}
+.fa-tabs button.is-on,.fa-modes button.is-on{background:#0e7c74;border-color:#0e7c74;color:#fff}
+.fa-form{border:0;margin:0;padding:0;display:grid;gap:10px;min-inline-size:0}.fa-form label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.fa-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.fa-form .portal-primary{justify-self:start}

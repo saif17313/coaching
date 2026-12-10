@@ -13,7 +13,7 @@ const [{p:period}]=await q(`select to_char(now() at time zone 'Asia/Dhaka','YYYY
 await as(db,T,`select public.coaching_add_batch_fee_rule($1,$2,150000,100000,7,'Batch fee',$3)`,[A,period,id()]);
 const S=(await as(db,T,`select public.coaching_create_offline_student('Abdullah Al Saif',$1) r`,[id()]))[0].r.id;
 const s=(await as(db,T,`select public.coaching_settings_read() r`))[0].r;
-assert.deepEqual(s.admission.value,{oneBatchPerStudent:true,requireAdmissionFee:true,sendLoginSms:true});
+assert.deepEqual(s.admission.value,{oneBatchPerStudent:true,requireAdmissionFee:true,sendLoginSms:true,autoAdmissionFee:true});
 assert.equal(s.alerts.value.absenceStreak,3);assert.equal(s.alerts.value.lowResultPercent,40);
 
 const E=(await as(db,T,`select public.coaching_request_enrollment($1,$2,$3) r`,[S,A,id()]))[0].r.id;
