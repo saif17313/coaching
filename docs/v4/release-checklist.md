@@ -14,10 +14,17 @@ Branch `feature/v4-effy-edu` (not pushed). Live site = previous build. Do not de
 | `20261208180000_v4_student_access_codes.sql` | **Applied** | Login recovery codes |
 | `20261208190000_v4_student_form_and_id_login.sql` | **Applied 2026-12-09** | Student admission form and Student-ID activation |
 | `20261209000100` … `20261209000300` | **Applied 2026-12-09** | Student password reset to Student ID, temporary login, optional public contact (student-access release) |
-| `20261209120000_v4_dashboard_preferences.sql` | **Pending owner approval** | Adds the `dashboard` settings key (quick-action order, hidden Overview sections). Additive: widens the key check, adds a uniqueness check and replaces three settings functions with the same bodies plus the new key. Code works without it (defaults shown, Customize disabled). |
-| `20261209130000_v4_student_overview_batch_roster.sql` | **Pending owner approval** | Read-only staff functions: Student overview (batches, attendance, results, assignments, dues) and batch roster. No table changes. The UI falls back to the older roster list until it is applied. |
+| `20261209120000_v4_dashboard_preferences.sql` | **Applied 2026-12-10** | Adds the `dashboard` settings key (quick-action order, hidden Overview sections). Additive: widens the key check, adds a uniqueness check and replaces three settings functions with the same bodies plus the new key. Code works without it (defaults shown, Customize disabled). |
+| `20261209130000_v4_student_overview_batch_roster.sql` | **Applied 2026-12-10** | Read-only staff functions: Student overview (batches, attendance, results, assignments, dues) and batch roster. No table changes. The UI falls back to the older roster list until it is applied. |
+| `20261209140000` … `20261210170000` | **Applied 2026-12-10** | Basic Math brief: admission form v2, calendar, instant login, SMS, SSLCommerz, materials scope, admission fee for existing Students |
+| `20261211090000_fee_controls.sql` | **Applied 2026-12-10** | Automatic admission fee, admission fee relief, month fee adjustments |
+| `20261211100000_batch_student_ids.sql` | **Applied 2026-12-10** | 4-digit batch Student IDs, ID history, finishing a batch |
+| `20261211110000_alert_overrides.sql` | **Applied 2026-12-10** | Alert rules per batch / Student |
+| `20261211120000_curriculum_edit.sql` | **Applied 2026-12-10** | Subject rename/remove, chapter remove |
+| `20261211130000_review_submissions.sql` | **Applied 2026-12-10** | Website review form + approval inbox |
+| `20261211140000_alerts_set_based.sql` | **Applied 2026-12-10** | Set-based alerts and faster payment ledger (1000+ Students) |
 
-Status checked with `npx supabase migration list --linked` on 2026-12-09.
+Status checked with `npx supabase db push --remote --dry-run` on 2026-12-10: up to date.
 
 Command (from `coaching/`): `npx supabase db push --linked` → it lists exactly the pending files; confirm only the pending file(s) above appear.
 Not a migration: `supabase/proposals/20261107120000_dependency_checked_deletes.sql` (never apply without a separate decision).

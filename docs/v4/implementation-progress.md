@@ -6,7 +6,7 @@ Docs live in `docs/v4/` because `docs/implementation-progress.md` collides with 
 
 Status words: **implemented** (code written) · **tested-local** (automated tests pass locally) · **db-applied** (migration on hosted dev Supabase) · **browser-verified** · **deployed** · **pending** · **blocked**.
 
-## Last updated: 2026-12-08
+## Last updated: 2026-12-10
 
 ### Stage 0 — baseline (done)
 - Baseline: 807/808 tests. The failure came from an unapplied, uncommitted migration `20261107120000_dependency_checked_deletes.sql` that permanently deleted Students/batches/results (violates B02/B06/B08). Moved, not deleted, to `supabase/proposals/` with README. No code referenced it.
@@ -109,8 +109,21 @@ Commits 377b22e, a65dec9, 1b294c8, 43210f2, 3183476, b2fa954, a99d56e (+ docs). 
 - Env to set by owner (Vercel): SMS_PROVIDER/SMS_API_KEY/SMS_SENDER_ID, CRON_SECRET, optional RESEND_API_KEY/MAIL_FROM, SSLCZ_STORE_ID/SSLCZ_STORE_PASSWORD/SSLCZ_SANDBOX.
 - Local-only demo cohort: four "Basic Math" batches + 16 fictional Students (scratchpad seed-basic-math.sql).
 
+### Owner brief 2026-12-10 (evening): fees, batch IDs, alerts, curriculum, reviews, Website Admin, capacity
+All live (code on `main`, DB migrated through `20261211140000`; owner granted migration permission). Commits e791d34, ebf53b9, 0e7bae0, 16aa74b, 5bac1a2, b744a48, 9d831e3, d860105, a5a8dab.
+- Fees: admission fee added automatically when a Student is assigned to a batch; admission fee discount or full waiver; any month's fee off / set / discounted for one Student or the whole batch (batch page → Fee adjustments).
+- Batch Student IDs: 4 digits = batch prefix + roll (prefix 1–9 → up to 999 per batch; 10–99 → up to 99). "Give batch IDs" on each batch page moves existing Students from 10-digit IDs; login works with either. Mark batch completed (Student profile) → next batch gives a new ID and a new admission fee; ID history kept.
+- Alert rules per batch and per Student (on/off, absence streak, missed exams, low results, low attendance, SMS to guardian/Student).
+- Curriculum: subjects renamed/removed, chapters and topics edited/removed (flags, history kept), "Completed" toggle; materials pick a chapter when added and show "chapter · ✓ completed" to Teachers and Students.
+- Website: "Write a review" dialog (rate-limited, honeypot, phone private) → Reviews inbox (approve / reject / hide / feature on home). Website overview "Quick updates": add a review, a top student (Results + Wall of Fame + carousel) or news, published in one step. Works with the live site's classic untyped sections (typed on first use).
+- UI: quick admission class and guardian-relation chips; link-like actions are proper buttons.
+- Capacity (1000 synthetic Students, 11 batches, 79k attendance rows, 7k dues — local only): DB 50 MB of the free 500 MB. Alerts page 2.2 s → 0.6 s (set-based `coaching__alerts_for`), payment ledger 330 → 47 ms; outputs verified identical. Storage (1 GB) is the practical limit: keep PDFs/photos ≤ 4 MB.
+- End-to-end (browser, local): quick admission → auto admission fee → collect → enroll → complete batch → next batch (ID 8592 → 8692, new admission fee); reviews flow; chapter materials; all 29 Teacher and 19 Student pages load with a 4-digit ID.
+- Fixed during testing: Students directory / admission profile rejected 4-digit IDs ("upstream data invalid"); Publish after saving material visibility failed with a stale-record error.
+- Declined: copying another coaching centre's student photos (privacy/copyright). Owner uploads own photos with consent.
+
 ## Next actions (in order)
-1. Owner names the pending migrations (20261209120000 … 20261210160000) → `npx supabase db push --remote --dry-run`, then push. Then set SMS / SSLCommerz env in Vercel.
+1. Done 2026-12-10: all migrations live through 20261211140000. Owner still to set SMS / SSLCommerz env in Vercel and press "Give batch IDs" on each batch.
 2. Owner's 14-phase workflow audit, in stages:
    a. Feature inventory by role (source + browser evidence).
    b. Curriculum hierarchy: optional Paper on subjects, NCTB-verified chapter templates (HSC Physics/Chemistry/Higher Math 1st & 2nd paper; SSC Physics/Chemistry/General Math/Higher Math) with source and version, editable in Admin; quick batch setup from a template, batch cloning without records.
