@@ -19,7 +19,7 @@ export function createStudentPasswordReset({verify,prepare,readUser,updateUser,e
    const actor=await verify(token);if(actor.role!=='teacher')return deny(403,'TEACHER_ONLY');
    if(!enabled())return deny(503,'MUTATIONS_DISABLED');
    const state=await prepare(token,studentId,operation,false);
-   if(state?.studentId!==studentId||!(/^[1-9][0-9]{9}$/).test(state.studentNumber)||typeof state.completed!=='boolean')throw Error('UPSTREAM_DATA_INVALID');
+   if(state?.studentId!==studentId||!(/^(?:[1-9][0-9]{3}|[1-9][0-9]{9})$/).test(state.studentNumber)||typeof state.completed!=='boolean')throw Error('UPSTREAM_DATA_INVALID');
    if(!state.completed){
     const user=await readUser(studentId);
     if(user?.id!==studentId||!user.email_confirmed_at)throw Error('STUDENT_LOGIN_REQUIRED');
@@ -60,7 +60,7 @@ export function createStudentInstantLogin({verify,prepare,readUser,createUser,en
    const actor=await verify(token);if(actor.role!=='teacher')return deny(403,'TEACHER_ONLY');
    if(!enabled())return deny(503,'MUTATIONS_DISABLED');
    const state=await prepare(token,studentId,operation,false);
-   if(state?.studentId!==studentId||!(/^[1-9][0-9]{9}$/).test(state.studentNumber)||typeof state.fullName!=='string'||state.loginEmail!==state.studentNumber+'@student-id.invalid'||typeof state.completed!=='boolean')throw Error('UPSTREAM_DATA_INVALID');
+   if(state?.studentId!==studentId||!(/^(?:[1-9][0-9]{3}|[1-9][0-9]{9})$/).test(state.studentNumber)||typeof state.fullName!=='string'||state.loginEmail!==state.studentNumber+'@student-id.invalid'||typeof state.completed!=='boolean')throw Error('UPSTREAM_DATA_INVALID');
    if(!state.completed){
     const user=await readUser(studentId);
     if(user&&user.app_metadata?.student_reset_operation!==operation)throw Error('STUDENT_ALREADY_HAS_LOGIN');

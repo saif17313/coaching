@@ -41,6 +41,7 @@ export const TEACHER_READS={
  'batch-roster':{rpc:'coaching_batch_roster',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
  'online-payments':{rpc:'coaching_online_payments_read',keys:[],args:()=>({})},
  'admission-fee-status':{rpc:'coaching_admission_fee_status',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
+ 'batch-id-status':{rpc:'coaching_batch_id_status',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
  'material-scope':{rpc:'coaching_material_scope_read',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
  'student-overview':{rpc:'coaching_student_overview',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
  'payment-ledger':{rpc:'coaching_teacher_payment_ledger',keys:['period','batchId','status','method','q','studentId','limit','offset'],args:q=>({
@@ -141,6 +142,9 @@ function validSession(data,create){
 }
 
 export const TEACHER_COMMANDS={
+ 'batch-ids':{rpc:'coaching_assign_batch_ids',valid:b=>only(b,['batchId'])&&isUuid(b.batchId),args:(b,op)=>({p_batch_id:b.batchId,p_operation_id:op})},
+ 'batch-id-prefix':{rpc:'coaching_batch_id_prefix',valid:b=>only(b,['batchId','prefix'])&&isUuid(b.batchId)&&int(b.prefix,1,99),args:b=>({p_batch_id:b.batchId,p_prefix:b.prefix})},
+ 'complete-enrollment':{rpc:'coaching_complete_enrollment',valid:b=>only(b,['studentId','batchId','note'])&&isUuid(b.studentId)&&isUuid(b.batchId)&&(b.note===''||text(b.note,300,1)),args:(b,op)=>({p_student_id:b.studentId,p_batch_id:b.batchId,p_note:b.note,p_operation_id:op})},
  'admission-fee-relief':{rpc:'coaching_admission_fee_relief',valid:b=>only(b,['studentId','batchId','mode','amountMinor','reason'])&&isUuid(b.studentId)&&isUuid(b.batchId)&&oneOf(b.mode,['waive','discount'])&&(b.amountMinor===null||int(b.amountMinor,1,100000000000))&&text(b.reason,300,5),
   args:(b,op)=>({p_student_id:b.studentId,p_batch_id:b.batchId,p_mode:b.mode,p_amount_minor:b.amountMinor,p_reason:b.reason.trim(),p_operation_id:op})},
  'month-fee-adjust':{rpc:'coaching_month_fee_adjust',valid:b=>only(b,['batchId','period','studentId','mode','amountMinor','reason'])&&isUuid(b.batchId)&&PERIOD.test(b.period??'')&&(b.studentId===null||isUuid(b.studentId))&&oneOf(b.mode,['off','set','discount'])&&(b.mode==='off'?b.amountMinor===null:int(b.amountMinor,0,100000000000))&&text(b.reason,300,5),
@@ -291,7 +295,7 @@ const KNOWN=new Map(Object.entries({
  INVALID_SESSION:400,INVALID_SESSION_TRANSITION:409,SESSION_NOT_FOUND:404,SESSION_IN_FUTURE:409,
  INVALID_SYLLABUS:400,PARENT_SUBJECT_MISMATCH:400,SYLLABUS_DEPTH_EXCEEDED:409,SYLLABUS_TOO_LARGE:409,COMPLETION_IN_FUTURE:400,INVALID_FILTER:400,
  INVALID_PAYMENT:400,ALLOCATION_TOTAL_MISMATCH:400,PAYMENT_EXCEEDS_BALANCE:409,PAYMENT_REFERENCE_EXISTS:409,DUE_NOT_FOUND:404,PAYMENT_REPORT_NOT_FOUND:404,PAYMENT_REPORT_REVIEWED:409,
- REVISION_CONFLICT:409,CASH_DAY_CLOSED:409,CHARGE_ALREADY_ASSIGNED:409,LOGIN_NOT_LINKED:409,LOGIN_INVITE_PENDING:409,GUARDIAN_LOCKED:409,INVALID_AMOUNT:400,NOTHING_TO_WAIVE:409,MONTH_NOT_BILLED:409,NO_ADMISSION_FEE:409,ADMISSION_FEE_ALREADY_CHARGED:409,INVALID_UNIT:400,INVALID_WINDOW:400,MATERIAL_NOT_FOUND:404,STAFF_ONLY_FIELD:403,INVALID_MOBILE:400,ONE_BATCH_ONLY:409,ADMISSION_FEE_REQUIRED:409,INVALID_EMAIL:400,INVALID_EXAM:400,ADMISSION_NOT_CREATED:409,IDENTITY_NOTE_REQUIRED:400,CASH_DAY_NOT_CLOSED:409,CASH_REASON_REQUIRED:400,
+ REVISION_CONFLICT:409,CASH_DAY_CLOSED:409,CHARGE_ALREADY_ASSIGNED:409,LOGIN_NOT_LINKED:409,LOGIN_INVITE_PENDING:409,GUARDIAN_LOCKED:409,ID_SPACE_FULL:409,PREFIX_IN_USE:409,PREFIX_TAKEN:409,ENROLLMENT_NOT_ACTIVE:409,INVALID_AMOUNT:400,NOTHING_TO_WAIVE:409,MONTH_NOT_BILLED:409,NO_ADMISSION_FEE:409,ADMISSION_FEE_ALREADY_CHARGED:409,INVALID_UNIT:400,INVALID_WINDOW:400,MATERIAL_NOT_FOUND:404,STAFF_ONLY_FIELD:403,INVALID_MOBILE:400,ONE_BATCH_ONLY:409,ADMISSION_FEE_REQUIRED:409,INVALID_EMAIL:400,INVALID_EXAM:400,ADMISSION_NOT_CREATED:409,IDENTITY_NOTE_REQUIRED:400,CASH_DAY_NOT_CLOSED:409,CASH_REASON_REQUIRED:400,
 }));
 /** Maps a PostgREST RPC error body to a safe status/code; unknown errors never leak details. */
 export function managementFailure(status,body){

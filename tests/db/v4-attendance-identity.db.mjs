@@ -32,7 +32,7 @@ await assert.rejects(as(db,S1,`select public.coaching_student_id_card($1)`,[S2])
 // Public verify (anon): allowlisted only
 const pub=(await as(db,null,`select public.coaching_public_verify_student($1) v`,[tok1]))[0].v;
 assert.equal(pub.status,'valid');assert.equal(pub.name,'Rahim Uddin');assert.ok(!('studentId' in pub)&&!('token' in pub));
-assert.match(pub.maskedId,/^•+\d{4}$/);
+assert.match(pub.maskedId,/^•+\d{2,4}$/,'4-digit batch IDs show only the last 2 digits publicly');
 assert.equal((await as(db,null,`select public.coaching_public_verify_student('x'||repeat('a',42)) v`))[0].v.status,'invalid');
 // Anon cannot call staff functions
 await assert.rejects(as(db,null,`select public.coaching_attendance_scan($1,null,$2)`,[tok1,id()]),/permission denied/);

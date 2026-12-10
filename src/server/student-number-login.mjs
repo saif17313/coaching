@@ -1,5 +1,5 @@
 import {authAdminHeaders} from './auth-admin-headers.mjs';
-export const isStudentNumber=value=>typeof value==='string'&&/^[1-9][0-9]{9}$/.test(value);
+export const isStudentNumber=value=>typeof value==='string'&&/^(?:[1-9][0-9]{3}|[1-9][0-9]{9})$/.test(value);
 
 /** Resolve an ID on the server; the browser never receives the underlying email. */
 export async function resolveStudentLoginEmail(identifier,{root,adminKey,fetchImpl=globalThis.fetch}){

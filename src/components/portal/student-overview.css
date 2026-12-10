@@ -104,3 +104,8 @@
 .fa-tabs button.is-on,.fa-modes button.is-on{background:#0e7c74;border-color:#0e7c74;color:#fff}
 .fa-form{border:0;margin:0;padding:0;display:grid;gap:10px;min-inline-size:0}.fa-form label{display:grid;gap:4px;font-size:13px;font-weight:600}
 .fa-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.fa-form .portal-primary{justify-self:start}
+.so-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.so-btn{min-height:36px;padding:7px 12px;font-size:12.5px}
+.bid{display:grid;gap:10px;grid-column:1/-1}.bid-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.bid-head h3{margin:0}
+.bid-chip{font-size:12.5px;font-weight:800;padding:5px 11px;border-radius:999px;background:#e6f4f1;color:#0b5f5a}
+.bid-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.bid-row label{display:grid;gap:4px;font-size:13px;font-weight:600}.bid-row input{width:120px}
+.bid .portal-primary{justify-self:start}

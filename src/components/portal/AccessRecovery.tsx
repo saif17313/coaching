@@ -39,7 +39,7 @@ export function AccessCodePanel({studentId,studentName}:{studentId:string;studen
 
 const PROBLEM:Record<string,string>={PASSWORD_TOO_SHORT:'Use at least 10 characters.',PASSWORD_ONLY_DIGITS:'Do not use only numbers.',PASSWORD_TOO_SIMPLE:'Use more different characters.',PASSWORD_CONTAINS_ID:'Do not put your Student ID in the password.',
  PASSWORD_INVALID:'Use 10–72 normal characters.',PASSWORD_REJECTED:'This password was not accepted. Choose a different one.',CODE_NOT_ACCEPTED:'The Student ID or code is not correct, or the code has expired. After 5 wrong tries the code stops working — ask the office for a new one.',
- TOO_MANY_ATTEMPTS:'Too many attempts. Wait a few minutes and try again.',INVALID_RECOVERY:'Check the Student ID (10 digits) and the 12-character code.',INVALID_EMAIL:'Enter a valid email address.',
+ TOO_MANY_ATTEMPTS:'Too many attempts. Wait a few minutes and try again.',INVALID_RECOVERY:'Check the Student ID and the 12-character code.',INVALID_EMAIL:'Enter a valid email address.',
  WRITE_SERVICE_UNAVAILABLE:'This service is not available right now.',AUTH_UNAVAILABLE:'This service is not available right now. Try again later.',PORTAL_ORIGIN_NOT_CONFIGURED:'Email reset is not set up yet. Ask the site administrator.'};
 async function post(path:string,body:unknown){
  const r=await fetch(path,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','x-musa-ui':'1'},body:JSON.stringify(body)});
@@ -69,7 +69,7 @@ export function RecoverWithCode(){
    <button type="button" role="tab" aria-selected={tab==='staff'} className={tab==='staff'?'is-on':''} onClick={()=>{setTab('staff');setError('');}}>Staff / Admin<small>শিক্ষক / অফিস</small></button></div>}
   {!done&&tab==='student'&&<form onSubmit={e=>void submitStudent(e)} className="acc-form">
    <p className="acc-hint">Get a code from the coaching office — they check who you are first. It works for a first login and for a forgotten password.</p>
-   <label>Student ID (10 digits)<input inputMode="numeric" autoComplete="username" value={studentNumber} onChange={e=>setStudentNumber(e.target.value)} required maxLength={14} placeholder="1000000001"/></label>
+   <label>Student ID<input inputMode="numeric" autoComplete="username" value={studentNumber} onChange={e=>setStudentNumber(e.target.value)} required maxLength={14} placeholder="e.g. 1003"/></label>
    <label>Code from the office<input autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} value={code} onChange={e=>setCode(e.target.value.toUpperCase())} required maxLength={16} placeholder="XXXX-XXXX-XXXX" className="acc-code"/></label>
    <div className="acc-two"><label>New password<input type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={10} maxLength={72}/></label>
     <label>Again<input type="password" autoComplete="new-password" value={again} onChange={e=>setAgain(e.target.value)} required minLength={10} maxLength={72}/></label></div>

@@ -3,7 +3,7 @@
  * The code itself is checked only in the database (hashed, single use, 5 attempts, 2 hours).
  */
 export const CODE_PATTERN=/^[2-9A-HJKMNP-Za-hjkmnp-z]{4}-?[2-9A-HJKMNP-Za-hjkmnp-z]{4}-?[2-9A-HJKMNP-Za-hjkmnp-z]{4}$/;
-const STUDENT_NUMBER=/^[1-9][0-9]{9}$/;
+const STUDENT_NUMBER=/^(?:[1-9][0-9]{3}|[1-9][0-9]{9})$/;
 /** Returns a reason code, or '' when the password is acceptable. */
 export function passwordProblem(password,studentNumber=''){
  if(typeof password!=='string')return 'PASSWORD_INVALID';

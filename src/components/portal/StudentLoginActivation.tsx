@@ -14,7 +14,7 @@ const errors:Record<string,string>={
  MIGRATION_NOT_APPLIED:'Portal activation is not available until the database update is applied.',
  LOGIN_INVITE_PENDING:'An email invitation is already waiting for this Student. Let them accept it, or resend it below.',
  STUDENT_NOT_ACTIVE:'Approve the Student first: a login opens only for an active Student.',
- STUDENT_ID_REQUIRED:'This Student has no 10-digit Student ID yet.',
+ STUDENT_ID_REQUIRED:'This Student has no Student ID yet.',
  LOGIN_UNAVAILABLE:'The login service is not available right now. Try again with the same request.'
 };
 

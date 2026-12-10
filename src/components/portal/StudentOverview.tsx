@@ -1,12 +1,12 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
-import {clock,friendlyError,managementRead} from '@/client/management-api';
+import {clock,friendlyError,managementRead,managementCommand} from '@/client/management-api';
 import {minorToBDT} from '@/client/teacher-finance.mjs';
 import {PortalIcon} from './PortalPrimitives';
 import './student-overview.css';
 
 type Counts={present:number;late:number;absent:number;excused:number};
-type BatchRow=Counts&{batchId:string;name:string;code:string;batchStatus:string;enrollmentStatus:string;requestedAt:string;decidedAt:string|null;outstandingMinor:string};
+type BatchRow=Counts&{batchId:string;enrollmentId?:string;studentNumber?:string|null;name:string;code:string;batchStatus:string;enrollmentStatus:string;requestedAt:string;decidedAt:string|null;outstandingMinor:string};
 type Mark={date:string;startMinute:number;batch:string;subject:string;topic:string;status:'present'|'late'|'absent'|'excused';source:'manual'|'qr'};
 type Result={examId:string;title:string;batch:string;subject:string;scheduledAt:string;maxMarks:number;marks:number|null;rank:number|null;published:boolean};
 type Work={title:string;batch:string;submittedAt:string;dueAt:string;points:number|null;maxPoints:number;gradeStatus:string;gradesPublished:boolean};
@@ -27,8 +27,10 @@ function RateBar({c}:{c:Counts}){const r=rate(c);const held=c.present+c.late+c.a
 
 /** Staff view of one Student across batches: enrollment, attendance, results and assignments, from recorded data only. */
 export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpenBatch?:(batchId:string)=>void}){
- const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(''),[tab,setTab]=useState<'attendance'|'results'|'assignments'>('attendance');
- useEffect(()=>{const c=new AbortController();managementRead<Overview>('student-overview',{studentId},'teacher',c.signal).then(d=>{if(!c.signal.aborted)setData(d);}).catch(e=>{if(!c.signal.aborted)setError(friendlyError((e as Error).message));});return()=>c.abort();},[studentId]);
+ const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(''),[tab,setTab]=useState<'attendance'|'results'|'assignments'>('attendance'),[v,setV]=useState(0),[busy,setBusy]=useState(''),[note,setNote]=useState('');
+ useEffect(()=>{const c=new AbortController();managementRead<Overview>('student-overview',{studentId},'teacher',c.signal).then(d=>{if(!c.signal.aborted)setData(d);}).catch(e=>{if(!c.signal.aborted)setError(friendlyError((e as Error).message));});return()=>c.abort();},[studentId,v]);
+ async function complete(b:BatchRow){if(!window.confirm(`Mark ${b.name} as completed for this Student? The Student leaves this batch and can be assigned to the next one (a new Student ID and admission fee apply there).`))return;
+  setBusy(b.batchId);setNote('');try{await managementCommand('complete-enrollment',{studentId,batchId:b.batchId,note:''},crypto.randomUUID());setNote(`${b.name} marked completed.`);setV(x=>x+1);}catch(e){setNote(friendlyError((e as Error).message));}finally{setBusy('');}}
  // Supplementary panel: if the summary cannot load (e.g. before its database update), the rest of the profile still works.
  if(error)return <p className="studio-hint" role="status">Batch, attendance and result summary is not available right now.</p>;
  if(!data)return <div className="so so-loading" aria-busy="true"><span/><span/><span/></div>;
@@ -47,12 +49,14 @@ export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpen
   </div>
   <h4 className="so-h">Batches</h4>
   {data.batches.length?<ul className="so-batches">{data.batches.map(b=><li key={b.batchId}>
-   <div className="so-batch-top"><div><strong>{b.name}</strong><small>{b.code} · joined {day(b.decidedAt??b.requestedAt)}</small></div>
+   <div className="so-batch-top"><div><strong>{b.name}</strong><small>{b.code} · joined {day(b.decidedAt??b.requestedAt)}{b.studentNumber?` · ID ${b.studentNumber}`:''}</small></div>
     <span className="so-pill" data-tone={b.enrollmentStatus}>{ENROLL[b.enrollmentStatus]??b.enrollmentStatus}</span></div>
    <RateBar c={b}/>
    <div className="so-batch-foot">{due(b.outstandingMinor)?<span className="so-due">{minorToBDT(b.outstandingMinor)} due</span>:<span className="so-clear">No fees due</span>}
-    {onOpenBatch&&<button type="button" className="portal-text-button" onClick={()=>onOpenBatch(b.batchId)}>Open batch →</button>}</div>
+    <span className="so-actions">{b.enrollmentStatus==='active'&&<button type="button" className="portal-secondary so-btn" disabled={busy===b.batchId} onClick={()=>void complete(b)}>{busy===b.batchId?'Saving…':'✓ Mark batch completed'}</button>}
+    {onOpenBatch&&<button type="button" className="portal-secondary so-btn" onClick={()=>onOpenBatch(b.batchId)}>Open batch →</button>}</span></div>
   </li>)}</ul>:<p className="studio-hint">Not enrolled in any batch yet.</p>}
+  {note&&<p className="studio-hint" role="status">{note}</p>}
   <div className="so-tabs" role="tablist" aria-label="Student records">{([['attendance','Attendance',data.attendance.length],['results','Results',data.results.length],['assignments','Assignments',data.assignments.length]] as const).map(([id,label,n])=>
    <button key={id} type="button" role="tab" aria-selected={tab===id} className={tab===id?'is-on':''} onClick={()=>setTab(id)}>{label}<small>{n}</small></button>)}</div>
   <div role="tabpanel" aria-label={tab}>

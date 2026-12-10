@@ -1,4 +1,5 @@
 'use client';
+import {BatchIdPanel} from './BatchIdPanel';
 import {FeeAdjustPanel} from './FeeAdjustPanel';
 import {AdmissionFeeBanner} from './AdmissionFeeBanner';
 import {PortalScreen} from './PortalScreen';
@@ -138,6 +139,7 @@ function BatchDetail({batchId,onClose,onChanged,onEdit,onNavigate}:{batchId:stri
    <AdmissionFeeBanner key={"af"+version} batchId={batchId}/>
    <BatchRoster key={version} batchId={batchId} fallback={active.map(s=>({id:s.id,fullName:s.fullName,admissionRoll:s.admissionRoll??null}))} onOpen={(id,name)=>setViewStudent({id,name})}/>
    <FeeAdjustPanel key={"fa"+version} batchId={batchId}/>
+   <BatchIdPanel key={"bid"+version} batchId={batchId}/>
    <section className="mgmt-panel"><h4>Monthly billing</h4><p className="mgmt-hint">Adds the selected month&apos;s tuition fees for active students, including any approved discounts. Students already billed for that month will not be charged again.</p>
     <div className="mgmt-inline"><label>Billing month<input type="month" value={period} onChange={e=>setPeriod(e.target.value)}/></label><button className="portal-primary" disabled={!!busy||!/^\d{4}-\d{2}$/.test(period)} onClick={()=>void act('bill','bill-period',{batchId,period},`${periodLabel(period)} billed: {created} new due(s), {applied} concession(s) applied.`)}>{busy==='bill'?'Billing…':'Add monthly fees'}</button></div>
     <button className="portal-text-button" onClick={()=>onNavigate?.('ledger',batchId)}>View payment history →</button></section>
