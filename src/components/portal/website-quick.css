@@ -1,0 +1,47 @@
+/* Website Admin quick updates: task cards, short forms and the reviews inbox. */
+.wq{display:grid;gap:16px;margin:0 0 28px;padding:20px;border-radius:20px;background:linear-gradient(160deg,#f3faf8,#fff);border:1px solid #dcebe7}
+.wq-head h2{margin:4px 0;font:600 1.5rem/1.2 Georgia,serif;color:#0b3a3a}
+.wq-head p{margin:0;font-size:.88rem;color:#58707a}
+.wq-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.wq-card{position:relative;display:grid;gap:4px;justify-items:start;text-align:left;min-height:112px;padding:16px;border-radius:16px;border:1px solid #dbe8e4;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}
+.wq-card:hover{border-color:#9fcfc6;box-shadow:0 10px 24px -16px #0b6b6266;transform:translateY(-1px)}
+.wq-card.is-on{border-color:#0b796d;box-shadow:0 0 0 2px #0b796d33}
+.wq-card strong{font-size:.98rem;color:#0b3a3a}.wq-card small{font-size:.8rem;color:#5d7480;line-height:1.4}
+.wq-icon{font-size:1.5rem;line-height:1}
+.wq-badge{position:absolute;top:12px;right:12px;min-width:26px;height:26px;padding:0 8px;border-radius:999px;display:grid;place-items:center;background:#c2410c;color:#fff;font-size:.78rem}
+.wq-card:focus-visible,.wq-tabs button:focus-visible,.wq-stars button:focus-visible{outline:3px solid #f4c95d;outline-offset:2px}
+.wq-form{display:grid;gap:12px;padding:18px;border-radius:16px;background:#fff;border:1px solid #dbe8e4}
+.wq-form h3{margin:0;font-size:1.1rem;color:#0b3a3a}
+.wq-form fieldset{display:grid;gap:12px;margin:0;padding:0;border:0;min-width:0}
+.wq-two,.wq-three{display:grid;gap:12px}
+@media(min-width:720px){.wq-two{grid-template-columns:1fr 1fr}.wq-three{grid-template-columns:1fr 1fr 1fr}}
+.wq .wq-field{display:grid;gap:6px;font-size:.82rem;font-weight:700;color:#3b5361;min-width:0}
+.wq-field input,.wq-field select,.wq-field textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid #d6e2df;border-radius:12px;font:inherit;font-size:15px;font-weight:500;background:#fbfdfc}
+.wq-field small{font-weight:500;color:#6b7f8a}
+.wq .wq-check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:.88rem;font-weight:600;color:#3b5361}
+.wq .wq-check input{width:20px;height:20px}
+.wq-stars{display:flex;gap:2px}.wq-stars button{width:44px;height:44px;border:0;background:none;font-size:1.7rem;color:#d5dde0;cursor:pointer}.wq-stars button.is-on{color:#e0a92e}
+.wq-actions{display:flex;justify-content:flex-end}
+.wq-inbox{display:grid;gap:12px}
+.wq-inbox-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.wq-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.wq-tabs button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #d6e2df;background:#fff;font-weight:700;font-size:.85rem;color:#3b5361;cursor:pointer}
+.wq-tabs button b{min-width:22px;padding:1px 6px;border-radius:999px;background:#eef4f2;font-size:.75rem}
+.wq-tabs button.is-on{background:#0b3a3a;border-color:#0b3a3a;color:#fff}.wq-tabs button.is-on b{background:#ffffff26}
+.wq-empty{margin:0;padding:16px;border-radius:12px;background:#f6faf9;color:#58707a;font-size:.9rem}
+.wq-reviews{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.wq-review{display:grid;gap:6px;padding:16px;border-radius:14px;background:#fff;border:1px solid #dbe8e4}
+.wq-review p{margin:0;font-size:.92rem;line-height:1.55;color:#24343e;white-space:pre-wrap;overflow-wrap:anywhere}
+.wq-review small{color:#5d7480}
+.wq-review-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.wq-review-stars{color:#e0a92e;letter-spacing:1px}.wq-review-stars i{font-style:normal;color:#d5dde0}
+.wq-review-title{font-weight:700}
+.wq-pill{padding:2px 10px;border-radius:999px;background:#e6f7f0;color:#075d4d;font-size:.75rem;font-weight:700}
+.wq-review-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.mgmt-btn-danger{color:#b42318!important;border-color:#f1c6bd!important}
+@media(prefers-reduced-motion:reduce){.wq-card{transition:none}.wq-card:hover{transform:none}}
+.wq .wq-check{grid-template-columns:none;justify-content:flex-start;text-align:left;flex-direction:row}
+/* With the quick-updates hub on top, the overview scrolls as one page instead of a fixed-height editor. */
+.context-cms.is-overview{height:auto}
+.context-cms.is-overview>*{flex-shrink:0}
+.context-cms.is-overview .cms-context-grid{min-height:560px}

@@ -22,6 +22,7 @@ import {PublishedVideo} from './PublishedVideo';
 import {youtubeVideoId} from '@/client/cms-video.mjs';
 import {SiteDiscovery} from './SiteDiscovery';
 import {GuardianReviews} from './GuardianReviews';
+import {ReviewSubmit} from './ReviewSubmit';
 import {SuccessCarousel} from './SuccessCarousel';
 import {WallOfFame,type FamePeriod} from './WallOfFame';
 import {VideoTheater,type TheaterClass} from './VideoTheater';
@@ -85,6 +86,7 @@ function Cards({section,kind='cards',limit,ui={},reviewMode='grid',interval,page
  return <section className={`tale-block tale-block-${kind}`} id={`section-${section.id}`} data-page={page} data-count={items.length}>
   <div className="tale-section-title"><span className="tale-eyebrow">{eyebrowFor(ui,kind,page)}</span><h2>{section.heading}</h2>{section.body&&<p>{section.body}</p>}</div><TypedContent section={section}/>
   {items.length>0&&(kind==='courses'?<CoursePosterFan items={items} motion={ui.__motion!=='off'}/>:kind==='reviews'?<GuardianReviews items={items} mode={reviewMode==='carousel'&&items.length>=3?'wall':reviewMode} intervalSeconds={interval} motion={ui.__motion!=='off'}/>:kind==='results'&&reviewMode==='carousel'?<SuccessCarousel items={items} intervalSeconds={interval} motion={ui.__motion!=='off'}/>:<div className={`tale-cards tale-cards-${kind}`}>{items.map((i,index)=><Card item={i} index={index} kind={kind} section={section} ui={ui} key={i.id}/>)}</div>)}
+  {kind==='reviews'&&<ReviewSubmit compact={reviewMode==='carousel'}/>}
  </section>;
 }
 /** Contact details appear only when verified; otherwise a clear, non-deceptive status card points to what does work. */

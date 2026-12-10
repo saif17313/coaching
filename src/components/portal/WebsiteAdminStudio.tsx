@@ -96,6 +96,8 @@ function WebsiteCmsStudio({target}:{target?:{id?:string;sectionId?:string;surfac
   return()=>controller.abort();
  },[checkWriteStatus]);
  const refreshPages=useCallback(async()=>{setPages(safeItems(await cmsFetch('pages')));},[]);
+ // Quick updates (Website overview) change pages outside this editor: reload the page list and tree.
+ useEffect(()=>{const reload=()=>{void refreshPages().catch(()=>{});};window.addEventListener('educentre:cms-changed',reload);return()=>window.removeEventListener('educentre:cms-changed',reload);},[refreshPages]);
  const refreshMedia=useCallback(async()=>{setMedia(safeMedia(await cmsFetch('media')));},[]);
  const refreshSettings=useCallback(async()=>{
   const next=await cmsFetch('settings') as SettingsData;

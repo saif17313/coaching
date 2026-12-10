@@ -43,6 +43,7 @@ export const TEACHER_READS={
  'admission-fee-status':{rpc:'coaching_admission_fee_status',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
  'batch-id-status':{rpc:'coaching_batch_id_status',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
  'alert-rules':{rpc:'coaching_alert_overrides_read',keys:[],args:()=>({})},
+ 'review-inbox':{rpc:'coaching_review_inbox',keys:['status','limit','offset'],args:q=>({p_status:filter(q,'status',v=>['pending','approved','rejected','hidden'].includes(v)),...page(q,50)})},
  'material-scope':{rpc:'coaching_material_scope_read',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
  'student-overview':{rpc:'coaching_student_overview',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
  'payment-ledger':{rpc:'coaching_teacher_payment_ledger',keys:['period','batchId','status','method','q','studentId','limit','offset'],args:q=>({
@@ -145,6 +146,8 @@ function validSession(data,create){
 export const TEACHER_COMMANDS={
  'subject-write':{rpc:'coaching_subject_write',valid:b=>only(b,['action','subjectId','title','code'])&&oneOf(b.action,['rename','remove'])&&isUuid(b.subjectId)&&(b.action==='remove'?b.title===null&&b.code===null:text(b.title,120,2)&&(b.code===null||(typeof b.code==='string'&&/^[A-Za-z0-9_-]{1,32}$/.test(b.code)))),
   args:(b,op)=>({p_action:b.action,p_subject_id:b.subjectId,p_title:b.title,p_code:b.code,p_operation_id:op})},
+ 'review-decide':{rpc:'coaching_review_decide',valid:b=>only(b,['reviewId','action'])&&isUuid(b.reviewId)&&oneOf(b.action,['approve','reject','hide','feature','unfeature']),args:(b,op)=>({p_review_id:b.reviewId,p_action:b.action,p_operation_id:op})},
+ 'review-intake':{rpc:'coaching_review_intake_set',valid:b=>only(b,['open'])&&typeof b.open==='boolean',args:b=>({p_open:b.open})},
  'syllabus-remove':{rpc:'coaching_syllabus_unit_remove',valid:b=>only(b,['unitId'])&&isUuid(b.unitId),args:(b,op)=>({p_unit_id:b.unitId,p_operation_id:op})},
  'alert-rules':{rpc:'coaching_alert_override_write',valid:b=>only(b,['scope','targetId','settings'])&&oneOf(b.scope,['batch','student'])&&isUuid(b.targetId)&&plain(b.settings)&&Object.keys(b.settings).length<=9
    &&Object.entries(b.settings).every(([k,v])=>(['enabled','feeOverdue','smsGuardian','smsStudent'].includes(k)&&typeof v==='boolean')||(['absenceStreak','missedExamStreak','lowResultStreak'].includes(k)&&int(v,1,30))||(['lowResultPercent','lowAttendancePercent'].includes(k)&&int(v,1,99))),
@@ -302,7 +305,7 @@ const KNOWN=new Map(Object.entries({
  INVALID_SESSION:400,INVALID_SESSION_TRANSITION:409,SESSION_NOT_FOUND:404,SESSION_IN_FUTURE:409,
  INVALID_SYLLABUS:400,PARENT_SUBJECT_MISMATCH:400,SYLLABUS_DEPTH_EXCEEDED:409,SYLLABUS_TOO_LARGE:409,COMPLETION_IN_FUTURE:400,INVALID_FILTER:400,
  INVALID_PAYMENT:400,ALLOCATION_TOTAL_MISMATCH:400,PAYMENT_EXCEEDS_BALANCE:409,PAYMENT_REFERENCE_EXISTS:409,DUE_NOT_FOUND:404,PAYMENT_REPORT_NOT_FOUND:404,PAYMENT_REPORT_REVIEWED:409,
- REVISION_CONFLICT:409,CASH_DAY_CLOSED:409,CHARGE_ALREADY_ASSIGNED:409,LOGIN_NOT_LINKED:409,LOGIN_INVITE_PENDING:409,GUARDIAN_LOCKED:409,SUBJECT_NOT_FOUND:404,SUBJECT_CODE_EXISTS:409,UNIT_NOT_FOUND:404,ID_SPACE_FULL:409,PREFIX_IN_USE:409,PREFIX_TAKEN:409,ENROLLMENT_NOT_ACTIVE:409,INVALID_AMOUNT:400,NOTHING_TO_WAIVE:409,MONTH_NOT_BILLED:409,NO_ADMISSION_FEE:409,ADMISSION_FEE_ALREADY_CHARGED:409,INVALID_UNIT:400,INVALID_WINDOW:400,MATERIAL_NOT_FOUND:404,STAFF_ONLY_FIELD:403,INVALID_MOBILE:400,ONE_BATCH_ONLY:409,ADMISSION_FEE_REQUIRED:409,INVALID_EMAIL:400,INVALID_EXAM:400,ADMISSION_NOT_CREATED:409,IDENTITY_NOTE_REQUIRED:400,CASH_DAY_NOT_CLOSED:409,CASH_REASON_REQUIRED:400,
+ REVISION_CONFLICT:409,CASH_DAY_CLOSED:409,CHARGE_ALREADY_ASSIGNED:409,LOGIN_NOT_LINKED:409,LOGIN_INVITE_PENDING:409,GUARDIAN_LOCKED:409,REVIEW_NOT_FOUND:404,REVIEW_NOT_APPROVED:409,SUBJECT_NOT_FOUND:404,SUBJECT_CODE_EXISTS:409,UNIT_NOT_FOUND:404,ID_SPACE_FULL:409,PREFIX_IN_USE:409,PREFIX_TAKEN:409,ENROLLMENT_NOT_ACTIVE:409,INVALID_AMOUNT:400,NOTHING_TO_WAIVE:409,MONTH_NOT_BILLED:409,NO_ADMISSION_FEE:409,ADMISSION_FEE_ALREADY_CHARGED:409,INVALID_UNIT:400,INVALID_WINDOW:400,MATERIAL_NOT_FOUND:404,STAFF_ONLY_FIELD:403,INVALID_MOBILE:400,ONE_BATCH_ONLY:409,ADMISSION_FEE_REQUIRED:409,INVALID_EMAIL:400,INVALID_EXAM:400,ADMISSION_NOT_CREATED:409,IDENTITY_NOTE_REQUIRED:400,CASH_DAY_NOT_CLOSED:409,CASH_REASON_REQUIRED:400,
 }));
 /** Maps a PostgREST RPC error body to a safe status/code; unknown errors never leak details. */
 export function managementFailure(status,body){
