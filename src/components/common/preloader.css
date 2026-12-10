@@ -119,3 +119,9 @@
  .ec-preloader{transition:opacity .25s ease,visibility 0s linear .28s}
  .ec-preloader[data-state="exit"] .ec-pre-stage{transform:none}
 }
+/* Faint formula backdrop (2026-12-10) */
+.ec-pre-formulas{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ec-pre-formulas span{position:absolute;white-space:nowrap;font:italic 600 clamp(13px,1.6vw,22px)/1 Georgia,'Times New Roman',serif;color:#071d42;opacity:.07;animation:ec-formula 9s ease-in-out infinite alternate}
+.ec-pre-formulas span:nth-child(odd){animation-delay:-3s}.ec-pre-formulas span:nth-child(3n){color:#b08341;opacity:.1}
+@keyframes ec-formula{to{translate:0 -10px}}
+@media(prefers-reduced-motion:reduce){.ec-pre-formulas span{animation:none}}

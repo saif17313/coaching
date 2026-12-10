@@ -25,6 +25,8 @@ const DECIDE=`(function(){var s=document.currentScript,el=s&&s.parentNode,play=f
 const MOTES:[string,string,number,number][]=[['9%','68%',.9,3],['16%','28%',2.2,2],['24%','86%',3.6,2.5],['31%','14%',1.4,2],['69%','18%',2.8,2.5],['77%','80%',1.1,3],['86%','36%',4.2,2],['92%','62%',1.9,2.5],['6%','42%',4.8,2],['61%','90%',3.2,2],['43%','9%',5.1,2],['54%','84%',.7,2.5]];
 const TICKS=[.25,.5,.75];
 
+/** Faint mathematics formulas behind the loader (decorative). */
+const FORMULAS:[string,string,string,number][]=[['a² + b² = c²','6%','14%',-6],['∫ f(x) dx','72%','10%',4],['sin²θ + cos²θ = 1','58%','78%',-3],['Σ n = n(n+1)/2','10%','70%',5],['x = (−b ± √(b²−4ac)) / 2a','30%','88%',0],['π ≈ 3.1416','82%','46%',-8],['lim₍ₓ→₀₎ sin x / x = 1','4%','42%',3],['dy/dx','86%','82%',6],['log ab = log a + log b','40%','6%',-2]];
 export function EduCentrePreloader(){
  const rootRef=useRef<HTMLDivElement>(null),barRef=useRef<HTMLDivElement>(null),percentRef=useRef<HTMLSpanElement>(null),statusRef=useRef<HTMLSpanElement>(null),skipRef=useRef<HTMLButtonElement>(null);
  useEffect(()=>{
@@ -99,6 +101,7 @@ export function EduCentrePreloader(){
     <path d="M-40 610C200 600 420 700 560 930" stroke="url(#ec-ribbon-b)" strokeWidth="1" pathLength={1}/>
     <path d="M1240 930C1330 770 1470 660 1660 630" stroke="url(#ec-ribbon-a)" strokeWidth=".9" pathLength={1}/>
    </svg>
+   <div className="ec-pre-formulas">{FORMULAS.map(([t,x,y,r])=><span key={t} style={{left:x,top:y,transform:`rotate(${r}deg)`}}>{t}</span>)}</div>
    {MOTES.map(([x,y,d,s])=><span key={x+y} className="ec-pre-mote" style={{'--x':x,'--y':y,'--d':`${d}s`,'--s':`${s}px`} as CSSProperties}/>)}
   </div>
   <div className="ec-pre-stage">
