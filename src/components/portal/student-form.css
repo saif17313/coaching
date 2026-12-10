@@ -52,3 +52,11 @@
 .sf-hint{margin:0;color:var(--sf-muted);font-size:.86rem}
 .sf-ro-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 0}.sf-ro-grid div{min-width:0}.sf-ro-grid dt{font-size:.72rem;color:var(--sf-muted);text-transform:uppercase;letter-spacing:.06em}.sf-ro-grid dd{margin:2px 0 0;font-weight:700;color:var(--sf-ink);overflow-wrap:anywhere}
 .sf-field input[aria-invalid=true]{border-color:#d9534f}
+/* Student profile tabs: the Save bar stays on screen while editing (also on phones, above the bottom menu). */
+.profile-savebar{margin-top:8px}
+.profile-savebar .studio-actions{margin:0;flex-wrap:nowrap}
+.profile-savebar.is-dirty span{color:#8a5a00;font-weight:700}
+@media(max-width:520px){.profile-savebar{flex-wrap:wrap}.profile-savebar .studio-actions{width:100%}.profile-savebar .studio-actions button{flex:1}}
+/* Unsaved profile changes: the Save bar floats at the bottom of the screen wherever the page is scrolled. */
+.profile-savebar.is-dirty{position:fixed;z-index:60;left:auto;right:24px;bottom:20px;width:min(560px,calc(100vw - 48px));margin:0;background:#fffdf6;box-shadow:0 18px 40px -18px #0b3a3a80}
+@media(max-width:900px){.profile-savebar.is-dirty{left:12px;right:12px;width:auto;bottom:calc(76px + env(safe-area-inset-bottom))}}

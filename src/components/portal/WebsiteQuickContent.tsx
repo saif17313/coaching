@@ -1,4 +1,5 @@
 'use client';
+import {shrinkImage} from '@/client/shrink-image';
 import {useCallback,useEffect,useState,type FormEvent,type ReactNode} from 'react';
 import {cmsFetch,validateCmsPage} from '@/client/cms-studio.mjs';
 import {readApiJson,MAX_UPLOAD_BYTES} from '@/client/api-response.mjs';
@@ -56,7 +57,7 @@ async function featureOnHome(itemId:string,period:string,carousel:boolean){
   page=await step(page,'fields',{sectionId:success.id,payload:{sectionKey:'HOME_STUDENT_SUCCESS',content:{...success.content,selectedStudentIds:[itemId,...ids].slice(0,30)},itemId:null}});changed=true;}
  return changed?finish(page,clean):true;
 }
-async function uploadPhoto(file:File,alt:string):Promise<string>{
+async function uploadPhoto(original:File,alt:string):Promise<string>{const file=await shrinkImage(original);
  if(!['image/jpeg','image/png','image/webp','image/avif'].includes(file.type)||!file.size||file.size>MAX_UPLOAD_BYTES)throw Error('Choose a JPEG, PNG or WebP photo up to 4 MB.');
  const r=await fetch('/api/v1/teacher/website/media/upload',{method:'POST',headers:{'Content-Type':file.type,'x-musa-ui':'1','Idempotency-Key':crypto.randomUUID(),'x-media-id':crypto.randomUUID(),'x-media-alt':alt.slice(0,200)},body:file});
  const j=await readApiJson(r,{rejectHttpErrors:false}) as {success?:boolean;data?:{id?:string};error?:{code?:string}}|null;

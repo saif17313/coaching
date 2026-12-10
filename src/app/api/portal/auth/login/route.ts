@@ -3,6 +3,7 @@ import {NextRequest,NextResponse} from 'next/server';
 import {verifyActiveActor} from '@/server/http/production-read-adapter';
 import {COOKIE_NAME,allowedBrowserMutation,safeSupabaseAuthConfig,validAccessToken,verifyLoginBody} from '@/server/browser-session.mjs';
 import {isStudentNumber,resolveStudentLoginEmail} from '@/server/student-number-login.mjs';
+import {rateLimited} from '@/server/public-verify';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const deny=(status:number,code:string)=>NextResponse.json({success:false,error:{code}},{status,headers:{'Cache-Control':'no-store'}});
@@ -12,6 +13,9 @@ export async function POST(request:NextRequest){
  let input:unknown;
  try{const text=await request.text();if(text.length>1024)return deny(413,'BODY_TOO_LARGE');input=JSON.parse(text);}catch{return deny(400,'INVALID_CREDENTIALS');}
  if(!verifyLoginBody(input))return deny(400,'INVALID_CREDENTIALS');
+ // Password guessing: Supabase sees this server's address, not the visitor's, so limit here per visitor and per account.
+ const ip=(request.headers.get('x-forwarded-for')??'').split(',')[0].trim()||'local';
+ if(rateLimited('login-ip:'+ip,30,10*60000)||rateLimited('login-id:'+input.email.trim().toLowerCase(),10,15*60000))return deny(429,'TOO_MANY_ATTEMPTS');
  try{
   const {root,key}=safeSupabaseAuthConfig(process.env);
   const byStudentNumber=isStudentNumber(input.email);

@@ -1,4 +1,5 @@
 'use client';
+import {shrinkImage} from '@/client/shrink-image';
 import {MAX_UPLOAD_BYTES,readApiJson} from '@/client/api-response.mjs';
 import {useState,useRef} from 'react';
 import Image from 'next/image';
@@ -40,8 +41,9 @@ export function CmsImageField({
   const selectedMedia = readyMedia.find(m => m.id === value);
   const previewUrl = value ? `/api/v1/teacher/website/media/${value}/preview` : null;
 
-  async function handleFileUpload(file: File) {
-    if (!file) return;
+  async function handleFileUpload(original: File) {
+    if (!original) return;
+    const file = await shrinkImage(original);
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type)) {
       setError('Please select a JPEG, PNG, WebP or AVIF image.');
       return;

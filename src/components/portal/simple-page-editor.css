@@ -1,0 +1,64 @@
+/* Simple page editor (Website Admin): plain cards, one Save per change, large touch targets. */
+.sp{display:grid;gap:16px;min-width:0}
+.sp-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+.sp-head h2{margin:4px 0;font:600 1.6rem/1.2 Georgia,serif;color:#0b3a3a}
+.sp-head p{margin:0;font-size:.9rem;color:#58707a;max-width:640px}
+.sp-warn{margin:0;padding:10px 14px;border-radius:12px;background:#fff8ec;border:1px solid #f1d9ae;color:#7a5410;font-size:.88rem}
+.sp-notice{position:sticky;top:8px;z-index:5;margin:0}
+.sp-empty,.sp-note{margin:0;padding:12px 14px;border-radius:12px;background:#f3f8f7;color:#4b6470;font-size:.88rem;line-height:1.5}
+.sp-section{display:grid;gap:12px;padding:18px;border-radius:18px;background:#fff;border:1px solid #dbe8e4;box-shadow:0 10px 28px -24px #0b3a3a66;scroll-margin-top:90px}
+.sp-section.is-hidden{background:#fafcfb;border-style:dashed}
+.sp-section-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.sp-section-head h3{margin:2px 0 0;font-size:1.08rem;color:#0b3a3a;overflow-wrap:anywhere}
+.sp-kind{font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#0b796d}
+.sp-chip{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:#eef2f1;color:#5d7480;font-size:.72rem;font-weight:700}
+.sp-tools,.sp-card-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sp-icon{min-width:40px;padding:0 10px}
+.sp-switch{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #d6e2df;background:#f6faf9;font-size:.82rem;font-weight:700;color:#3b5361;cursor:pointer}
+.sp-switch input{width:18px;height:18px;accent-color:#0b796d}
+.sp-form,.sp-card-editor{display:grid;gap:12px;padding:16px;border-radius:14px;background:#f6faf9;border:1px solid #dbe8e4}
+.sp-card-editor h4{margin:0;color:#0b3a3a}
+.sp-field{display:grid;gap:6px;font-size:.84rem;font-weight:700;color:#3b5361;min-width:0}
+.sp-field input,.sp-field textarea,.sp-typed input,.sp-typed textarea,.sp-typed select{width:100%;min-height:44px;padding:8px 12px;border:1px solid #d6e2df;border-radius:12px;font:inherit;font-size:16px;font-weight:500;background:#fff;color:#14232f}
+.sp-field textarea,.sp-typed textarea{min-height:90px;line-height:1.5}
+.sp-typed{display:grid;gap:10px}
+.sp-typed .studio-form{display:grid;gap:10px}
+.sp-typed label{display:grid;gap:6px;font-size:.84rem;font-weight:700;color:#3b5361}
+.sp-check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;color:#3b5361}
+.sp-check input{width:20px;height:20px;accent-color:#0b796d}
+.sp-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.sp-actions button{min-width:110px}
+.sp-cards{display:grid;gap:10px}
+.sp-card{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px;border-radius:14px;border:1px solid #e2ece9;background:#fff}
+.sp-card.is-hidden{opacity:.7;border-style:dashed}
+.sp-thumb{width:56px;height:56px;border-radius:12px;object-fit:cover;background:#eef4f2}
+.sp-thumb-empty{display:grid;place-items:center;font:700 1.3rem Georgia,serif;color:#0b796d}
+.sp-card-text{display:grid;gap:2px;min-width:0}
+.sp-card-text strong{color:#14232f;overflow-wrap:anywhere}
+.sp-card-text small{color:#5d7480;overflow-wrap:anywhere}
+.sp-add-card{justify-self:start}
+.sp-remove-photo{justify-self:start}
+.sp-add{display:flex;justify-content:center;padding:8px 0 24px}
+.sp-add-grid{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+.sp-add-grid span{font-weight:700;color:#3b5361}
+@media(max-width:700px){
+ .sp-section{padding:14px}
+ .sp-card{grid-template-columns:48px minmax(0,1fr)}
+ .sp-card-tools{grid-column:1/-1;justify-content:flex-end}
+ .sp-thumb{width:48px;height:48px}
+ .sp-actions button{flex:1}
+}
+@media(pointer:coarse){.sp-icon,.sp-switch{min-height:44px;min-width:44px}}
+/* Simple mode and overview scroll as a normal page (the advanced editor keeps its fixed-height layout). */
+.portal-shell:has(.context-cms.is-flow) .portal-workspace{height:auto;overflow:visible}
+.portal-shell:has(.context-cms.is-flow) .portal-main{overflow:visible}
+.context-cms.is-flow{height:auto}
+.context-cms.is-flow>*{flex-shrink:0}
+.cms-mode-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.cms-mode-bar .sp-switch{background:#fff}
+/* In simple mode the draft bar, the four expert tabs and the expert grid are not shown. */
+.context-cms.is-simple .cms-context-bar,.context-cms.is-simple .cms-editor-tabs{display:none}
+.context-cms.is-flow.is-simple:not(.is-overview) .cms-context-grid{display:none}
+/* Portal-wide label rules stack inputs on phones; these toggles stay on one line. */
+.portal-shell .context-cms label.sp-switch,.portal-shell .context-cms label.sp-check{display:inline-flex;flex-direction:row;grid-template-columns:none;align-items:center;justify-content:flex-start;gap:8px;text-align:left;width:auto}
+.portal-shell .context-cms label.sp-check{display:flex}

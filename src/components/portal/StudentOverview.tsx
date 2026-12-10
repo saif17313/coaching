@@ -99,7 +99,7 @@ export function BatchRoster({batchId,onOpen,fallback=[]}:{batchId:string;onOpen:
     <span className="so-main"><strong>{r.fullName}</strong><small>{r.admissionRoll??'ID pending'}{r.enrollmentStatus!=='active'?' · '+(ENROLL[r.enrollmentStatus]??r.enrollmentStatus):''}</small></span>
     {!limited&&<span className="so-roster-stats"><b data-tone={p===null?'none':p>=80?'good':p>=60?'mid':'low'}>{p===null?'—':p+'%'}</b>{due(r.outstandingMinor)?<small className="so-due">{minorToBDT(r.outstandingMinor)}</small>:<small>Clear</small>}</span>}
     <span className="so-chev" aria-hidden="true">›</span></button></li>;})}</ul>
-   :<p className="studio-hint">{rows.length?'No Students match.':'No Students enrolled yet. Use Quick admission or Enrollments to add them.'}</p>}
+   :<p className="studio-hint">{rows.length?'No Students match.':'No Students enrolled yet. Use New admission or Enrollments to add them.'}</p>}
   </>}
  </section>;
 }

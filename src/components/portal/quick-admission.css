@@ -36,3 +36,5 @@
 .qa-chips button.is-on{background:var(--v4-ink);border-color:var(--v4-ink);color:#fff}
 .qa-chips button:focus-visible{outline:3px solid var(--v4-gold);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.qa-chips button{transition:none}}
+.mode-explain{margin:0 0 12px}
+.mode-explain-inline{margin:8px 0 0;font-size:.88rem;color:var(--v4-muted)}

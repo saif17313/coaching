@@ -12,6 +12,17 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Baseline security headers for every page and API response. Camera stays allowed for this site only
+      // (ID-card QR scanning); the website may be framed only by itself (Website Admin live preview).
+      { source: "/:path*", headers: [
+        { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests" },
+        { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+      ] },
       { source: "/verify/:path*", headers: [
         { key: "Cache-Control", value: "private, no-store" },
         { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },

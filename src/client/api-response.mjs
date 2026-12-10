@@ -3,6 +3,7 @@ export {MAX_UPLOAD_BYTES, UPLOAD_SIZE_LABEL} from '../shared/upload-limits.mjs';
 
 const messages = {
  INVALID_CREDENTIALS: 'The email address, Student ID or password is incorrect. Please check and try again.',
+ TOO_MANY_ATTEMPTS: 'Too many sign-in attempts. Please wait 15 minutes and try again.',
  UNAUTHORIZED: 'Your session has expired. Please sign in again.',
  FORBIDDEN: 'Your account does not have permission to do this.',
  INVALID_MATERIAL_SIZE: 'Choose a file of 4 MB or smaller. Compress the file or split it into smaller files.',

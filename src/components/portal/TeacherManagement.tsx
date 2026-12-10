@@ -156,7 +156,7 @@ export function TeacherManagement({mode,onNavigate,onSelectBatch}:{mode:Mode;onN
   <div className="teacher-ops-note" role="note">Active Teacher access is required. Account activation and enrollment approval are separate actions.</div>
   {notice&&<div className="portal-success" role="status">{notice}</div>}
   {error&&<div className="portal-alert" role="alert">{error}</div>}
-  {mode==='enrollments'&&<>  <div className="teacher-ops-filters"><label>Search current page<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by name, code or ID"/></label>
+  {mode==='enrollments'&&<>  <p className="qa-note mode-explain"><b>Batch requests</b> = a Student asking to join a batch (class group). A new Student is first admitted once (<b>New admission</b>: profile, guardian, Student ID); every batch they join later is a request here. Approve it when the batch’s fee rule is met.</p><div className="teacher-ops-filters"><label>Search current page<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by name, code or ID"/></label>
     <label>Status<select value={filter} onChange={e=>{setFilter(e.target.value);setOffset(0);}}>{stateOptions.enrollments.map(s=><option key={s} value={s}>{s?roleLabel(s):'All statuses'}</option>)}</select></label>
     <span className="teacher-ops-count">{items.length} records on this page</span>
   </div></>}

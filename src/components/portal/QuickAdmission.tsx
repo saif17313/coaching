@@ -46,8 +46,8 @@ export function QuickAdmission({onOpenIdCard}:{onOpenIdCard?:(studentId:string)=
  function close(){setStudentId(null);setStatus(null);setStep(0);setStarted(false);refresh();}
 
  if(!started)return <section className="v4 of qa" aria-labelledby="qa-title">
-  <header className="v4-head"><div><span className="portal-kicker">QUICK ADMISSION · দ্রুত ভর্তি</span><h3 id="qa-title">Admit a new Student</h3>
-   <p>Four short steps: Student → batch → fees → review. Every step is saved as you go, so you can stop and continue later on any device.</p></div></header>
+  <header className="v4-head"><div><span className="portal-kicker">NEW ADMISSION · নতুন ভর্তি</span><h3 id="qa-title">Admit a new Student</h3>
+   <p>Four short steps: Student → batch → fees → review. Every step is saved as you go, so you can stop and continue later on any device.</p><p className="mode-explain-inline"><b>Admission</b> registers the Student once (profile, guardian, Student ID). The <b>batch</b> step sends a batch request — the same requests you see under <b>Batch requests</b>.</p></div></header>
   <button type="button" className="portal-primary qa-start" onClick={()=>{setStarted(true);setStep(0);}}>Start a new admission</button>
   {error&&<div className="portal-alert" role="alert">{error}</div>}
   {unfinished&&unfinished.length>0&&<><h4 className="qa-sub">Continue an unfinished admission</h4><ul className="v4-rows">{unfinished.map(u=><li key={u.studentId}><button type="button" className="v4-row v4-row-button of-hit" onClick={()=>open(u.studentId,u.pendingBatches?2:1)}>
