@@ -21,7 +21,6 @@ import type {NavItem,SiteItem,SitePage,SiteSection,SiteSettings} from '@/server/
 import {PublishedVideo} from './PublishedVideo';
 import {youtubeVideoId} from '@/client/cms-video.mjs';
 import {SiteDiscovery} from './SiteDiscovery';
-import {ReferenceCourseCarousel} from './ReferenceCourseCarousel';
 import {GuardianReviews} from './GuardianReviews';
 import {SuccessCarousel} from './SuccessCarousel';
 import {WallOfFame,type FamePeriod} from './WallOfFame';
@@ -85,7 +84,7 @@ function Cards({section,kind='cards',limit,ui={},reviewMode='grid',interval,page
  const items=visibleItems(section).slice(0,limit??30);
  return <section className={`tale-block tale-block-${kind}`} id={`section-${section.id}`} data-page={page} data-count={items.length}>
   <div className="tale-section-title"><span className="tale-eyebrow">{eyebrowFor(ui,kind,page)}</span><h2>{section.heading}</h2>{section.body&&<p>{section.body}</p>}</div><TypedContent section={section}/>
-  {items.length>0&&(kind==='courses'?<ReferenceCourseCarousel items={items} labels={ui}/>:kind==='reviews'?<GuardianReviews items={items} mode={reviewMode==='carousel'&&items.length>=3?'wall':reviewMode} intervalSeconds={interval} motion={ui.__motion!=='off'}/>:kind==='results'&&reviewMode==='carousel'?<SuccessCarousel items={items} intervalSeconds={interval} motion={ui.__motion!=='off'}/>:<div className={`tale-cards tale-cards-${kind}`}>{items.map((i,index)=><Card item={i} index={index} kind={kind} section={section} ui={ui} key={i.id}/>)}</div>)}
+  {items.length>0&&(kind==='courses'?<CoursePosterFan items={items} motion={ui.__motion!=='off'}/>:kind==='reviews'?<GuardianReviews items={items} mode={reviewMode==='carousel'&&items.length>=3?'wall':reviewMode} intervalSeconds={interval} motion={ui.__motion!=='off'}/>:kind==='results'&&reviewMode==='carousel'?<SuccessCarousel items={items} intervalSeconds={interval} motion={ui.__motion!=='off'}/>:<div className={`tale-cards tale-cards-${kind}`}>{items.map((i,index)=><Card item={i} index={index} kind={kind} section={section} ui={ui} key={i.id}/>)}</div>)}
  </section>;
 }
 /** Contact details appear only when verified; otherwise a clear, non-deceptive status card points to what does work. */
@@ -149,7 +148,8 @@ function Home({page,related,ui={},site={}}:{page:SitePage;related:Record<string,
  const months=Array.isArray(achievements?.content?.months)?achievements.content.months as {title?:unknown;description?:unknown;selectedStudentIds?:unknown}[]:[];
  const famePeriods:FamePeriod[]=months.length?months.map(m=>({title:typeof m.title==='string'?m.title:'',description:typeof m.description==='string'?m.description:'',items:(Array.isArray(m.selectedStudentIds)?m.selectedStudentIds:[]).map(id=>resultItems.get(String(id))).filter((x):x is NonNullable<typeof x>=>Boolean(x))}))
   :achievements&&visibleItems(achievements).length?[{title:achievements.heading||'This month',description:'',items:visibleItems(achievements)}]:[];
- const theaterClasses:TheaterClass[]=videoSection?.sectionKey==='HOME_YOUTUBE_CLASSES'&&Array.isArray(videoSection.content?.classes)?(videoSection.content.classes as Record<string,unknown>[]).map(r=>({title:String(r.title??''),description:String(r.description??''),url:String(r.url??''),duration:String(r.duration??'')})):[];
+ const typedClasses:TheaterClass[]=videoSection?.sectionKey==='HOME_YOUTUBE_CLASSES'&&Array.isArray(videoSection.content?.classes)?(videoSection.content.classes as Record<string,unknown>[]).map(r=>({title:String(r.title??''),description:String(r.description??''),url:String(r.url??''),duration:String(r.duration??'')})):[];
+ const theaterClasses:TheaterClass[]=typedClasses.length?typedClasses:[...new Map(videos.map(x=>[x.url??'',{title:plainTitle(x.title),description:x.description,url:x.url??'',duration:''}] as const)).values()];
  const mentorFields=teacher?.content??{};
  const mentorMedia=visibleItems(teacher).find(item=>item.mediaId&&uuid.test(item.mediaId));
  const renderedHomeIds=new Set(HOME_SECTIONS.flatMap(definition=>{const row=resolveHomeSection(definition.key,page,related);return row?.sourceSlug==='home'&&row.section?[row.section.id]:[];}));

@@ -33,3 +33,7 @@
  .tale-cards-why .tale-card:hover,.tale-cards-gallery .tale-card:hover .tale-card-media{transform:none}
 }
 @media(hover:none){.tale-cards-why .tale-card:hover{transform:none}}
+
+/* Screen-reader-only text on the public site (carousel announcements, select labels). */
+.tale-site .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.tale-mentor-tag{z-index:3}
