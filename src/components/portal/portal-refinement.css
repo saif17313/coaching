@@ -205,3 +205,7 @@ button.portal-text-button:disabled,button.of-link:disabled{opacity:.5;cursor:not
 button.portal-text-button[aria-label="Dismiss"]{min-width:36px;padding:0;border-radius:50%}
 @media(pointer:coarse){button.portal-text-button,a.portal-text-button,button.of-link,.ms-quick button{min-height:44px}button.portal-text-button[aria-label="Dismiss"]{min-width:44px}}
 @media(prefers-reduced-motion:reduce){button.portal-text-button,a.portal-text-button,button.of-link,.ms-quick button{transition:none}}
+
+/* Chapter tag on study materials (Teacher and Student). */
+.mat-chapter{display:inline-flex;align-items:center;gap:6px;width:fit-content;max-width:100%;margin:4px 0;padding:4px 10px;border-radius:999px;background:#eef6f4;border:1px solid #cfe3df;color:#0b5f5a;font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.mat-chapter[data-done]{background:#e6f7f0;border-color:#b8e4d4;color:#075d4d}

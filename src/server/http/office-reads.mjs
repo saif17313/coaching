@@ -11,7 +11,7 @@ const deny=(status,code)=>{const error=new Error(code);error.status=status;error
 const exact=(x,keys)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).length===keys.length&&Object.keys(x).every(k=>keys.includes(k));
 const send=(status,body)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store','Vary':'Authorization','X-Content-Type-Options':'nosniff'}});
 const TABLES={
- materials:{table:'batch_contents',cols:'id,batch_id,upload_id,title,description,status,release_at,created_at,updated_at',sort:'created_at.desc',statuses:['draft','published','archived'],scope:'batch',role:'teacher'},
+ materials:{table:'batch_contents',cols:'id,batch_id,upload_id,syllabus_unit_id,title,description,status,release_at,created_at,updated_at',sort:'created_at.desc',statuses:['draft','published','archived'],scope:'batch',role:'teacher'},
  announcements:{table:'announcements',cols:'id,batch_id,title,body,status,visible_from,created_at,updated_at',sort:'created_at.desc',statuses:['draft','published','archived'],scope:'batch',role:'teacher'},
  feePlans:{table:'fee_plans',cols:'id,batch_id,bill_period,amount_minor,currency,due_on,label,created_at',sort:'created_at.desc',scope:'batch',role:'teacher'},
  batchDues:{table:'monthly_dues',cols:'id,fee_plan_id,student_id,batch_id,bill_period,amount_minor,currency,created_at',sort:'created_at.desc',scope:'batch',role:'teacher'},
@@ -24,7 +24,7 @@ const TABLES={
  teacherNotifications:{table:'notifications',cols:'id,recipient_id,title,body,read_at,created_at',sort:'created_at.desc',scope:'notice',role:'teacher'},
  myNotifications:{table:'notifications',cols:'id,recipient_id,title,body,read_at,created_at',sort:'created_at.desc',scope:'notice',role:'student'},
  audit:{table:'audit_logs',cols:'id,actor_id,action,entity_id,occurred_at',sort:'occurred_at.desc',scope:'audit',role:'teacher'},
- studentMaterials:{table:'batch_contents',cols:'id,batch_id,upload_id,title,description,status,release_at,created_at,updated_at',sort:'created_at.desc',scope:'studentBatch',role:'student'},
+ studentMaterials:{table:'batch_contents',cols:'id,batch_id,upload_id,syllabus_unit_id,title,description,status,release_at,created_at,updated_at',sort:'created_at.desc',scope:'studentBatch',role:'student'},
  studentAnnouncements:{table:'announcements',cols:'id,batch_id,title,body,status,visible_from,created_at,updated_at',sort:'created_at.desc',scope:'studentBatch',role:'student'},
 };
 function convert(table,r){
@@ -35,7 +35,7 @@ function convert(table,r){
  for(const k of keys){
   const v=r[k];
   if(['batch_id','student_id','fee_plan_id','due_id','actor_id','entity_id','recipient_id','upload_id'].includes(k)&&!id(v))deny(502,'UPSTREAM_DATA_INVALID');
-  if(k==='payment_id'&&v!==null&&!id(v))deny(502,'UPSTREAM_DATA_INVALID');
+  if((k==='payment_id'||k==='syllabus_unit_id')&&v!==null&&!id(v))deny(502,'UPSTREAM_DATA_INVALID');
   if(['created_at','updated_at','occurred_at'].includes(k)&&!stamp(v))deny(502,'UPSTREAM_DATA_INVALID');
   if(['release_at','visible_from','read_at'].includes(k)&&!optionalStamp(v))deny(502,'UPSTREAM_DATA_INVALID');
   if(['amount_minor'].includes(k)&&!amount(v))deny(502,'UPSTREAM_DATA_INVALID');

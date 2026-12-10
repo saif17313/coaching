@@ -5,15 +5,17 @@ import './student-overview.css';
 
 type Scope={materials:{id:string;unitId:string|null;availableUntil:string|null;excluded:string[]}[];units:{id:string;title:string;subject:string;parentId:string|null}[];students:{id:string;name:string;studentNumber:string}[]};
 const cache=new Map<string,Promise<Scope>>();
+/** Drop the cached scope of a batch after its materials changed elsewhere. */
+export function forgetScope(batchId:string){cache.delete(batchId);}
 const local=(iso:string|null)=>iso?new Date(new Date(iso).getTime()-new Date(iso).getTimezoneOffset()*60000).toISOString().slice(0,16):'';
 
 /** Chapter, "visible until" and excluded Students for one material (everyone else in the batch sees it). */
-export function MaterialScopeEditor({batchId,contentId}:{batchId:string;contentId:string}){
+export function MaterialScopeEditor({batchId,contentId,onSaved}:{batchId:string;contentId:string;onSaved?:()=>void}){
  const [open,setOpen]=useState(false),[scope,setScope]=useState<Scope|null>(null),[unit,setUnit]=useState(''),[until,setUntil]=useState(''),[excluded,setExcluded]=useState<string[]>([]),[q,setQ]=useState(''),[busy,setBusy]=useState(false),[msg,setMsg]=useState('');
  async function load(){setOpen(true);if(scope)return;try{if(!cache.has(batchId))cache.set(batchId,managementRead<Scope>('material-scope',{batchId}));const s=await cache.get(batchId)!;setScope(s);
   const m=s.materials.find(x=>x.id===contentId);setUnit(m?.unitId??'');setUntil(local(m?.availableUntil??null));setExcluded(m?.excluded??[]);}catch(e){setMsg(friendlyError((e as Error).message));}}
  const shown=useMemo(()=>(scope?.students??[]).filter(s=>!q.trim()||(s.name+' '+s.studentNumber).toLowerCase().includes(q.trim().toLowerCase())),[scope,q]);
- async function save(){setBusy(true);setMsg('');try{await managementCommand('material-scope',{contentId,unitId:unit||null,availableUntil:until?new Date(until).toISOString():null,excluded},crypto.randomUUID());cache.delete(batchId);setMsg('Saved ✓');}
+ async function save(){setBusy(true);setMsg('');try{await managementCommand('material-scope',{contentId,unitId:unit||null,availableUntil:until?new Date(until).toISOString():null,excluded},crypto.randomUUID());cache.delete(batchId);setMsg('Saved ✓');onSaved?.();}
   catch(e){setMsg(friendlyError((e as Error).message));}finally{setBusy(false);}}
  if(!open)return <button type="button" className="portal-secondary" onClick={()=>void load()}>Chapter &amp; who can see</button>;
  const total=scope?.students.length??0;

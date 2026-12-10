@@ -6,6 +6,7 @@ import {StudentProgressPanel} from './StudentPerformanceCharts';
 import {PortalScreen} from './PortalScreen';
 import {StudentExamHistory} from './StudentAcademicRecord';
 import {SyllabusPlanner} from './TeacherAcademicPlanner';
+import {chapterIndex,type ChapterInfo} from './chapter-index';
 import {StudentWorkflowPanel} from './StudentWorkflowPanel';
 import {StudentAdmissionProfile} from './StudentAdmissionProfile';
 import {useEffect,useState,type FormEvent,type ReactNode} from 'react';
@@ -46,6 +47,8 @@ function Tag({children}:{children:ReactNode}){return <span className="student-ta
 export function StudentExperience({mode,batchId,batchName,billPeriod,onNavigate,onSelectBatch}:{mode:Mode;batchId:string;batchName:string;billPeriod:string;onNavigate:(next:Mode)=>void;onSelectBatch:(id:string)=>void}){
  const [offset,setOffset]=useState(0),[version,setVersion]=useState(0),[data,setData]=useState<unknown>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [subject,setSubject]=useState(''),[syllabus,setSyllabus]=useState<StudentItem[]>([]),[syllabusLoading,setSyllabusLoading]=useState(false),[openAssignment,setOpenAssignment]=useState(''),[assignment,setAssignment]=useState<RecordData|null>(null),[own,setOwn]=useState<RecordData|null>(null),[answer,setAnswer]=useState(''),[saving,setSaving]=useState(false);
+ const [chapters,setChapters]=useState<Map<string,ChapterInfo>>(new Map());
+ useEffect(()=>{if(mode!=='materials'||!batchId)return;let live=true;chapterIndex(batchId,'student').then(m=>{if(live)setChapters(m);}).catch(()=>{});return()=>{live=false;};},[mode,batchId]);
  const today=new Date();const [from,setFrom]=useState(()=>today.toISOString().slice(0,10)),[to,setTo]=useState(()=>new Date(today.getTime()+14*86400000).toISOString().slice(0,10));
  const spec=sections.find(x=>x.id===mode)||sections[0],requiresBatch=batchesModes.has(mode),hasBatch=!requiresBatch||!!batchId;
  const paged=['batches','subjects','routine','assignments','exams','materials','announcements','results','notifications'].includes(mode);
@@ -86,7 +89,7 @@ export function StudentExperience({mode,batchId,batchName,billPeriod,onNavigate,
    {mode==='routine'&&<div className="student-grid">{items.map(x=><article className="student-record" key={x.id}><Tag>{weekdays[Number(x.dayOfWeek)]||'Class'}</Tag><h4>{clock(x.startMinute)} – {clock(x.endMinute)}</h4><p>{str(x.room)||'Room to be confirmed'}</p><small>Subject · {short(str(x.subjectId))}</small></article>)}</div>}
    {mode==='assignments'&&<div className="student-grid">{items.map(x=><article className="student-record" key={x.id}><Tag>{str(x.status)}</Tag><h4>{str(x.title)}</h4><p>Deadline: {showTime(x.dueAt)}</p><small>Maximum {String(x.maxPoints)} points</small><button className="portal-secondary" onClick={()=>void detail(x.id)}>Open assignment ↗</button></article>)}</div>}
    {mode==='exams'&&<StudentExamHistory batchId={batchId}/>}
-   {mode==='materials'&&<div className="student-grid">{items.map(x=><article className="student-record" key={x.id}><Tag>{str(x.status)}</Tag><h4>{str(x.title)}</h4><p>{str(x.description)||'Course study material'}</p><small>Released {showTime(x.releaseAt)}</small><p><a className="portal-secondary" download href={`/api/v1/student/materials/${x.id}/file`}>Download PDF</a></p></article>)}</div>}
+   {mode==='materials'&&<div className="student-grid">{items.map(x=><article className="student-record" key={x.id}><Tag>{str(x.status)}</Tag><h4>{str(x.title)}</h4>{(()=>{const c=chapters.get(str(x.syllabusUnitId));return c?<span className="mat-chapter" data-done={c.completed||undefined}>📘 {c.subject} · {c.label}{c.completed?' · ✓ completed':''}</span>:null;})()}<p>{str(x.description)||'Course study material'}</p><small>{x.releaseAt?`Released ${showTime(x.releaseAt)}`:'Available now'}</small><p><a className="portal-secondary" download href={`/api/v1/student/materials/${x.id}/file`}>Download PDF</a></p></article>)}</div>}
    {mode==='announcements'&&<div className="student-items">{items.map(x=><article key={x.id} className="student-item student-notice"><Tag>Announcement</Tag><div><h4>{str(x.title)}</h4><p>{str(x.body)}</p><small>{showTime(x.visibleFrom||x.createdAt)}</small></div></article>)}</div>}
    {mode==='notifications'&&<div className="student-items">{items.map(x=><article key={x.id} className={'student-item student-notice '+(!x.readAt?'unread':'')}><span aria-hidden="true" className="student-notification-dot">{x.readAt?'✓':'●'}</span><div><h4>{str(x.title)}</h4><p>{str(x.body)}</p><small>{showTime(x.createdAt)}</small></div>{!x.readAt&&<button disabled={saving} className="portal-secondary" onClick={()=>void readNotice(x)}>Mark read</button>}</article>)}</div>}
    {mode==='results'&&<div className="student-grid">{items.map(x=><article key={x.id} className="student-result"><Tag>Published result</Tag><h4>{str(x.examTitle)}</h4><p>{showTime(x.scheduledAt)}</p><div><strong>{String(x.marks)} / {String(x.maxMarks)}</strong><span>Rank #{String(x.rank)}</span></div></article>)}</div>}

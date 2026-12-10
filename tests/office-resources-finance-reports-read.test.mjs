@@ -9,7 +9,7 @@ const fixtures={
  batches:[{id:batch,code:'B-01',name:'Batch One',capacity:25,is_archived:false}],
  profiles:[{id:student,role:'student',full_name:'Student One',account_status:'active'}],
  enrollments:[{id:U(13),student_id:student,batch_id:batch,status:'active'}],
- batch_contents:[{id:content,batch_id:batch,upload_id:upload,title:'PDF Module',description:'Chapter one',status:'published',release_at:yesterday,created_at:now,updated_at:now}],
+ batch_contents:[{id:content,batch_id:batch,upload_id:upload,syllabus_unit_id:null,title:'PDF Module',description:'Chapter one',status:'published',release_at:yesterday,created_at:now,updated_at:now}],
  announcements:[{id:ann,batch_id:batch,title:'New Classes',body:'Next week',status:'published',visible_from:yesterday,created_at:now,updated_at:now}],
  fee_plans:[{id:plan,batch_id:batch,bill_period:'2026-10',amount_minor:120000,currency:'BDT',due_on:'2026-10-25',label:'October Fees',created_at:now}],
  monthly_dues:[{id:due,fee_plan_id:plan,student_id:student,batch_id:batch,bill_period:'2026-10',amount_minor:120000,currency:'BDT',created_at:now}],
