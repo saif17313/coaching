@@ -17,7 +17,7 @@
 .so-batch-top strong{font-size:.95rem;overflow-wrap:anywhere}
 .so-batch-top small,.so-batch-foot{font-size:.75rem;color:#5a7682}
 .so-batch-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.so-batch-foot .portal-text-button{min-height:32px;font-size:.8rem}
+.so-batch-foot .portal-text-button{font-size:.8rem}
 .so-rate{display:grid;gap:4px}
 .so-rate-track{height:6px;border-radius:9px;background:#edf3f1;overflow:hidden}
 .so-rate-track span{display:block;height:100%;border-radius:9px;background:#0a8f7d}

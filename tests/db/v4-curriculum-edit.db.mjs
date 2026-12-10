@@ -1,0 +1,30 @@
+import {freshDb,as} from './pglite-harness.mjs';
+import assert from 'node:assert/strict';
+import {randomUUID as id} from 'node:crypto';
+
+// Subjects and chapters can be renamed and removed (hidden, history kept); chapters marked completed count in progress.
+const {db}=await freshDb();
+await db.exec('alter table public.enrollments disable trigger enrollment_owner_rules');
+const q=async(sql,p=[])=>(await db.query(sql,p)).rows;
+const T=id(),S=id();for(const [u,e] of [[T,'t@x.test'],[S,'s@x.test']])await q(`insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())`,[u,e]);
+await q(`update public.profiles set role='teacher',account_status='active',full_name='Office' where id=$1`,[T]);await q(`update public.profiles set account_status='active',full_name='Rahim' where id=$1`,[S]);
+const [{b:B}]=await q(`insert into public.batches(code,name,capacity) values('HM','HSC Math',30) returning id b`);
+await q(`insert into public.enrollments(student_id,batch_id,status,decided_at) values($1,$2,'active',now())`,[S,B]);
+const [{s:SUB}]=await q(`insert into public.academic_subjects(batch_id,code,title,created_by) values($1,'HM','Higher Mathematics',$2) returning id s`,[B,T]);
+const [{s:SUB2}]=await q(`insert into public.academic_subjects(batch_id,code,title,created_by) values($1,'PHY','Physics',$2) returning id s`,[B,T]);
+const unit=async(title,pos,parent=null)=>(await q(`insert into public.syllabus_units(subject_id,title,position,parent_id) values($1,$2,$3,$4) returning id`,[SUB,title,pos,parent]))[0].id;
+const C1=await unit('Matrix',1),C2=await unit('Vectors',2),T1=await unit('Determinants',3,C1);
+await as(db,T,`select public.coaching_subject_write('rename',$1,'Higher Math 1st Paper','HM1',$2)`,[SUB,id()]);
+await as(db,T,`select public.coaching_syllabus_unit_write('status',$1,null,$2,$3)`,[C2,JSON.stringify({status:'completed'}),id()]);
+let p=(await as(db,T,`select public.coaching_batch_syllabus_progress($1) r`,[B]))[0].r;
+const hm=p.subjects.find(s=>s.id===SUB);assert.equal(hm.title,'Higher Math 1st Paper');assert.equal(hm.code,'HM1');assert.equal(hm.progressBasisPoints,5000,'one of two leaf units done');
+await as(db,T,`select public.coaching_syllabus_unit_remove($1,$2)`,[C1,id()]);
+p=(await as(db,T,`select public.coaching_batch_syllabus_progress($1) r`,[B]))[0].r;
+assert.deepEqual(p.subjects.find(s=>s.id===SUB).chapters.map(c=>c.title),['Vectors'],'removed chapter (and its topic) hidden');assert.equal(p.subjects.find(s=>s.id===SUB).progressBasisPoints,10000);
+assert.equal((await q(`select status from public.syllabus_units where id=$1`,[T1]))[0].status,'removed','topic removed with its chapter, row kept');
+await as(db,T,`select public.coaching_subject_write('remove',$1,null,null,$2)`,[SUB2,id()]);
+assert.deepEqual((await as(db,S,`select public.coaching_batch_syllabus_progress($1) r`,[B]))[0].r.subjects.map(s=>s.code),['HM1'],'Student no longer sees the removed subject');
+assert.equal((await as(db,S,`select count(*)::int n from public.academic_subjects where batch_id=$1`,[B]))[0].n,1);
+await assert.rejects(as(db,T,`select public.coaching_subject_write('rename',$1,'X',null,$2)`,[SUB,id()]),/INVALID_INPUT/);
+await assert.rejects(as(db,S,`select public.coaching_syllabus_unit_remove($1,$2)`,[C2,id()]),/FORBIDDEN/);
+console.log('v4 curriculum edit: ok');

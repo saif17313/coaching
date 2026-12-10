@@ -196,3 +196,12 @@
 .portal-shell .premium-table-actions .portal-primary,.portal-shell .premium-table-actions .portal-secondary{min-height:32px;padding:6px 12px;font-size:11px;line-height:1.2;box-shadow:none;white-space:nowrap}
 .portal-shell .mgmt-batch-actions{align-items:center}
 .portal-shell .mgmt-batch-actions>.portal-primary,.portal-shell .mgmt-batch-actions>.portal-secondary{min-height:36px;padding:7px 14px;font-size:12px;line-height:1.2}
+
+/* Link-looking actions are real buttons: bordered, tinted, at least 36px tall (44px on touch screens). */
+button.portal-text-button,a.portal-text-button,button.of-link,.ms-quick button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #cfe3df;border-radius:10px;background:#f1f8f6;color:#0b6b62;font-size:12.5px;font-weight:750;line-height:1.2;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+button.portal-text-button:hover,a.portal-text-button:hover,button.of-link:hover,.ms-quick button:hover{background:#e3f2ee;border-color:#9fcfc6;box-shadow:0 4px 12px #0b6b621a}
+button.portal-text-button:focus-visible,a.portal-text-button:focus-visible,button.of-link:focus-visible,.ms-quick button:focus-visible{outline:3px solid #f4c95d;outline-offset:2px}
+button.portal-text-button:disabled,button.of-link:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+button.portal-text-button[aria-label="Dismiss"]{min-width:36px;padding:0;border-radius:50%}
+@media(pointer:coarse){button.portal-text-button,a.portal-text-button,button.of-link,.ms-quick button{min-height:44px}button.portal-text-button[aria-label="Dismiss"]{min-width:44px}}
+@media(prefers-reduced-motion:reduce){button.portal-text-button,a.portal-text-button,button.of-link,.ms-quick button{transition:none}}

@@ -123,3 +123,12 @@
  .portal-shell .premium-filterbar select{max-width:none!important;min-height:42px!important;width:100%}
  .portal-shell .premium-metrics{grid-template-columns:1fr 1fr!important;gap:8px!important}
 }
+/* Syllabus actions (2026-12-10): real buttons, a clear "Completed" mark, remove. */
+.mgmt-unit-actions{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}
+.mgmt-subject header .mgmt-unit-actions{margin:8px 0 0}
+.mgmt-btn{min-height:34px;padding:6px 12px!important;font-size:12.5px!important;border-radius:10px!important}
+.mgmt-btn-danger{color:#b3392b!important;border-color:#f1c9c1!important}.mgmt-btn-danger:hover{background:#fdf0ed!important}
+.mgmt-done{min-height:34px;padding:6px 12px;border-radius:999px;border:1px solid #cfe2de;background:#fff;color:#0b5f5a;font-weight:800;font-size:12.5px;cursor:pointer}
+.mgmt-done.is-done{background:#e3f6ee;border-color:#9fd9c3;color:#11724f}
+.mgmt-chapters li[data-status=completed]>.mgmt-unit-row .mgmt-unit-title::before{content:"✓ ";color:#11724f;font-weight:900}
+.mgmt-topics li{display:flex;flex-wrap:wrap;align-items:center;gap:8px}

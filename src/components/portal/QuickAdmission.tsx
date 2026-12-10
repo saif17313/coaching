@@ -19,6 +19,7 @@ type Form={fullName:string;className:string;phone:string;schoolName:string;guard
 const EMPTY:Form={fullName:'',className:'',phone:'',schoolName:'',guardianName:'',relationship:'',guardianMobile:''};
 const REASON:Record<string,string>={same_phone:'Same phone number',same_name:'Same name',same_guardian_mobile:'Same guardian mobile (may be a sibling)'};
 const STEPS=['Student','Batch','Fees','Review'] as const;
+const CLASSES=['Eight','Nine','Ten','HSC'],RELATIONS=['Father','Mother','Brother','Sister','Other'];
 const DRAFT_KEY='v4.admission.form';
 const dhakaMonth=()=>new Date(Date.now()+6*3600000).toISOString().slice(0,7);
 // Enrollment routes return lowercase codes ("admission review required"); explain the gate instead.
@@ -97,8 +98,10 @@ function StudentStep({studentId,status,onCreated,onOpenExisting,onSaved}:{studen
  const field=(k:keyof Form,label:string,opts:{req?:boolean;type?:string;mode?:'tel'|'text';ph?:string;max?:number}={})=><label className="qa-field"><span>{label}{opts.req&&<b aria-hidden="true"> *</b>}</span>
   <input value={form[k]} required={opts.req} inputMode={opts.mode} type={opts.type??'text'} maxLength={opts.max??160} placeholder={opts.ph} autoComplete="off" onChange={e=>set(k,e.target.value)}/></label>;
  return <div className="qa-step">
-  <div className="qa-grid">{field('fullName','Student name',{req:true,ph:'e.g. Tania Islam'})}{field('className','Class',{req:true,ph:'e.g. Class 9',max:80})}{field('phone','Student phone',{mode:'tel',max:30})}
-   {field('schoolName','School',{max:200})}{field('guardianName','Guardian name',{req:true})}{field('relationship','Relationship',{ph:'Father / Mother',max:80})}{field('guardianMobile','Guardian mobile',{req:true,mode:'tel',max:30,ph:'01XXXXXXXXX'})}</div>
+  <div className="qa-grid">{field('fullName','Student name',{req:true,ph:'e.g. Tania Islam'})}{field('phone','Student phone',{mode:'tel',max:30})}
+   <ChipField label="Class" required value={form.className} options={CLASSES} otherLabel="Other class" placeholder="e.g. Class 7" onChange={v=>set('className',v)}/>
+   {field('schoolName','School',{max:200})}{field('guardianName','Guardian name',{req:true})}{field('guardianMobile','Guardian mobile',{req:true,mode:'tel',max:30,ph:'01XXXXXXXXX'})}
+   <ChipField label="Guardian is the Student's" value={form.relationship} options={RELATIONS} otherLabel="Relation" placeholder="e.g. Uncle" onChange={v=>set('relationship',v)}/></div>
   {candidates&&<div className="qa-dupes" role="alert"><h4>Is this Student already registered?</h4><ul className="v4-rows">{candidates.map(c=><li key={c.studentId} className="v4-row qa-dupe"><span className="v4-row-name"><strong>{c.name} <small>{c.studentNumber}</small></strong>
     <small>{c.className}{c.guardianName?' · guardian '+c.guardianName:''}</small><small className="of-warn">{c.reasons.map(r=>REASON[r]).join(' · ')}</small></span>
     <button type="button" className="portal-secondary" onClick={()=>onOpenExisting(c.studentId)}>Use this record</button></li>)}</ul>
@@ -108,6 +111,17 @@ function StudentStep({studentId,status,onCreated,onOpenExisting,onSaved}:{studen
   <div className="v4-sticky-actions">{studentId?<button type="button" className="portal-primary" disabled={busy||!valid} onClick={()=>void update()}>{busy?'Saving…':'Save and continue'}</button>
    :<button type="button" className="portal-primary" disabled={busy||!valid} onClick={()=>void(partial?create():check())}>{busy?'Checking…':partial?'Try again':'Check and create Student'}</button>}</div>
  </div>;
+}
+
+/** Tap a common answer; "Other" opens a short text box. A value that is not one of the options counts as Other. */
+function ChipField({label,value,options,onChange,required,otherLabel,placeholder}:{label:string;value:string;options:string[];onChange:(v:string)=>void;required?:boolean;otherLabel:string;placeholder:string}){
+ const named=options.filter(o=>o!=='Other');
+ const [other,setOther]=useState(()=>!!value&&!named.includes(value));
+ const isOther=other||(!!value&&!named.includes(value));
+ return <div className="qa-field qa-chipfield" role="group" aria-label={label}><span>{label}{required&&<b aria-hidden="true"> *</b>}</span>
+  <div className="qa-chips">{named.map(o=><button key={o} type="button" aria-pressed={value===o&&!isOther} className={value===o&&!isOther?'is-on':''} onClick={()=>{setOther(false);onChange(o);}}>{o}</button>)}
+   <button type="button" aria-pressed={isOther} className={isOther?'is-on':''} onClick={()=>{setOther(true);if(named.includes(value))onChange('');}}>Other</button></div>
+  {isOther&&<input aria-label={otherLabel} value={value} maxLength={80} placeholder={placeholder} autoComplete="off" autoFocus onChange={e=>onChange(e.target.value)}/>}</div>;
 }
 
 function BatchStep({studentId,status,onChanged,onNext}:{studentId:string;status:Status|null;onChanged:()=>void;onNext:()=>void}){

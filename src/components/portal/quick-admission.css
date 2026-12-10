@@ -27,3 +27,12 @@
 .qa-gate-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#eef4f2;font-weight:800;font-size:.85rem}
 .qa-gate.is-ok .qa-gate-n{background:var(--v4-present);color:#fff}
 .qa-actions{display:flex;flex-wrap:wrap;gap:6px}
+
+/* Tap chips for class and guardian relation (Other opens a text box). */
+.qa-chipfield{align-content:start}
+.qa-chips{display:flex;flex-wrap:wrap;gap:6px}
+.qa-chips button{min-height:44px;min-width:64px;padding:0 16px;border-radius:999px;border:1px solid var(--v4-line);background:#fff;color:var(--v4-ink);font-weight:700;font-size:.9rem;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.qa-chips button:hover{border-color:var(--v4-ink)}
+.qa-chips button.is-on{background:var(--v4-ink);border-color:var(--v4-ink);color:#fff}
+.qa-chips button:focus-visible{outline:3px solid var(--v4-gold);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.qa-chips button{transition:none}}
