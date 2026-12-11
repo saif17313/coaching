@@ -1,0 +1,29 @@
+/* Hub page for a main menu option, and the grouped sidebar with dropdowns. */
+.nav-hub{display:grid;gap:16px}
+.nav-hub header h2{margin:0;font:600 1.6rem/1.2 Georgia,serif;color:#0b3a3a}.nav-hub header p{margin:4px 0 0;color:#58707a}
+.nav-hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.nav-hub-card{display:grid;gap:6px;justify-items:start;text-align:left;min-height:132px;padding:18px;border-radius:18px;border:1px solid #dbe8e4;background:#fff;cursor:pointer;box-shadow:0 10px 28px -26px #0b3a3a66;transition:border-color .15s,box-shadow .15s,transform .15s}
+.nav-hub-card:hover{border-color:#9fcfc6;box-shadow:0 16px 32px -22px #0b6b6266;transform:translateY(-1px)}
+.nav-hub-card:focus-visible{outline:3px solid #f4c95d;outline-offset:2px}
+.nav-hub-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#e6f3ef;color:#0b6b62}
+.nav-hub-card strong{font-size:1rem;color:#0b3a3a}.nav-hub-card small{font-size:.82rem;color:#5d7480;line-height:1.4}
+.nav-hub-go{margin-top:auto;font-size:.8rem;font-weight:800;color:#0b796d}
+.portal-nav-tree{display:grid;gap:2px}
+.pnt-group{display:grid}
+.pnt-row{display:flex;align-items:center;gap:2px}
+.pnt-row .portal-nav-link{flex:1}
+.pnt-caret{width:34px;min-width:34px;height:40px;border:0;border-radius:10px;background:none;color:#9fc2c2;cursor:pointer;font-size:12px}
+.pnt-caret:hover{background:#ffffff14;color:#fff}
+.pnt-caret:focus-visible{outline:2px solid #f4c95d}
+.pnt-children{display:grid;gap:1px;margin:2px 0 6px;padding-left:30px}
+.pnt-children .portal-nav-link{min-height:36px;padding:7px 12px;font-size:12.5px}
+@media(prefers-reduced-motion:reduce){.nav-hub-card{transition:none}.nav-hub-card:hover{transform:none}}
+
+/* Payments at a glance (Payments hub). */
+.pay-snap{display:grid;gap:12px}
+.pay-snap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.pay-tile{display:grid;gap:4px;justify-items:start;text-align:left;padding:16px;border-radius:16px;border:1px solid #dbe8e4;background:linear-gradient(160deg,#f3faf8,#fff);cursor:pointer}
+.pay-tile small{font-size:.78rem;font-weight:700;color:#5d7480}.pay-tile strong{font-size:1.45rem;color:#0b6b62;font-variant-numeric:tabular-nums}.pay-tile span{font-size:.78rem;color:#5d7480}
+.pay-tile.is-bad strong{color:#b42318}
+.pay-tile:focus-visible{outline:3px solid #f4c95d;outline-offset:2px}
+.pay-snap-actions{display:flex;flex-wrap:wrap;gap:10px}

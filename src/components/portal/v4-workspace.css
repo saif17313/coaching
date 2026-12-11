@@ -122,3 +122,8 @@
 .v4-code p{margin:0}
 .v4-code-value{display:block;font:800 clamp(1.5rem,7vw,2.1rem)/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--v4-ink);text-align:center;padding:10px;background:#fff;border-radius:12px;user-select:all}
 .v4-muted-line{margin:0;color:var(--v4-muted);font-size:.85rem}
+
+/* ID card photo (or the placeholder) beside the name. */
+.v4-idcard-person{display:flex;gap:10px;align-items:center;min-width:0}
+.v4-idcard-person>div{min-width:0}
+.v4-idcard-photo{width:58px;height:58px;border-radius:10px;object-fit:cover;background:#cfe7e2;flex-shrink:0;border:2px solid #ffffff55}

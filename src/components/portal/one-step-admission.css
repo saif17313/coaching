@@ -1,0 +1,14 @@
+/* New admission in one form. */
+.osa{display:grid;gap:14px}
+.osa fieldset{display:grid;gap:14px;margin:0;padding:0;border:0;min-width:0}
+.osa-h{margin:6px 0 0;padding-top:12px;border-top:1px solid var(--v4-line,#dbe8e4);font-size:.95rem;color:var(--v4-ink,#0b3a3a)}
+.osa-h:first-child{border-top:0;padding-top:0;margin-top:0}
+.osa select{min-height:46px;padding:8px 12px;border:1px solid var(--v4-line,#d6e2df);border-radius:12px;font-size:16px;background:#fff}
+.osa-photo small,.osa .qa-field small{font-weight:500;color:var(--v4-muted,#5d7480)}
+.osa-submit{min-width:200px;min-height:50px;font-size:1rem}
+.osa-done{display:grid;gap:14px;justify-items:center;text-align:center;padding:28px 18px;border-radius:20px;background:#fff;border:1px solid #dbe8e4}
+.osa-done h3{margin:0;font:600 1.4rem/1.2 Georgia,serif;color:#0b3a3a}
+.osa-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;max-width:620px;margin:0}
+.osa-facts div{padding:12px;border-radius:14px;background:#f3f8f7}.osa-facts dt{font-size:.75rem;font-weight:700;color:#5d7480}.osa-facts dd{margin:4px 0 0;font-weight:800;font-size:1.05rem;color:#0b3a3a}
+.osa-facts dd.is-due{color:#b42318}
+.osa-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}

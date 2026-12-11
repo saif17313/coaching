@@ -1,0 +1,20 @@
+/** Teacher menu: main options with their sub-pages (sidebar dropdowns, hub pages and the phone "More" sheet). */
+export type NavGroup={id:string;label:string;icon:string;intro:string;items:{id:string;hint:string}[]};
+export const TEACHER_GROUPS:NavGroup[]=[
+ {id:'overview',label:'Overview',icon:'overview',intro:'',items:[{id:'overview',hint:'Today at a glance'}]},
+ {id:'students',label:'Students',icon:'students',intro:'Admit Students, find their records, ID cards and attendance.',items:[
+  {id:'students',hint:'Find a Student, see profile, batches and fees'},{id:'admission',hint:'Admit a new Student in one form'},
+  {id:'idcards',hint:'Print ID cards and scan QR'},{id:'attendance',hint:'Take attendance by class'},{id:'alerts',hint:'Absent, low results or overdue fees'}]},
+ {id:'classes',label:'Batches & classes',icon:'batches',intro:'Batches, subjects, syllabus, routine and study materials.',items:[
+  {id:'batches',hint:'Create and manage batches'},{id:'subjects',hint:'Subjects of a batch'},{id:'syllabus',hint:'Chapters and completion'},
+  {id:'routine',hint:'Weekly class routine'},{id:'calendar',hint:'Holidays, exams and events'},{id:'materials',hint:'PDF notes by chapter'},{id:'announcements',hint:'Notices for a batch'}]},
+ {id:'exams',label:'Exams & results',icon:'exams',intro:'Exams, marks, results, assignments and question papers.',items:[
+  {id:'exams',hint:'Schedule exams and enter marks'},{id:'results',hint:'Publish results'},{id:'assignments',hint:'Homework and submissions'},{id:'questions',hint:'Question bank and papers'}]},
+ {id:'payments',label:'Payments',icon:'collect',intro:'Collect fees, see every payment and what is still due.',items:[
+  {id:'collect',hint:'Take a payment and print the receipt'},{id:'ledger',hint:'Every payment received, with receipts'},{id:'dues',hint:'Who still has to pay'},
+  {id:'verify-payments',hint:'Check bKash / bank payments'},{id:'plans',hint:'Monthly fee for each batch'},{id:'cashclose',hint:'Count the cash at day end'},
+  {id:'finance',hint:'Income, expenses and reports'},{id:'expenses',hint:'Record office expenses'}]},
+ {id:'website',label:'Website',icon:'website',intro:'',items:[{id:'website',hint:'Edit the public website'}]},
+ {id:'admin',label:'Settings',icon:'settings',intro:'Centre settings and the activity log.',items:[{id:'settings',hint:'Admission rules, SMS, alerts and more'},{id:'audit',hint:'Who changed what'}]},
+];
+export const groupOfPage=(pageId:string)=>TEACHER_GROUPS.find(g=>g.items.some(i=>i.id===pageId));

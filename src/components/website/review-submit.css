@@ -38,3 +38,24 @@
 @keyframes rs-pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 @media(max-width:520px){.rs-dialog{border-radius:20px}.rs-dialog form{padding:20px 16px}.rs-actions{flex-direction:column-reverse}.rs-primary,.rs-secondary{width:100%}}
 @media(prefers-reduced-motion:reduce){.rs-open,.rs-stars button{transition:none}.rs-open:hover{transform:none}.rs-done-mark{animation:none}}
+/* Reference layout: two buttons under the reviews, compact popup, toast after sending. */
+.rs-cta{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:12px}
+.rs-all{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:12px;border:1.5px solid var(--ec-navy,#0f2747);color:var(--ec-navy,#0f2747);font-weight:700;text-decoration:none;background:#fff}
+.rs-all:hover{background:#f3f7f8}
+.rs-open{border-radius:12px;min-height:46px}
+.rs-dialog form{position:relative;gap:14px}
+.rs-dialog .rs-close{position:absolute;top:14px;right:14px;width:36px;height:36px}
+.rs-head{display:block;text-align:center;padding-top:6px}
+.rs-head h3{margin:0;font:700 1.4rem/1.2 inherit;color:var(--ec-navy,#0f2747)}
+.rs-head p{margin:6px 0 0;font-size:.85rem;color:#5d7480}
+.rs-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rs-field>span{font-size:.72rem;letter-spacing:.06em;font-weight:800;color:#3b5361}
+.rs-seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:12px;border:1px solid #d6e2df;background:#fff}
+.rs-seg button{min-height:40px;border:0;border-radius:9px;background:none;font-weight:700;color:#3b5361;cursor:pointer}
+.rs-seg button.is-on{background:var(--ec-teal,#0e7c74);color:#fff}
+.rs-dialog .rs-stars button{width:40px;height:44px;font-size:1.7rem}
+.rs-primary{width:100%;min-height:50px;border-radius:12px}
+.rs-toast{position:fixed;top:84px;left:50%;transform:translateX(-50%);z-index:120;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:14px;background:#fff;border:1px solid #cfe3df;box-shadow:0 18px 40px -18px #0f274780;font-weight:600;color:#14232f;animation:rs-pop .3s ease-out}
+.rs-toast span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#16a34a;color:#fff;font-size:.8rem;flex-shrink:0}
+@media(max-width:520px){.rs-row{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.rs-toast{animation:none}}

@@ -23,6 +23,7 @@ import {youtubeVideoId} from '@/client/cms-video.mjs';
 import {SiteDiscovery} from './SiteDiscovery';
 import {GuardianReviews} from './GuardianReviews';
 import {ReviewSubmit} from './ReviewSubmit';
+import {GalleryAlbums} from './GalleryAlbums';
 import {SuccessCarousel} from './SuccessCarousel';
 import {WallOfFame,type FamePeriod} from './WallOfFame';
 import {VideoTheater,type TheaterClass} from './VideoTheater';
@@ -85,8 +86,8 @@ function Cards({section,kind='cards',limit,ui={},reviewMode='grid',interval,page
  const items=visibleItems(section).slice(0,limit??30);
  return <section className={`tale-block tale-block-${kind}`} id={`section-${section.id}`} data-page={page} data-count={items.length}>
   <div className="tale-section-title"><span className="tale-eyebrow">{eyebrowFor(ui,kind,page)}</span><h2>{section.heading}</h2>{section.body&&<p>{section.body}</p>}</div><TypedContent section={section}/>
-  {items.length>0&&(kind==='courses'?<CoursePosterFan items={items} motion={ui.__motion!=='off'}/>:kind==='reviews'?<GuardianReviews items={items} mode={reviewMode==='carousel'&&items.length>=3?'wall':reviewMode} intervalSeconds={interval} motion={ui.__motion!=='off'}/>:kind==='results'&&reviewMode==='carousel'?<SuccessCarousel items={items} intervalSeconds={interval} motion={ui.__motion!=='off'}/>:<div className={`tale-cards tale-cards-${kind}`}>{items.map((i,index)=><Card item={i} index={index} kind={kind} section={section} ui={ui} key={i.id}/>)}</div>)}
-  {kind==='reviews'&&<ReviewSubmit compact={reviewMode==='carousel'}/>}
+  {items.length>0&&(kind==='courses'?<CoursePosterFan items={items} motion={ui.__motion!=='off'}/>:kind==='reviews'?<GuardianReviews items={items} mode={reviewMode==='carousel'&&items.length>=3?'wall':reviewMode} intervalSeconds={interval} motion={ui.__motion!=='off'}/>:kind==='gallery'?<GalleryAlbums items={items} slug={page&&page!=='home'?page:'gallery'} limit={limit} filters={!limit}/>:kind==='results'&&reviewMode==='carousel'?<SuccessCarousel items={items} intervalSeconds={interval} motion={ui.__motion!=='off'}/>:<div className={`tale-cards tale-cards-${kind}`}>{items.map((i,index)=><Card item={i} index={index} kind={kind} section={section} ui={ui} key={i.id}/>)}</div>)}
+  {kind==='reviews'&&<ReviewSubmit compact={reviewMode==='carousel'} showAllLink={page!=='reviews'}/>}
  </section>;
 }
 /** Contact details appear only when verified; otherwise a clear, non-deceptive status card points to what does work. */
@@ -109,7 +110,7 @@ function InfoSection({section,slug,ui={},site={}}:{section:SiteSection;slug:stri
   return <PageHero section={section} slug={slug} title={heading} body={text}>{section.sectionKey&&<TypedContent section={section} omit={['headline','title','description','eyebrow',...HEADER_FIELD_KEYS]}/>}</PageHero>;}
  if(section.sectionKey==='REVIEWS_ITEMS')return <Cards section={section} kind="reviews" ui={ui} page={slug}/>;
  // Typed catalogues keep the same card designs as the classic sections.
- if(section.sectionKey==='RESULTS_STUDENTS'||section.sectionKey==='NEWS_EVENTS_ITEMS')return <Cards section={section} kind={section.kind} ui={ui} page={slug}/>;
+ if(section.sectionKey==='RESULTS_STUDENTS'||section.sectionKey==='NEWS_EVENTS_ITEMS'||section.sectionKey==='GALLERY_ALBUMS')return <Cards section={section} kind={section.kind} ui={ui} page={slug}/>;
  if(section.sectionKey)return <section className={`tale-block tale-info tale-typed-section`} id={`section-${section.id}`}><div className="tale-section-title"><h2>{section.heading}</h2>{section.body&&<p>{section.body}</p>}</div><TypedContent section={section}/>{section.items.length>0&&<div className="tale-cards">{section.items.map((item,index)=><Card key={item.id} item={item} index={index} kind={section.kind} section={section} ui={ui}/>)}</div>}</section>;
 
  if(section.kind==='faq')return <section id={`section-${section.id}`} className="tale-block tale-faq"><div className="tale-section-title"><span className="tale-eyebrow">HELPFUL ANSWERS</span><h2>{section.heading}</h2>{section.body&&<p>{section.body}</p>}</div><TypedContent section={section}/><div className="tale-faq-list">{visibleItems(section).map(x=><details key={x.id}><summary>{x.title}<span>+</span></summary><p>{x.description}</p></details>)}</div></section>;
@@ -169,7 +170,7 @@ function Home({page,related,ui={},site={}}:{page:SitePage;related:Record<string,
   HOME_TOP_STUDENTS:(achievements&&famePeriods.some(p=>p.items.length)?<WallOfFame periods={famePeriods} heading={achievements.heading} intro={achievements.body||undefined}/>:achievements&&<div className="tale-top-students"><TypedContent section={achievements}/><div className="tale-compact-label">✦ STUDENT ACHIEVEMENT SPOTLIGHT</div><div className="tale-top-student-grid">{visibleItems(achievements).slice(0,3).map((item,i)=><div key={item.id}><span>#{String(i+1).padStart(2,'0')}</span><strong>{plainTitle(item.title)}</strong><small>{item.description}</small></div>)}</div></div>),
   HOME_STUDENT_SUCCESS:(results&&<Cards section={results} kind="results" limit={12} ui={ui} reviewMode="carousel"/>),
   HOME_YOUTUBE_CLASSES:(<section id={videoSection?`section-${videoSection.id}`:"homepage-video-classes"} className="tale-block tale-video-showcase"><div className="tale-section-title"><span className="tale-eyebrow">{uiText(ui,'videoEyebrow','WATCH AND LEARN')}</span><h2>{videoSection?.heading||'Video classes'}</h2></div>{theaterClasses.length>0?<VideoTheater classes={theaterClasses} heading={videoSection?.heading||'Video classes'}/>:videoSection?.sectionKey==='HOME_YOUTUBE_CLASSES'&&Array.isArray(videoSection.content?.classes)&&videoSection.content.classes.length>0?<TypedContent section={videoSection}/>:videos.length>0?<div className="tale-cards tale-cards-videos">{videos.map(x=><Card item={x} kind="videos" ui={ui} key={x.id}/>)}</div>:<div className="tale-unpublished-note">{uiText(ui,'videoEmpty','Video lessons will appear here when available.')}</div>}</section>),
-  HOME_TESTIMONIALS:(reviews&&<div className="tale-soft-panel"><Cards section={reviews} kind="reviews" limit={12} ui={ui} reviewMode="carousel" interval={Number(ordered(page).find(s=>s.sectionKey==='HOME_TESTIMONIALS')?.content?.autoplaySeconds)||6}/><div className="tale-centered-link"><Link href={href('reviews')}>{uiText(ui,'allReviews','All student perspectives')} →</Link></div></div>),
+  HOME_TESTIMONIALS:(reviews&&<div className="tale-soft-panel"><Cards section={reviews} kind="reviews" limit={12} ui={ui} reviewMode="carousel" interval={Number(ordered(page).find(s=>s.sectionKey==='HOME_TESTIMONIALS')?.content?.autoplaySeconds)||6}/></div>),
   HOME_NEWS_EVENTS:(news&&visibleItems(news).length>0?<NewsSpotlight items={visibleItems(news).slice(0,5)} heading={news.heading||'News & events'} eyebrow={eyebrowFor(ui,'news')} link={id=>publicItemLink('news',id)} allHref={href('news-events')}/>:null),
   HOME_GALLERY:(gallery&&<div className="tale-soft-panel tale-last-gallery"><Cards section={gallery} kind="gallery" limit={4} ui={ui}/><div className="tale-centered-link"><Link href={href('gallery')}>{uiText(ui,'exploreGallery','Explore gallery')} →</Link></div></div>),
  };

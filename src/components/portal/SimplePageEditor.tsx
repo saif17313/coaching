@@ -26,37 +26,53 @@ function simpleSchema(schema:FieldSchema):FieldSchema{
  if(schema.type==='array'&&schema.items)return {...schema,items:simpleSchema(schema.items)};
  return schema;
 }
+/** The name a non-technical editor sees for a section (sidebar, cards, headings). */
+export function sectionLabel(section:{kind:string;heading:string;sectionKey?:string}){
+ const home=(HOME_SECTIONS as readonly {key:string;label:string}[]).find(x=>x.key===section.sectionKey);
+ return home?.label??(section.sectionKey&&CMS_FORMS[section.sectionKey]?.label)??(section.heading||KIND_LABEL[section.kind]||section.kind);
+}
 const hasFields=(schema?:FieldSchema)=>!!schema&&Object.keys(schema.properties??{}).length>0;
 const message=(e:unknown)=>e instanceof CmsRequestError&&e.code==='REVISION_CONFLICT'?'Someone else changed this page at the same time. The page was reloaded — please try again.':(e as Error)?.message||'Could not save. Please try again.';
 const sorted=<T extends {order:number}>(x:T[])=>x.slice().sort((a,b)=>a.order-b.order);
 
 /** Everyday page editing for non-technical staff: every change is saved and published in one click. */
-export function SimplePageEditor({pageId,media,focusSectionId,onChanged}:{pageId:string;media:Media[];focusSectionId?:string;onChanged:()=>void}){
+export function SimplePageEditor({pageId,media,sectionId,onChanged,onOpenSection}:{pageId:string;media:Media[];sectionId?:string;onChanged:()=>void;onOpenSection:(sectionId:string|null)=>void}){
  const [page,setPage]=useState<Page|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[adding,setAdding]=useState(false);
  const load=useCallback(async()=>validateCmsPage(await cmsFetch('page',{pageId})) as Page,[pageId]);
  useEffect(()=>{let live=true;load().then(p=>{if(live){setPage(p);setError('');}}).catch(e=>{if(live)setError(message(e));});return()=>{live=false;};},[load]);
- useEffect(()=>{if(!focusSectionId||!page)return;document.getElementById('sp-'+focusSectionId)?.scrollIntoView({behavior:'smooth',block:'start'});},[focusSectionId,page]);
+ const [previewKey,setPreviewKey]=useState(0);
+ useEffect(()=>{window.scrollTo({top:0});},[sectionId]);
  /** One fresh read per step keeps the optimistic revision current; the page is published at the end. */
  async function save(done:string,work:(p:Page,step:(p:Page,op:Op,params:Record<string,unknown>&{payload:Record<string,unknown>})=>Promise<Page>)=>Promise<Page>){
   setBusy(true);setError('');setNotice('');
   const step=async(p:Page,op:Op,params:Record<string,unknown>&{payload:Record<string,unknown>})=>{await cmsFetch(op,{...params,pageId,payload:{...params.payload,expectedRevision:p.draftRevision}});return load();};
   try{let p=await load();p=await work(p,step);
    if(p.publishedRevision!==p.draftRevision)await cmsFetch('publish',{pageId,payload:{expectedRevision:p.draftRevision}});
-   setPage(await load());setNotice(done+' — live on the website ✓');onChanged();return true;
+   setPage(await load());setNotice(done+' — live on the website ✓');setPreviewKey(k=>k+1);onChanged();return true;
   }catch(e){setError(message(e));try{setPage(await load());}catch{}return false;}finally{setBusy(false);}
  }
  if(!page)return <div className="sp">{error?<p className="portal-alert" role="alert">{error}</p>:<p role="status">Loading page…</p>}</div>;
  const sections=sorted(page.sections),isHome=page.slug==='home';
  const move=(s:Section,dir:number)=>{const ids=sections.map(x=>x.id),i=ids.indexOf(s.id),j=i+dir;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];
   void save('Order changed',(p,step)=>step(p,'organize',{payload:{action:'sections.reorder',sectionId:null,itemId:null,orderIds:ids}}));};
+ const focused=sectionId?sections.find(x=>x.id===sectionId):undefined;
+ if(sectionId)return <div className="sp">
+  <div className="sp-head"><div><button type="button" className="sp-back" onClick={()=>onOpenSection(null)}>← {page.title}</button><h2>{focused?sectionLabel(focused):'Section not found'}</h2><p>Change the fields and press <b>Save Changes</b> — the website updates right away.</p></div>
+   <a className="portal-secondary" href={isHome?'/':`/site/${page.slug}`} target="_blank" rel="noopener noreferrer">View page ↗</a></div>
+  {error&&<p className="portal-alert" role="alert">{error}</p>}{notice&&<p className="portal-success sp-notice" role="status">{notice}</p>}
+  {focused?<SimpleSection key={focused.id+':'+page.draftRevision} page={page} section={focused} media={media} busy={busy} save={save} isHome={isHome} focused/>:<p className="sp-empty">This section was removed. Choose another one from the menu.</p>}
+  {focused&&<SectionPreview key={focused.id} slug={page.slug} sectionId={focused.id} version={previewKey}/>}
+ </div>;
  return <div className="sp">
   <div className="sp-head"><div><span className="portal-kicker">EDIT PAGE</span><h2>{page.title}</h2><p>Change any text, photo or card below and press <b>Save</b> — it appears on the website right away.</p></div>
    <a className="portal-secondary" href={isHome?'/':`/site/${page.slug}`} target="_blank" rel="noopener noreferrer">View page ↗</a></div>
   {page.publishedRevision!==page.draftRevision&&<p className="sp-warn" role="status">This page has older unpublished edits. They will go live with your next save.</p>}
   {error&&<p className="portal-alert" role="alert">{error}</p>}{notice&&<p className="portal-success sp-notice" role="status">{notice}</p>}
   {sections.length===0&&<p className="sp-empty">This page has no parts yet. Add one below.</p>}
-  {sections.map((s,i)=><SimpleSection key={s.id+':'+page.draftRevision} page={page} section={s} media={media} busy={busy} save={save} isHome={isHome}
-   onUp={i>0&&!isHome?()=>move(s,-1):undefined} onDown={i<sections.length-1&&!isHome?()=>move(s,1):undefined}/>)}
+  <div className="sp-section-grid">{sections.filter(x=>x.sectionKey!=='HOME_LAYOUT').map((x,i)=><article key={x.id} className={'sp-section-card'+(x.visible?'':' is-hidden')}>
+   <div><span className="sp-kind">{KIND_LABEL[x.kind]??x.kind}</span><h3>{sectionLabel(x)}</h3><p>{x.visible?'':'Hidden · '}{x.items.length?`${x.items.length} card${x.items.length>1?'s':''}`:(x.heading&&x.heading!==sectionLabel(x)?x.heading:'Text and settings')}</p></div>
+   <div className="sp-card-tools">{!isHome&&i>0&&<button type="button" className="portal-secondary sp-icon" disabled={busy} aria-label={`Move ${sectionLabel(x)} up`} onClick={()=>move(x,-1)}>↑</button>}{!isHome&&i<sections.length-1&&<button type="button" className="portal-secondary sp-icon" disabled={busy} aria-label={`Move ${sectionLabel(x)} down`} onClick={()=>move(x,1)}>↓</button>}
+    <button type="button" className="portal-primary" onClick={()=>onOpenSection(x.id)}>Manage Section →</button></div></article>)}</div>
   {!isHome&&<div className="sp-add">{adding?<div className="sp-add-grid"><span>Add a new part:</span>{ADDABLE.map(([kind,label])=><button key={kind} type="button" className="portal-secondary" disabled={busy} onClick={()=>{setAdding(false);
     void save(`${label} added`,(p,step)=>step(p,'section',{sectionId:crypto.randomUUID(),payload:{kind,order:Math.max(-1,...p.sections.map(x=>x.order))+1,heading:label==='Text'?'New section':label,body:'',visible:true}}));}}>{label}</button>)}
     <button type="button" className="portal-secondary" onClick={()=>setAdding(false)}>Cancel</button></div>
@@ -65,12 +81,12 @@ export function SimplePageEditor({pageId,media,focusSectionId,onChanged}:{pageId
 }
 
 type SaveFn=(done:string,work:(p:Page,step:(p:Page,op:Op,params:Record<string,unknown>&{payload:Record<string,unknown>})=>Promise<Page>)=>Promise<Page>)=>Promise<boolean>;
-function SimpleSection({page,section,media,busy,save,isHome,onUp,onDown}:{page:Page;section:Section;media:Media[];busy:boolean;save:SaveFn;isHome:boolean;onUp?:()=>void;onDown?:()=>void}){
+function SimpleSection({page,section,media,busy,save,isHome,onUp,onDown,focused=false}:{page:Page;section:Section;media:Media[];busy:boolean;save:SaveFn;isHome:boolean;onUp?:()=>void;onDown?:()=>void;focused?:boolean}){
  const form=section.sectionKey?CMS_FORMS[section.sectionKey]:undefined;
  const shared=HOME_SECTIONS.find((x:{key:string;selection?:string})=>x.key===section.sectionKey&&x.selection) as {source:string;label:string}|undefined;
  const fields=form?simpleSchema(form.section as FieldSchema):undefined,itemFields=form?simpleSchema(form.item as FieldSchema):undefined;
  const label=form?.label??KIND_LABEL[section.kind]??section.kind;
- const [open,setOpen]=useState(false),[heading,setHeading]=useState(section.heading),[body,setBody]=useState(section.body),[content,setContent]=useState<Record<string,unknown>>(section.content??{});
+ const [open,setOpen]=useState(focused),[heading,setHeading]=useState(section.heading),[body,setBody]=useState(section.body),[content,setContent]=useState<Record<string,unknown>>(section.content??{});
  const [editing,setEditing]=useState<string|null>(null),[shown,setShown]=useState(section.visible);
  const words=CARD_WORDS[section.kind]??['Title','Description','card'];
  const items=sorted(section.items),technical=['footer'].includes(section.kind)&&section.sectionKey==='HOME_LAYOUT';
@@ -80,7 +96,7 @@ function SimpleSection({page,section,media,busy,save,isHome,onUp,onDown}:{page:P
  const saveText=()=>save('Saved',async(p,step)=>{
   if(heading!==section.heading||body!==section.body)p=await step(p,'section',{sectionId:section.id,payload:sectionPayload()});
   if(section.sectionKey&&hasFields(fields)&&JSON.stringify(content)!==JSON.stringify(section.content??{}))p=await step(p,'fields',{sectionId:section.id,payload:{sectionKey:section.sectionKey,content,itemId:null}});
-  return p;}).then(ok=>{if(ok)setOpen(false);});
+  return p;}).then(ok=>{if(ok&&!focused)setOpen(false);});
  const remove=()=>{if(window.confirm(`Delete the whole “${section.heading||label}” part and its ${items.length} card(s) from this page? This cannot be undone.`))
   void save('Part deleted',(p,step)=>step(p,'organize',{sectionId:section.id,payload:{action:'section.delete',sectionId:section.id,itemId:null,orderIds:null}}));};
  const moveItem=(it:Item,dir:number)=>{const ids=items.map(x=>x.id),i=ids.indexOf(it.id),j=i+dir;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];
@@ -92,18 +108,18 @@ function SimpleSection({page,section,media,busy,save,isHome,onUp,onDown}:{page:P
   <header className="sp-section-head"><div><span className="sp-kind">{label}</span><h3>{section.heading||label}</h3>{!section.visible&&<span className="sp-chip">Hidden from visitors</span>}</div>
    <div className="sp-tools">{onUp&&<button type="button" className="portal-secondary sp-icon" disabled={busy} aria-label={`Move ${label} up`} onClick={onUp}>↑</button>}{onDown&&<button type="button" className="portal-secondary sp-icon" disabled={busy} aria-label={`Move ${label} down`} onClick={onDown}>↓</button>}
     <label className="sp-switch"><input type="checkbox" checked={shown} disabled={busy} onChange={toggle}/><span>{shown?'Shown':'Hidden'}</span></label>
-    <button type="button" className="portal-secondary" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Close':'✎ Edit text'}</button>
+    {focused?<button type="button" className="portal-primary sp-save-top" disabled={busy||heading.length>160} onClick={()=>void saveText()}>{busy?'Saving…':'✓ Save Changes'}</button>:<button type="button" className="portal-secondary" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Close':'✎ Edit text'}</button>}
     {!isHome&&section.kind!=='hero'&&<button type="button" className="portal-secondary mgmt-btn-danger sp-icon" disabled={busy} aria-label={`Delete ${label}`} onClick={remove}>🗑</button>}</div></header>
   {open&&<div className="sp-form">
    <label className="sp-field">Heading<input value={heading} maxLength={160} onChange={e=>setHeading(e.target.value)}/></label>
    <label className="sp-field">Short text under the heading<textarea rows={3} maxLength={6000} value={body} onChange={e=>setBody(e.target.value)}/></label>
    {section.sectionKey&&hasFields(fields)&&<div className="sp-typed"><CmsSchemaFields schema={fields!} value={content} onChange={v=>setContent(v as Record<string,unknown>)} path={label} media={media} choices={[]}/></div>}
-   <div className="sp-actions"><button type="button" className="portal-secondary" onClick={()=>{setOpen(false);setHeading(section.heading);setBody(section.body);setContent(section.content??{});}}>Cancel</button>
-    <button type="button" className="portal-primary" disabled={busy||heading.length>160} onClick={()=>void saveText()}>{busy?'Saving…':'Save'}</button></div></div>}
+   <div className="sp-actions"><button type="button" className="portal-secondary" onClick={()=>{if(!focused)setOpen(false);setHeading(section.heading);setBody(section.body);setContent(section.content??{});}}>{focused?'Undo changes':'Cancel'}</button>
+    <button type="button" className="portal-primary" disabled={busy||heading.length>160} onClick={()=>void saveText()}>{busy?'Saving…':focused?'✓ Save Changes':'Save'}</button></div></div>}
   {shared&&<p className="sp-note">This part shows items from the <b>{shared.source.replace('-',' & ')}</b> page automatically. Add or edit them on that page (left menu) or with Quick updates.</p>}
   {section.sectionKey==='HOME_TOP_STUDENTS'&&<p className="sp-note">Add students here with <b>Website overview → Quick updates → Add a top student</b>.</p>}
   {(section.kind==='academic-calendar'||section.kind==='routine')&&<p className="sp-note">Dates and classes come from the Teacher Portal (Routine and Academic calendar).</p>}
-  {cardsAllowed&&<div className="sp-cards">
+  {cardsAllowed&&<div className={'sp-cards'+(focused?' is-grid':'')}>{focused&&<div className="sp-cards-head"><h4>{items.length?`${items.length} ${words[2]}${items.length>1?'s':''}`:`No ${words[2]}s yet`}</h4></div>}
    {items.map((it,i)=>editing===it.id?<CardEditor key={it.id} section={section} item={it} words={words} itemFields={itemFields} media={media} busy={busy} save={save} onClose={()=>setEditing(null)}/>
     :<div key={it.id} className={'sp-card'+(it.visible?'':' is-hidden')}>
      {it.mediaId?<img src={`/api/v1/teacher/website/media/${it.mediaId}/preview`} alt="" className="sp-thumb"/>:<span className="sp-thumb sp-thumb-empty" aria-hidden="true">{(it.title||'?').slice(0,1)}</span>}
@@ -147,4 +163,25 @@ function CardEditor({section,item,words,itemFields,media,busy,save,onClose}:{sec
   {local&&<p className="portal-alert" role="alert">{local}</p>}
   <div className="sp-actions"><button type="button" className="portal-secondary" onClick={onClose}>Cancel</button><button type="button" className="portal-primary" disabled={busy} onClick={submit}>{busy?'Saving…':'Save'}</button></div>
  </div>;
+}
+
+/** Live preview of one section: the public page in a frame, with everything except this section hidden. */
+function SectionPreview({slug,sectionId,version}:{slug:string;sectionId:string;version:number}){
+ const [open,setOpen]=useState(false),[device,setDevice]=useState<'desktop'|'mobile'>('desktop'),[note,setNote]=useState('');
+ const src=(slug==='home'?'/':'/site/'+slug)+'?preview-section='+sectionId+'&v='+version;
+ function trim(frame:HTMLIFrameElement){
+  try{const doc=frame.contentDocument;if(!doc)return;
+   const target=doc.getElementById('section-'+sectionId);
+   const style=doc.createElement('style');style.textContent='header,footer,.tale-skip,.site-dock,nextjs-portal,[class*=promotion]{display:none!important}html,body{scroll-behavior:auto!important}';doc.head.appendChild(style);
+   if(!target){setNote('This part is shown inside another block on the page; the whole page is shown.');return;}
+   setNote('');let node:HTMLElement|null=target;
+   while(node&&node!==doc.body){const parent:HTMLElement|null=node.parentElement;if(parent)for(const sib of Array.from(parent.children))if(sib!==node&&sib instanceof HTMLElement&&!['SCRIPT','STYLE','LINK'].includes(sib.tagName))sib.style.display='none';node=parent;}
+   frame.contentWindow?.scrollTo(0,0);
+  }catch{setNote('Preview could not be trimmed; the whole page is shown.');}
+ }
+ return <section className="sp-preview" aria-label="Section preview">
+  <div className="sp-preview-head"><h4>Preview</h4><div className="sp-preview-tools">{open&&<div className="sp-seg" role="radiogroup" aria-label="Preview size">{(['desktop','mobile'] as const).map(d=><button key={d} type="button" role="radio" aria-checked={device===d} className={device===d?'is-on':''} onClick={()=>setDevice(d)}>{d==='desktop'?'🖥 Desktop':'📱 Mobile'}</button>)}</div>}
+   <button type="button" className="portal-secondary" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Hide preview':'👁 Show preview'}</button></div></div>
+  {open&&<>{note&&<p className="sp-note">{note}</p>}<div className={'sp-preview-frame is-'+device}><iframe key={src+device} title="Section preview" src={src} loading="lazy" onLoad={e=>trim(e.currentTarget)}/></div></>}
+ </section>;
 }

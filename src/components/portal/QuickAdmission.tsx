@@ -4,6 +4,7 @@ import {readApiJson} from '@/client/api-response.mjs';
 import {friendlyError,managementCommand,managementRead,taka} from '@/client/management-api';
 import {teacherCommand} from '@/client/teacher-management.mjs';
 import {CollectionCounter} from './OfficeFinance';
+import {OneStepAdmission} from './OneStepAdmission';
 import './v4-workspace.css';
 import './office-finance.css';
 import './quick-admission.css';
@@ -38,7 +39,7 @@ async function getJson<T>(path:string):Promise<T>{const r=await fetch(path,{cred
 /** U01: quick admission. Each step calls the existing audited command; the Review step shows every gate's real state. */
 export function QuickAdmission({onOpenIdCard}:{onOpenIdCard?:(studentId:string)=>void}){
  const [studentId,setStudentId]=useState<string|null>(null),[step,setStep]=useState(0),[status,setStatus]=useState<Status|null>(null),[version,setVersion]=useState(0);
- const [unfinished,setUnfinished]=useState<Unfinished[]|null>(null),[error,setError]=useState(''),[started,setStarted]=useState(false);
+ const [unfinished,setUnfinished]=useState<Unfinished[]|null>(null),[error,setError]=useState(''),[started,setStarted]=useState(false),[collectFor,setCollectFor]=useState<string|null>(null);
  useEffect(()=>{if(studentId)return;let live=true;managementRead<Unfinished[]>('admission-unfinished').then(u=>{if(live)setUnfinished(u);}).catch(e=>{if(live)setError(friendlyError((e as Error).message));});return()=>{live=false;};},[studentId,version]);
  const refresh=useCallback(()=>setVersion(v=>v+1),[]);
  useEffect(()=>{if(!studentId)return;let live=true;managementRead<Status>('admission-status',{studentId}).then(s=>{if(live){setStatus(s);setError('');}}).catch(e=>{if(live)setError(friendlyError((e as Error).message));});return()=>{live=false;};},[studentId,version]);
@@ -47,10 +48,11 @@ export function QuickAdmission({onOpenIdCard}:{onOpenIdCard?:(studentId:string)=
 
  if(!started)return <section className="v4 of qa" aria-labelledby="qa-title">
   <header className="v4-head"><div><span className="portal-kicker">NEW ADMISSION · নতুন ভর্তি</span><h3 id="qa-title">Admit a new Student</h3>
-   <p>Four short steps: Student → batch → fees → review. Every step is saved as you go, so you can stop and continue later on any device.</p><p className="mode-explain-inline"><b>Admission</b> registers the Student once (profile, guardian, Student ID). The <b>batch</b> step sends a batch request — the same requests you see under <b>Batch requests</b>.</p></div></header>
-  <button type="button" className="portal-primary qa-start" onClick={()=>{setStarted(true);setStep(0);}}>Start a new admission</button>
+   <p>Fill the form and press <b>Admit Student</b>. The Student ID, batch, admission fee and any payment are done together.</p></div></header>
+  {collectFor?<div className="qa-step"><CollectionCounter initialStudentId={collectFor} onDone={()=>{setCollectFor(null);refresh();}}/><button type="button" className="portal-secondary" onClick={()=>setCollectFor(null)}>← Back to admission</button></div>
+   :<OneStepAdmission onOpenIdCard={onOpenIdCard} onCollect={setCollectFor}/>}
   {error&&<div className="portal-alert" role="alert">{error}</div>}
-  {unfinished&&unfinished.length>0&&<><h4 className="qa-sub">Continue an unfinished admission</h4><ul className="v4-rows">{unfinished.map(u=><li key={u.studentId}><button type="button" className="v4-row v4-row-button of-hit" onClick={()=>open(u.studentId,u.pendingBatches?2:1)}>
+  {unfinished&&unfinished.length>0&&<><h4 className="qa-sub">Waiting for approval or unfinished</h4><ul className="v4-rows">{unfinished.map(u=><li key={u.studentId}><button type="button" className="v4-row v4-row-button of-hit" onClick={()=>open(u.studentId,u.pendingBatches?2:1)}>
    <span className="of-initial" aria-hidden="true">{u.name.slice(0,1)}</span><span className="v4-row-name"><strong>{u.name}</strong><small>{u.studentNumber} · started {new Date(u.createdAt).toLocaleDateString('en-GB',{timeZone:'Asia/Dhaka'})}</small></span>
    <span className="of-due"><small>{u.pendingBatches?`${u.pendingBatches} batch${u.pendingBatches>1?'es':''} waiting`:'no batch yet'}</small><small>application: {u.reviewStatus}</small></span></button></li>)}</ul></>}
   {unfinished&&unfinished.length===0&&<p className="v4-empty">No unfinished admissions.</p>}

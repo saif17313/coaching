@@ -62,3 +62,58 @@
 /* Portal-wide label rules stack inputs on phones; these toggles stay on one line. */
 .portal-shell .context-cms label.sp-switch,.portal-shell .context-cms label.sp-check{display:inline-flex;flex-direction:row;grid-template-columns:none;align-items:center;justify-content:flex-start;gap:8px;text-align:left;width:auto}
 .portal-shell .context-cms label.sp-check{display:flex}
+
+/* Page view: section cards with "Manage Section". */
+.sp-section-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.sp-section-card{display:grid;gap:12px;align-content:space-between;padding:16px;border-radius:16px;background:#fff;border:1px solid #dbe8e4;box-shadow:0 10px 28px -26px #0b3a3a66}
+.sp-section-card.is-hidden{border-style:dashed;background:#fafcfb}
+.sp-section-card h3{margin:4px 0;font-size:1rem;color:#0b3a3a;overflow-wrap:anywhere}
+.sp-section-card p{margin:0;font-size:.82rem;color:#5d7480}
+.sp-section-card .sp-card-tools{justify-content:flex-end}
+.sp-back{border:0;background:none;padding:0;margin-bottom:4px;color:#0b796d;font-weight:700;cursor:pointer;font-size:.85rem}
+.sp-back:hover{text-decoration:underline}
+.sp-save-top{min-height:42px}
+/* Section view: cards as a grid. */
+.sp-cards.is-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.sp-cards.is-grid .sp-cards-head{grid-column:1/-1}.sp-cards-head h4{margin:4px 0 0;color:#0b3a3a}
+.sp-cards.is-grid .sp-card{grid-template-columns:1fr;align-content:start}
+.sp-cards.is-grid .sp-thumb{width:100%;height:120px;border-radius:12px}
+.sp-cards.is-grid .sp-card-tools{justify-content:flex-end}
+.sp-cards.is-grid .sp-card-editor,.sp-cards.is-grid .sp-add-card{grid-column:1/-1}
+/* Section preview. */
+.sp-preview{display:grid;gap:10px;padding:14px;border-radius:16px;background:#fff;border:1px solid #dbe8e4}
+.sp-preview-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.sp-preview-head h4{margin:0;color:#0b3a3a}
+.sp-preview-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp-seg{display:inline-flex;padding:3px;border-radius:12px;background:#eef4f2}.sp-seg button{min-height:36px;padding:0 12px;border:0;border-radius:9px;background:none;font-weight:700;color:#3b5361;cursor:pointer}.sp-seg button.is-on{background:#fff;color:#0b3a3a;box-shadow:0 2px 6px #0b3a3a22}
+.sp-preview-frame{display:flex;justify-content:center;padding:12px;border-radius:14px;background:#eef3f2;overflow:auto}
+.sp-preview-frame iframe{width:100%;height:560px;border:0;border-radius:10px;background:#fff;box-shadow:0 10px 30px -20px #0b3a3a88}
+.sp-preview-frame.is-mobile iframe{width:390px;max-width:100%;height:680px;border-radius:26px;border:8px solid #14232f}
+/* Website Admin sidebar: Website Overview, each page as a dropdown of its sections, then global tools. */
+.site-admin-nav{display:grid;gap:4px;padding:0 4px 12px}
+.site-admin-nav button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 12px;border:0;border-radius:12px;background:none;color:#dceef1;font:inherit;font-size:13px;font-weight:650;text-align:left;cursor:pointer}
+.site-admin-nav button:hover{background:#ffffff14;color:#fff}
+.site-admin-nav button.is-on{background:#edf9f0;color:#104d48;font-weight:800}
+.site-admin-nav button:focus-visible{outline:2px solid #f4c95d;outline-offset:1px}
+.san-top{margin-bottom:6px}
+.san-group{display:grid}
+.san-page{display:flex;align-items:center;gap:2px}
+.san-page .san-page-btn{flex:1}
+.site-admin-nav .san-caret{width:36px;min-width:36px;justify-content:center;padding:0;font-size:12px;color:#9fc2c2}
+.san-group ul{list-style:none;margin:2px 0 6px;padding:0 0 0 34px;display:grid;gap:1px}
+.san-group ul button{min-height:34px;padding:6px 10px;font-size:12.5px;font-weight:600;color:#b9d2d6}
+.san-tools{display:grid;gap:2px;margin-top:10px;padding-top:10px;border-top:1px solid #ffffff22}
+/* ⋮ menu */
+.cms-more{position:relative}
+.cms-more-btn{min-width:44px;font-size:1.2rem;font-weight:800}
+.cms-more-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;display:grid;gap:6px;min-width:250px;padding:10px;border-radius:14px;background:#fff;border:1px solid #dbe8e4;box-shadow:0 18px 40px -18px #0b3a3a66}
+.cms-more-menu>button{min-height:42px;padding:0 12px;border:0;border-radius:10px;background:#f3f8f7;font-weight:700;color:#0b3a3a;text-align:left;cursor:pointer}
+.cms-more-menu>button:hover{background:#e6f3ef}
+/* Hidden side menu: editor and preview use the full width (desktop). */
+@media(min-width:901px){.portal-shell.cms-nav-hidden{grid-template-columns:minmax(0,1fr)!important}.portal-shell.cms-nav-hidden>.portal-sidebar{display:none!important}}
+/* Simple Website Overview: every section of every page as a card. */
+.context-cms.is-simple.is-overview .cms-context-grid{display:none}
+.san-overview{display:grid;gap:22px;margin-top:8px}
+.san-ov-page{display:grid;gap:10px}
+.san-ov-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.san-ov-head h3{margin:0;font:600 1.2rem/1.2 Georgia,serif;color:#0b3a3a}
+.context-cms.is-simple .cms-breadcrumbs{display:none}
