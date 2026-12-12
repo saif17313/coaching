@@ -7,7 +7,7 @@ import {readObject} from './production-cms-media';
  * (coaching_media_resolve returns null for drafts, archived or unpublished media). Short shared caching only,
  * so unpublishing takes effect within minutes. Widths are a fixed allowlist to keep the cache small.
  */
-export const WIDTHS=[320,480,640,960,1280,1920] as const;
+export const WIDTHS=[320,480,640,800,960,1280,1920] as const;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const deny=(status:number)=>new Response(null,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 async function resolve(mediaId:string):Promise<{key:string;contentType:string}|null>{
