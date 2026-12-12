@@ -2,12 +2,14 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Page titles and descriptions always go in <head> (search engines and PageSpeed read them there).
+  htmlLimitedBots: /.*/,
   // HarfBuzz (text shaping for question-paper PDFs) loads its own WASM; keep it as a native Node package.
   serverExternalPackages: ["harfbuzzjs"],
   reactStrictMode: true,
   outputFileTracingIncludes: {
-    "/api/v1/*/payments/*/receipt": ["./public/fonts/pdf/*.ttf", "./public/brand/icon-192.png", "./node_modules/harfbuzzjs/dist/*"],
-    "/api/v1/*/demo-workspace/receipts/*": ["./public/fonts/pdf/*.ttf", "./public/brand/icon-192.png", "./node_modules/harfbuzzjs/dist/*"],
+    "/api/v1/*/payments/*/receipt": ["./public/fonts/pdf/*.ttf", "./public/brand/icon-192.png", "./public/brand/bm-logo-white.png", "./node_modules/harfbuzzjs/dist/*"],
+    "/api/v1/*/demo-workspace/receipts/*": ["./public/fonts/pdf/*.ttf", "./public/brand/icon-192.png", "./public/brand/bm-logo-white.png", "./node_modules/harfbuzzjs/dist/*"],
     "/api/v1/teacher/papers/*/pdf": ["./public/fonts/pdf/*.ttf", "./node_modules/harfbuzzjs/dist/*"],
   },
   async headers() {

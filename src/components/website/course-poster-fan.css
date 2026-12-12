@@ -38,3 +38,9 @@
 .is-still .cpf-card{transition:none}
 @media(max-width:640px){.cpf-stage{height:430px}.cpf-card{transform:translateX(calc(var(--s) * 64%)) translateZ(calc(var(--a) * -150px)) rotateY(calc(var(--s) * -22deg)) scale(calc(1 - var(--a) * .08))}}
 @media(prefers-reduced-motion:reduce){.cpf-card,.cpf-poster{transition:none}}
+/* Tap target at least 24×24 px (accessibility); the visible dot stays small. */
+.cpf-dots{gap:2px}
+.cpf-dots button,.cpf-dots button.is-on{position:relative;width:24px;height:24px;background:transparent}
+.cpf-dots button::before{content:'';position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:999px;background:#cfe0dc;transform:translate(-50%,-50%);transition:width .3s,background .3s}
+.cpf-dots button.is-on{width:34px}.cpf-dots button.is-on::before{width:26px;background:var(--ec-teal,#0e7c74)}
+@media(prefers-reduced-motion:reduce){.cpf-dots button::before{transition:none}}

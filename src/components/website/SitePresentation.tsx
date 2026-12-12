@@ -37,7 +37,9 @@ import {siteSans,siteSerif} from './site-fonts';
 import './brand-experience.css';
 import './reference-polish.css';
 import './site-premium.css';
-import {AcademicCalendar} from './AcademicCalendar';
+import dynamic from 'next/dynamic';
+// Loaded only on pages that show a calendar (it brings the motion library, ~165 KB).
+const AcademicCalendar=dynamic(()=>import('./AcademicCalendar').then(m=>m.AcademicCalendar));
 import {dhakaToday,validEvents} from '@/client/academic-calendar.mjs';
 
 // Shifat's Tales public information architecture and homepage sequence, with independent Basic Math styling.

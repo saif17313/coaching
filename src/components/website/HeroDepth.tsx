@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic';
 import {useEffect,useRef,useState} from 'react';
 
 const HeroScene3D=dynamic(()=>import('./HeroScene3D'),{ssr:false,loading:()=>null});
+const WAKE=['pointermove','pointerdown','scroll','keydown','touchstart'] as const;
 
 /**
  * Hero depth layer: lazy WebGL atom behind the hero portrait plus a pointer-driven 3D tilt of the hero visual.
@@ -21,7 +22,10 @@ export function HeroDepth({enabled=true}:{enabled?:boolean}){
   const lite=(nav.hardwareConcurrency??8)<=4||(nav.deviceMemory??8)<=4||matchMedia('(max-width: 700px)').matches;
   // Mount the scene after first paint so it never competes with the hero text for the main thread.
   // V4 performance: phones and low-power devices keep the static illustration (measured: WebGL chunk cost ~2.3 s CPU on mobile).
-  const mount=()=>{if(webgl&&!lite)setMode('full');},usesIdle=typeof window.requestIdleCallback==='function',idle=usesIdle?window.requestIdleCallback(mount,{timeout:1500}):window.setTimeout(mount,600);
+  // The 3D scene waits for the visitor's first move, scroll, touch or key, so page load stays light (PageSpeed).
+  const mount=()=>{if(webgl&&!lite)setMode('full');};
+  const wake=()=>{for(const ev of WAKE)window.removeEventListener(ev,wake);mount();};
+  for(const ev of WAKE)window.addEventListener(ev,wake,{passive:true,once:true});
   const observer=new IntersectionObserver(entries=>setActive(entries[0]?.isIntersecting??false),{rootMargin:'80px'});observer.observe(element);
   const fine=matchMedia('(hover: hover) and (pointer: fine)');let frame=0;
   const move=(event:PointerEvent)=>{if(!fine.matches)return;const box=hero.getBoundingClientRect();pointer.current={x:(event.clientX-box.left)/box.width-.5,y:(event.clientY-box.top)/box.height-.5};
@@ -29,7 +33,7 @@ export function HeroDepth({enabled=true}:{enabled?:boolean}){
   const leave=()=>{pointer.current={x:0,y:0};visual.style.setProperty('--hero-tilt-x','0deg');visual.style.setProperty('--hero-tilt-y','0deg');};
   const stop=()=>{setMode('off');leave();};
   hero.addEventListener('pointermove',move,{passive:true});hero.addEventListener('pointerleave',leave);reduced.addEventListener('change',stop);
-  return()=>{if(usesIdle)window.cancelIdleCallback(idle);else window.clearTimeout(idle);observer.disconnect();cancelAnimationFrame(frame);hero.removeEventListener('pointermove',move);hero.removeEventListener('pointerleave',leave);reduced.removeEventListener('change',stop);};
+  return()=>{for(const ev of WAKE)window.removeEventListener(ev,wake);observer.disconnect();cancelAnimationFrame(frame);hero.removeEventListener('pointermove',move);hero.removeEventListener('pointerleave',leave);reduced.removeEventListener('change',stop);};
  },[enabled]);
  return <div ref={host} className={'tale-hero-depth'+(mode!=='off'?' is-live':'')} aria-hidden="true">{mode!=='off'&&<HeroScene3D active={active} lite={mode==='lite'} pointer={pointer}/>}</div>;
 }
