@@ -33,7 +33,7 @@ export function SiteAppLayer({motion=true}:{motion?:boolean}){
  },[motion]);
  const active=(href:string)=>href==='/'?path==='/':path.startsWith(href);
  return <nav className="site-dock" aria-label="Quick navigation">
-  {DOCK.map(d=><Link key={d.href} href={d.href} className={'site-dock-item'+(active(d.href)?' is-on':'')} aria-current={active(d.href)?'page':undefined}>
+  {DOCK.map(d=><Link key={d.href} href={d.href} prefetch={d.href==='/portal'?false:undefined} className={'site-dock-item'+(active(d.href)?' is-on':'')} aria-current={active(d.href)?'page':undefined}>
    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d.icon}/></svg>
    <span>{d.label}</span></Link>)}
  </nav>;

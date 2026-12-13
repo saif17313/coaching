@@ -17,13 +17,14 @@ export function HeroDepth({enabled=true}:{enabled?:boolean}){
   const element=host.current,visual=element?.closest<HTMLElement>('.tale-hero-visual'),hero=element?.closest<HTMLElement>('.tale-home-hero');
   if(!element||!visual||!hero||!enabled)return;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');if(reduced.matches)return;
-  let webgl=false;try{const c=document.createElement('canvas');webgl=Boolean(c.getContext('webgl2')||c.getContext('webgl'));}catch{}
+  // WebGL is probed only after the first interaction: creating a GL context can block the main thread for ~1 s on phones.
+  const hasWebgl=()=>{try{const c=document.createElement('canvas');return Boolean(c.getContext('webgl2')||c.getContext('webgl'));}catch{return false;}};
   const nav=navigator as Navigator&{deviceMemory?:number};
   const lite=(nav.hardwareConcurrency??8)<=4||(nav.deviceMemory??8)<=4||matchMedia('(max-width: 700px)').matches;
   // Mount the scene after first paint so it never competes with the hero text for the main thread.
   // V4 performance: phones and low-power devices keep the static illustration (measured: WebGL chunk cost ~2.3 s CPU on mobile).
   // The 3D scene waits for the visitor's first move, scroll, touch or key, so page load stays light (PageSpeed).
-  const mount=()=>{if(webgl&&!lite)setMode('full');};
+  const mount=()=>{if(!lite&&hasWebgl())setMode('full');};
   const wake=()=>{for(const ev of WAKE)window.removeEventListener(ev,wake);mount();};
   for(const ev of WAKE)window.addEventListener(ev,wake,{passive:true,once:true});
   const observer=new IntersectionObserver(entries=>setActive(entries[0]?.isIntersecting??false),{rootMargin:'80px'});observer.observe(element);
