@@ -9,11 +9,12 @@ import './brand-opening.css';
  * Monogram opening (owner reference: a material-filled monogram that zooms through to the homepage).
  * 1. the "bm" outline draws itself; 2. it fills with mathematics textures (graph paper, formulas, tiling, brand gradient)
  * while the counter follows real page loading; 3. the monogram becomes a window in the ivory cover and grows until the
- * page is revealed. Plays once per visit, skippable (button or Escape), never for reduced motion, frames or test browsers.
+ * page is revealed. Plays once per visit on computers, skippable (button or Escape); phones and tablets open the page instantly (lite tier),
+ * and it never plays for reduced motion, frames or test browsers.
  */
 const SEEN_KEY='educentre:intro-seen';
 const INTRO_MS=3000,COMPLETE_HOLD_MS=380,ZOOM_MS=1050,MAX_WAIT_MS=6000,FINISH_GRACE_MS=1500,FAILSAFE_MS=11000;
-const DECIDE=`(function(){var s=document.currentScript,el=s&&s.parentNode,play=false;if(!el)return;try{play=window.self===window.top&&!navigator.webdriver&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!sessionStorage.getItem("${SEEN_KEY}");if(play)sessionStorage.setItem("${SEEN_KEY}",String(Date.now()))}catch(e){play=false}el.setAttribute("data-state",play?"intro":"done");el.setAttribute("data-t0",String(Math.round(performance.now())))})()`;
+const DECIDE=`(function(){var s=document.currentScript,el=s&&s.parentNode,play=false;if(!el)return;try{play=window.self===window.top&&!navigator.webdriver&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&matchMedia("(min-width: 900px) and (hover: hover) and (pointer: fine)").matches&&!sessionStorage.getItem("${SEEN_KEY}");if(play)sessionStorage.setItem("${SEEN_KEY}",String(Date.now()))}catch(e){play=false}el.setAttribute("data-state",play?"intro":"done");el.setAttribute("data-t0",String(Math.round(performance.now())))})()`;
 const LETTERS='BASIC MATH'.split('');
 const TEXTURES=['grid','formula','tiles','brand'] as const;
 /** Point on the stem (monogram units) the zoom grows from, so a solid stroke fills the screen. */

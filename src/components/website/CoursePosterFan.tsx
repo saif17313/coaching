@@ -1,6 +1,7 @@
 'use client';
 import {useCallback,useEffect,useRef,useState,type CSSProperties,type KeyboardEvent} from 'react';
 import Image from './SiteImage';
+import {createPortal} from 'react-dom';
 import type {SiteItem} from '@/server/website/public-site';
 import './course-poster-fan.css';
 
@@ -36,12 +37,12 @@ export function CoursePosterFan({items,motion=true}:{items:SiteItem[];motion?:bo
    <div className="cpf-dots">{items.map((it,i)=><button key={it.id} type="button" aria-label={`Course ${i+1}: ${it.title.replace(SAMPLE,'')}`} aria-current={i===cur||undefined} className={i===cur?'is-on':''} onClick={()=>setCur(i)}/>)}</div>
    <button type="button" aria-label="Next course" onClick={()=>go(1)}>›</button></div>
   <p className="sr-only" aria-live="polite">{items[cur]?.title.replace(SAMPLE,'')}</p>
-  {open&&<div className="cpf-backdrop" role="presentation" onClick={()=>setOpen(null)}><div ref={dlg} className="cpf-dialog" role="dialog" aria-modal="true" aria-label={open.title.replace(SAMPLE,'')} onClick={e=>e.stopPropagation()}>
+  {open&&createPortal(<div className="cpf-backdrop" role="presentation" onClick={()=>setOpen(null)}><div ref={dlg} className="cpf-dialog" role="dialog" aria-modal="true" aria-label={open.title.replace(SAMPLE,'')} onClick={e=>e.stopPropagation()}>
    <button type="button" className="cpf-close" aria-label="Close" onClick={()=>setOpen(null)}>×</button>
    <span className="tale-eyebrow">COURSE</span><h2>{open.title.replace(SAMPLE,'')}</h2>{open.description&&<p>{open.description}</p>}
    <dl>{[['Class',text(m.target)],['Exam',text(m.examType)],['Schedule',text(m.schedule)],['Duration',text(m.duration)]].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
    {features.length>0&&<ul>{features.map(f=><li key={f}>✓ {f}</li>)}</ul>}
    <div className="cpf-dialog-actions"><a className="cpf-cta" href="/portal">Admission / portal ↗</a>{open.url?.startsWith('https://')&&<a href={open.url} target="_blank" rel="noopener noreferrer">More information ↗</a>}</div>
-  </div></div>}
+  </div></div>,document.querySelector('.tale-site')??document.body)}
  </div>;
 }

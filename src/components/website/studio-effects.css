@@ -35,9 +35,8 @@
 @keyframes fx-marquee{to{transform:translateX(-50%)}}
 
 /* Large outline numerals behind homepage section titles; they drift with scroll where the browser supports it. */
-.tale-site[data-fx=cinematic][data-page=home] main{counter-reset:fx-sec}
 .tale-site[data-fx=cinematic][data-page=home] main .tale-section-title{position:relative;isolation:isolate}
-.tale-site[data-fx=cinematic][data-page=home] main .tale-section-title:before{counter-increment:fx-sec;content:counter(fx-sec,decimal-leading-zero);position:absolute;z-index:-1;left:50%;top:-.42em;transform:translateX(-50%);font:300 clamp(84px,11vw,168px)/1 var(--ec-serif,Georgia,serif);color:transparent;-webkit-text-stroke:1px #0f274726;pointer-events:none;user-select:none}
+.tale-site[data-fx=cinematic][data-page=home] main .tale-section-title:before{content:var(--fx-n,none);position:absolute;z-index:-1;left:50%;top:-.42em;transform:translateX(-50%);font:300 clamp(84px,11vw,168px)/1 var(--ec-serif,Georgia,serif);color:transparent;-webkit-text-stroke:1px #0f274726;pointer-events:none;user-select:none}
 @supports (animation-timeline:view()){
  .tale-site[data-fx=cinematic][data-page=home] main .tale-section-title:before{animation:fx-drift linear both;animation-timeline:view()}
  @keyframes fx-drift{from{translate:0 28%}to{translate:0 -28%}}
@@ -70,3 +69,9 @@ html.fx-lenis.lenis-stopped{overflow:hidden}
  .tale-site .v4-page-hero .v4-page-hero-content>p{font-size:13.5px!important;line-height:1.5!important;margin:2px 0 0!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  .tale-site .v4-page-hero .typed-content,.tale-site .v4-page-hero .v4-page-hero-credit{display:none}
 }
+
+/* Performance: sections below the first screen are laid out and painted only when they come near the viewport.
+   Popups inside them (course dialog, review toast, calendar) are portalled out, so containment never clips them. */
+.tale-site main#tale-content>:nth-child(n+3),.tale-site .tale-page-width>:nth-child(n+3){content-visibility:auto;contain-intrinsic-size:auto 760px}
+/* Installed (home-screen) app on phones: the sticky app bar clears the notch / status bar. 0 in a normal browser tab. */
+@media (max-width:900px){.tale-site .tale-header{padding-top:env(safe-area-inset-top)}}

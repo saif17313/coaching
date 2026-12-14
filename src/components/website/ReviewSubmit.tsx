@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {createPortal} from 'react-dom';
 import Link from '@/components/common/ProgressLink';
 import {readApiJson} from '@/client/api-response.mjs';
 import './review-submit.css';
@@ -30,7 +31,7 @@ export function ReviewSubmit({compact=false,showAllLink=true}:{compact?:boolean;
    {showAllLink&&<Link className="rs-all" href="/site/reviews">See All Reviews</Link>}
    <button type="button" className="rs-open" onClick={open}>Submit a Review</button>
   </div>
-  {toast&&<div className="rs-toast" role="status"><span aria-hidden="true">✓</span>Thank you! Your review has been submitted for approval.</div>}
+  {toast&&createPortal(<div className="rs-toast" role="status"><span aria-hidden="true">✓</span>Thank you! Your review has been submitted for approval.</div>,document.body)}
   <dialog ref={dialog} className="rs-dialog" aria-labelledby="rs-title" onClose={()=>setError('')}>
    <form onSubmit={e=>void submit(e)} noValidate>
     <button type="button" className="rs-close" aria-label="Close" onClick={()=>dialog.current?.close()}>✕</button>

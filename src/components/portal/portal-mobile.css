@@ -324,3 +324,5 @@
  .portal-shell .portal-screen-crumbs li:last-child{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis}
  .portal-shell .portal-screen-crumbs li>*{white-space:nowrap}
 }
+/* Installed (home-screen) app: keep the app bar below the status bar (0 in a normal browser tab). */
+@media (max-width:900px){.portal-shell{padding-top:env(safe-area-inset-top)}}

@@ -13,7 +13,8 @@ const PANELS='.tale-soft-panel,.tale-banner,.tale-video-showcase';
 
 export function CinematicMotion({enabled,smooth}:{enabled:boolean;smooth:boolean}){
  useEffect(()=>{
-  if(!enabled||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  // Lite tier: phones and tablets keep native scrolling and CSS-only reveals (no animation library is downloaded).
+  if(!enabled||matchMedia('(prefers-reduced-motion: reduce)').matches||!matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches)return;
   const site=document.querySelector<HTMLElement>('.tale-site');if(!site)return;
   let cancelled=false,cleanup:(()=>void)|null=null;
   const start=async()=>{
