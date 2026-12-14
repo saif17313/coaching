@@ -12,6 +12,8 @@ export function appliedCmsSchemas(){
  const headers=readFileSync('supabase/migrations/20261208140000_v4_page_header_backgrounds.sql','utf8');
  const headerFields=JSON.parse(headers.match(/\$fields\$([\s\S]*?)\$fields\$/)[1]);
  for(const key of headers.match(/p_key in \(([^)]*)\)/)[1].split(',').map(k=>k.trim().replaceAll("'","")))Object.assign(base[key].section.properties,headerFields);
+ const look=readFileSync('supabase/migrations/20261215120000_site_appearance_effects.sql','utf8');
+ Object.assign(base.GLOBAL_FOOTER.section.properties.appearance.properties,JSON.parse(look.match(/\$fields\$([\s\S]*?)\$fields\$/)[1]));
  return base;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

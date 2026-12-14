@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic';
 import {useEffect,useRef,useState} from 'react';
 
 const HeroScene3D=dynamic(()=>import('./HeroScene3D'),{ssr:false,loading:()=>null});
+const HeroGeometry3D=dynamic(()=>import('./HeroGeometry3D'),{ssr:false,loading:()=>null});
 const WAKE=['pointermove','pointerdown','scroll','keydown','touchstart'] as const;
 
 /**
@@ -10,7 +11,7 @@ const WAKE=['pointermove','pointerdown','scroll','keydown','touchstart'] as cons
  * Skipped entirely for reduced motion, when CMS motion is off, or when WebGL is unavailable; the static
  * illustration underneath is always the fallback, so nothing on the page depends on this layer.
  */
-export function HeroDepth({enabled=true}:{enabled?:boolean}){
+export function HeroDepth({enabled=true,scene='geometry'}:{enabled?:boolean;scene?:'geometry'|'atom'}){
  const host=useRef<HTMLDivElement>(null),pointer=useRef({x:0,y:0});
  const [mode,setMode]=useState<'off'|'lite'|'full'>('off'),[active,setActive]=useState(false);
  useEffect(()=>{
@@ -36,5 +37,5 @@ export function HeroDepth({enabled=true}:{enabled?:boolean}){
   hero.addEventListener('pointermove',move,{passive:true});hero.addEventListener('pointerleave',leave);reduced.addEventListener('change',stop);
   return()=>{for(const ev of WAKE)window.removeEventListener(ev,wake);observer.disconnect();cancelAnimationFrame(frame);hero.removeEventListener('pointermove',move);hero.removeEventListener('pointerleave',leave);reduced.removeEventListener('change',stop);};
  },[enabled]);
- return <div ref={host} className={'tale-hero-depth'+(mode!=='off'?' is-live':'')} aria-hidden="true">{mode!=='off'&&<HeroScene3D active={active} lite={mode==='lite'} pointer={pointer}/>}</div>;
+ return <div ref={host} className={'tale-hero-depth'+(mode!=='off'?' is-live':'')} aria-hidden="true">{mode!=='off'&&(scene==='atom'?<HeroScene3D active={active} lite={mode==='lite'} pointer={pointer}/>:<HeroGeometry3D active={active} lite={mode==='lite'} pointer={pointer}/>)}</div>;
 }

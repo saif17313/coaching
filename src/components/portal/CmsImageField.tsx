@@ -30,11 +30,12 @@ export function CmsImageField({
   path = '',
   onBusyChange
 }: CmsImageFieldProps) {
-  const [mode, setMode] = useState<'view' | 'upload' | 'library'>(value ? 'view' : 'upload');
+  const [mode, setMode] = useState<'view' | 'upload' | 'library'>(value ? 'view' : media.some(m => m.status === 'ready') ? 'library' : 'upload');
   const [altText, setAltText] = useState('');
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [previewError, setPreviewError] = useState(false);
+  const [query, setQuery] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const readyMedia = media.filter(m => m.status === 'ready');
@@ -215,24 +216,34 @@ export function CmsImageField({
 
           {mode === 'library' && (
             <div className="cms-image-library-box">
-              <select
-                aria-label={`Select ${label} from library`}
-                value={value}
-                disabled={disabled}
-                onChange={e => {
-                  if (e.target.value) {
-                    onChange(e.target.value);
-                    setMode('view');
-                  }
-                }}
-              >
-                <option value="">Select an existing image…</option>
-                {readyMedia.map(m => (
-                  <option key={m.id} value={m.id}>
-                    {m.alt || `Image ${m.id.slice(0, 8)}`}
-                  </option>
+              {readyMedia.length > 8 && (
+                <input
+                  type="search"
+                  className="cms-library-search"
+                  aria-label={`Search ${label} images`}
+                  placeholder="Search images by description…"
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                />
+              )}
+              <div className="cms-library-grid" role="listbox" aria-label={`Choose ${label} from the library`}>
+                {readyMedia.filter(m => !query.trim() || (m.alt || '').toLowerCase().includes(query.trim().toLowerCase())).map(m => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="option"
+                    aria-selected={m.id === value}
+                    className={'cms-library-tile' + (m.id === value ? ' is-selected' : '')}
+                    disabled={disabled}
+                    title={m.alt || 'Library image'}
+                    onClick={() => { onChange(m.id); setMode('view'); setPreviewError(false); }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- private, signed-in preview route */}
+                    <img src={`/api/v1/teacher/website/media/${m.id}/preview`} alt="" loading="lazy" decoding="async" />
+                    <span>{m.alt || `Image ${m.id.slice(0, 8)}`}</span>
+                  </button>
                 ))}
-              </select>
+              </div>
             </div>
           )}
         </div>
