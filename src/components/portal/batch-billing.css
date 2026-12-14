@@ -1,0 +1,77 @@
+/* Month picker */
+.mp{position:relative;display:block;min-width:0}
+.mp-trigger{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:1px solid #d7e3e0;border-radius:12px;background:#fff;color:#0f2747;font:inherit;font-size:14px;font-weight:650;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.mp-trigger:hover{border-color:#9fd3c8}
+.mp-trigger:focus-visible,.mp.is-open .mp-trigger{outline:none;border-color:#0e7c74;box-shadow:0 0 0 3px #0e7c7426}
+.mp-trigger svg{color:#0e7c74;flex:none}
+.mp-trigger span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-trigger i{font-style:normal;color:#8a99a8;font-size:12px}
+.mp-placeholder{color:#8a99a8;font-weight:500}
+.mp-trigger:disabled{opacity:.55;cursor:default}
+.mp-pop{position:absolute;z-index:40;top:calc(100% + 6px);left:0;width:min(296px,calc(100vw - 32px));padding:12px;border:1px solid #e2e8ec;border-radius:16px;background:#fff;box-shadow:0 24px 48px -20px #0f274766,0 2px 6px #0f274714;animation:mp-in .16s ease}
+@keyframes mp-in{from{opacity:0;transform:translateY(-4px)}}
+.mp-year{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mp-year strong{font-size:16px;color:#0f2747}
+.mp-year button{width:36px;height:36px;border:1px solid #e2e8ec;border-radius:10px;background:#f8fbfb;font-size:18px;color:#0f2747;cursor:pointer}
+.mp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mp-grid button{min-height:40px;border:1px solid transparent;border-radius:10px;background:#f4f8f8;color:#173d48;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:background .12s,border-color .12s}
+.mp-grid button:hover{background:#e6f4f1}
+.mp-grid button.is-now{border-color:#9fd3c8}
+.mp-grid button.is-on{background:#0e7c74;color:#fff;border-color:#0e7c74}
+.mp-grid button:disabled{opacity:.35;cursor:default}
+.mp-grid button:focus-visible{outline:3px solid #0e7c74;outline-offset:1px}
+.mp-foot{display:flex;justify-content:space-between;margin-top:10px}
+.mp-foot button{border:0;background:none;color:#0e7c74;font:inherit;font-size:13px;font-weight:750;cursor:pointer;padding:6px 4px}
+
+/* Billing calendar */
+.bc-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px}
+.bc-head h4{margin:0 0 4px}
+.bc-head .mgmt-hint{margin:0;max-width:60ch}
+.bc-year{display:inline-flex;align-items:center;gap:6px;padding:4px;border:1px solid #e2e8ec;border-radius:12px;background:#f8fbfb}
+.bc-year strong{min-width:48px;text-align:center;color:#0f2747}
+.bc-year button{width:34px;height:34px;border:0;border-radius:9px;background:#fff;font-size:18px;color:#0f2747;cursor:pointer;box-shadow:0 1px 2px #0f274714}
+.bc-next{margin:10px 0 0;font-size:13px;color:#456377}
+.bc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.bc-month{display:grid;gap:2px;justify-items:start;min-height:58px;padding:9px 10px;border:1.5px solid #e2e8ec;border-radius:14px;background:#fff;text-align:left;font:inherit;cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .12s}
+.bc-month:hover{transform:translateY(-1px);border-color:#b9d9d3}
+.bc-m{font-size:14px;font-weight:800;color:#0f2747}
+.bc-s{font-size:11px;font-weight:700;letter-spacing:.02em}
+.bc-month.is-on{background:#f3fbf9}.bc-month.is-on .bc-s{color:#0e7c74}
+.bc-month.is-billed{background:linear-gradient(135deg,#0e7c74,#0b5f5a);border-color:#0b5f5a}.bc-month.is-billed .bc-m{color:#fff}.bc-month.is-billed .bc-s{color:#cdeee8}
+.bc-month.is-off{background:repeating-linear-gradient(135deg,#fff6f2 0 8px,#fdeee8 8px 16px);border-color:#f1c7b8}.bc-month.is-off .bc-s{color:#b4532a}
+.bc-month.is-before{background:#f6f7f8;opacity:.6}.bc-month.is-before .bc-s{color:#8a99a8}
+.bc-month.is-now{box-shadow:inset 0 0 0 2px #c6a15b}
+.bc-month.is-sel{border-color:#0f2747;box-shadow:0 0 0 3px #0f274726}
+.bc-month:focus-visible{outline:3px solid #0e7c74;outline-offset:2px}
+.bc-skeleton span{height:58px;border-radius:14px;background:linear-gradient(90deg,#eef3f2,#f7faf9,#eef3f2);background-size:200% 100%;animation:bc-shimmer 1.2s linear infinite}
+@keyframes bc-shimmer{to{background-position:-200% 0}}
+.bc-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:11.5px;color:#5b6b7c}
+.bc-legend span{display:inline-flex;align-items:center;gap:5px}
+.bc-legend span:before{content:'';width:10px;height:10px;border-radius:3px;border:1px solid #d7e3e0}
+.bc-legend .is-on:before{background:#f3fbf9;border-color:#9fd3c8}.bc-legend .is-billed:before{background:#0e7c74}.bc-legend .is-off:before{background:#fdeee8;border-color:#f1c7b8}.bc-legend .is-before:before{background:#f6f7f8}
+.bc-action{display:grid;gap:10px;margin-top:12px;padding:12px;border-radius:14px;background:#f8fbfb;border:1px solid #e2e8ec}
+.bc-action>strong{font-size:15px;color:#0f2747}
+.bc-action .mgmt-hint{margin:0}
+.bc-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.bc-reason{display:grid;gap:6px;font-size:12.5px;font-weight:700;color:#456377}
+.bc-reason input{min-height:42px;padding:0 12px;border:1px solid #d7e3e0;border-radius:10px;font:inherit}
+.bc-off{justify-self:start;color:#b4532a!important;border-color:#f1c7b8!important}
+@media (min-width:720px){.bc-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.bc-action{grid-template-columns:1fr auto;align-items:end}.bc-action>strong,.bc-action .mgmt-hint{grid-column:1/-1}.bc-buttons{grid-column:1/-1}}
+
+/* Batch page: use the full width on computers; panels keep their natural height (no stretched empty boxes). */
+@media (min-width:1100px){
+ .portal-screen .teacher-ops-modal.mgmt-detail.mgmt-modal-wide{width:100%!important;max-width:1480px!important;max-height:none;overflow:visible}
+ .mgmt-detail .mgmt-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .mgmt-detail .mgmt-detail-grid>.bc,.mgmt-detail .mgmt-detail-grid>.mgmt-links{grid-column:1/-1}
+}
+@media (min-width:1500px){
+ .mgmt-detail .mgmt-detail-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .mgmt-detail .mgmt-detail-grid>.bc{grid-column:span 2}
+}
+.mgmt-detail .mgmt-detail-grid{align-items:start}
+.mgmt-field{display:grid;gap:6px;min-width:0}
+.mgmt-field>span{font-size:.8rem;font-weight:700;color:#456377}
+@media (min-width:1100px){
+ .mgmt-detail .mgmt-detail-grid>.fa,.mgmt-detail .mgmt-detail-grid>.bid{grid-column:auto}
+ .mgmt-detail .mgmt-detail-grid>.af-banner{grid-column:1/-1}
+}

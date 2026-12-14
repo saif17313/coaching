@@ -16,6 +16,7 @@ import {saveCmsDraft,type CmsDraftStep} from '@/client/cms-save-draft.mjs';
 import {CmsContextWorkspace} from './CmsContextWorkspace';
 import {PromotionAdmin} from './PromotionAdmin';
 import {SiteLookStudio} from './SiteLookStudio';
+import {WebsiteCoursesPanel} from './WebsiteCoursesPanel';
 import type {CmsNode} from '@/client/cms-tree.mjs';
 
 type Item={id:string;order:number;title:string;description:string;url:string|null;mediaId:string|null;visible:boolean;metadata?:Record<string,unknown>;design?:CmsDesign};
@@ -49,7 +50,7 @@ function safeMedia(input:unknown):Media[]{
  });
 }
 export function WebsiteAdminStudio(props:Parameters<typeof WebsiteCmsStudio>[0]){
- return props.target?.id==='global-promotional-offers'?<PromotionAdmin/>:props.target?.id==='global-look-effects'?<SiteLookStudio/>:<WebsiteCmsStudio {...props}/>;
+ return props.target?.id==='global-promotional-offers'?<PromotionAdmin/>:props.target?.id==='global-look-effects'?<SiteLookStudio/>:props.target?.id==='global-website-courses'?<WebsiteCoursesPanel/>:<WebsiteCmsStudio {...props}/>;
 }
 function WebsiteCmsStudio({target}:{target?:{id?:string;sectionId?:string;surface?:'home'|'page';schemaKey?:string|null;slug:string|null;kind:string|null;match:string|null;label:string;tab:'content'|'media'|'settings';requestId:number}}){
  const [tab,setTab]=useState<Tab>('content');const [pages,setPages]=useState<Listing[]>([]);const [page,setPage]=useState<Page|null>(null);const [selectedSection,setSelectedSection]=useState('');const [selectedItem,setSelectedItem]=useState('');

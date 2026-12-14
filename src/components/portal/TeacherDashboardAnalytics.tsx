@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {currentPeriod,friendlyError,managementRead,periodLabel,taka} from '@/client/management-api';
 import './dashboard-analytics.css';
+import {MonthPicker} from './MonthPicker';
 
 type Analytics={period:string;
  payments:{dues:number;paid:number;partial:number;unpaid:number;waived:number;overdue:number;expectedMinor:string;collectedMinor:string;outstandingMinor:string};
@@ -37,7 +38,7 @@ export function TeacherDashboardAnalytics({onNavigate,onOpenBatch,version=0}:{on
  const p=data?.payments,maxExpected=data?Math.max(1,...data.batchCollection.map(b=>Number(b.expectedMinor))):1;
  return <section className="dash-analytics" aria-labelledby="dash-analytics-title" aria-busy={loading}>
   <header className="dash-analytics-head"><div><span className="portal-kicker">LIVE ANALYTICS</span><h3 id="dash-analytics-title">{periodLabel(period)} at a glance</h3><p>Tuition, students, batches and exams from your recorded data.</p></div>
-   <label className="dash-period"><span className="sr-only">Billing month</span><input type="month" value={period} onChange={e=>setPeriod(e.target.value||currentPeriod())}/></label></header>
+   <label className="dash-period"><span className="sr-only">Billing month</span><MonthPicker label="Billing month" value={period} onChange={v=>setPeriod(v||currentPeriod())}/></label></header>
   {error?<p className="premium-error" role="alert">{error}</p>:!data?<div className="portal-loading" role="status">Loading analytics…</div>:<div className="dash-grid">
    <article className="dash-card dash-card-payments">
     <div className="dash-card-head"><h4>Payment status</h4><button type="button" className="portal-text-button" onClick={()=>onNavigate('ledger')}>View payment history →</button></div>

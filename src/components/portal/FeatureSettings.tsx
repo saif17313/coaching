@@ -12,7 +12,7 @@ export const SETTING_GROUPS:Group[]=[
   {key:'oneBatchPerStudent',label:'A Student can be in only one batch',type:'bool',help:'Mathematics coaching: one active or waiting batch per Student.'},
   {key:'requireAdmissionFee',label:'Admit only after the admission fee is paid',type:'bool',help:'The batch admission fee (set with the batch fee) must be paid in cash or online before the Student is admitted.'},
   {key:'autoAdmissionFee',label:'Add the batch admission fee automatically when a Student is assigned',type:'bool',help:'Waive or discount it from the batch page → Fee adjustments.'},
-  {key:'batchStudentIds',label:'Give 4-digit batch Student IDs (batch number + roll)',type:'bool',help:'A Student moving to another batch gets a new ID; sign-in follows the new ID.'},
+  {key:'studentIdPrefix',label:'Student ID prefix',type:'int',min:1,max:999,help:'Every Student gets one ID for life: this prefix + a 3-digit serial (prefix 1 → 1001, 1002 …). The ID does not change when a Student moves to another batch. Changing the prefix affects new admissions only.'},
   {key:'sendLoginSms',label:'Send login ID and password by SMS when admission completes',type:'bool',help:'Needs an SMS gateway (Settings → SMS). Guardian gets the profile link; Student (or guardian) gets the login.'}]},
  {key:'alerts',title:'Alerts to Student & guardian',bn:'সতর্কবার্তা',intro:'Alerts appear in the Student portal and on the guardian link. With SMS on, the guardian primary number also gets an SMS.',fields:[
   {key:'absenceStreak',label:'Absent this many classes in a row',type:'int',min:1,max:30,unit:'classes'},

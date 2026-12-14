@@ -57,3 +57,16 @@ html.fx-lenis.lenis-stopped{overflow:hidden}
 .tale-site .tale-home-hero:has(>.fx-marquee)>.tale-home-hero-inner{padding-bottom:40px}
 .tale-site .tale-home-hero>.fx-marquee{margin-bottom:46px}
 @media (max-width:700px){.tale-site .tale-home-hero>.fx-marquee{margin-bottom:0;padding:12px 0 14px}.tale-site .tale-home-hero:has(>.fx-marquee)>.tale-home-hero-inner{padding-bottom:28px}}
+
+/* Phones: every interior page header is a short title band (owner 2026-12-15): no decorative scene, tight spacing. */
+@media (max-width:700px){
+ .tale-site .tale-interior-hero.v4-page-hero{min-height:0!important;padding:14px 16px 18px!important;gap:0}
+ .tale-site .tale-interior-hero.v4-page-hero.has-photo{min-height:150px!important}
+ .tale-site .v4-page-hero .phs{display:none!important}
+ .tale-site .v4-page-hero .v4-page-hero-content{gap:6px;padding:0!important;max-width:none}
+ .tale-site .v4-page-hero .v4-breadcrumb{font-size:11.5px;margin:0 0 2px}
+ .tale-site .v4-page-hero .tale-eyebrow{font-size:10px;padding:4px 10px;margin:0}
+ .tale-site .v4-page-hero h1{font-size:clamp(24px,7vw,30px)!important;line-height:1.08!important;margin:4px 0 0!important}
+ .tale-site .v4-page-hero .v4-page-hero-content>p{font-size:13.5px!important;line-height:1.5!important;margin:2px 0 0!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .tale-site .v4-page-hero .typed-content,.tale-site .v4-page-hero .v4-page-hero-credit{display:none}
+}

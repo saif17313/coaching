@@ -44,7 +44,7 @@ export async function receiptPdf(value){
  page.drawLine({start:{x:W/2-tw/2-78,y:H-104},end:{x:W/2-tw/2-12,y:H-104},thickness:1.6,color:C.teal});
  page.drawLine({start:{x:W/2+tw/2+12,y:H-104},end:{x:W/2+tw/2+78,y:H-104},thickness:1.6,color:C.teal});
  // Student details (left).
- const idLabel=/^(?:[1-9][0-9]{3}|[1-9][0-9]{9})$/.test(s.admissionRoll)?'Student ID':'Admission ref.';
+ const idLabel=/^(?:[1-9][0-9]{3,5}|[1-9][0-9]{9})$/.test(s.admissionRoll)?'Student ID':'Admission ref.';
  const rows=[['Student',s.studentName],[idLabel,s.admissionRoll||s.studentId.slice(0,8)],['Batch / Class',s.className?s.className+' – '+s.batchName:s.batchName],['Charge',s.chargeLabel+' · '+s.billPeriod],
   ['Payment Date',new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Dhaka'}).format(new Date(s.paidAt))],
   ['Payment Method',s.method.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())+(s.reference?' · '+s.reference:'')]];

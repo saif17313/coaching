@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {currentPeriod,friendlyError,managementCommand,managementRead,taka,toMinor} from '@/client/management-api';
 import './student-overview.css';
+import {MonthPicker} from './MonthPicker';
 
 type Roster={students:{studentId:string;fullName:string;admissionRoll:string|null}[]};
 type Mode='off'|'set'|'discount';
@@ -32,7 +33,7 @@ export function FeeAdjustPanel({batchId}:{batchId:string}){
    <div className="fa-tabs" role="tablist"><button type="button" role="tab" aria-selected={tab==='month'} className={tab==='month'?'is-on':''} onClick={()=>{setTab('month');setMsg(null);}}>Monthly fee</button><button type="button" role="tab" aria-selected={tab==='admission'} className={tab==='admission'?'is-on':''} onClick={()=>{setTab('admission');setMsg(null);}}>Admission fee</button></div></div>
   {tab==='month'?<fieldset disabled={busy} className="fa-form">
    <p className="studio-hint">For a month with fewer classes or a holiday month. Applies to bills already added for that month; the admission fee part is not changed.</p>
-   <div className="fa-row"><label>Month<input type="month" value={period} onChange={e=>setPeriod(e.target.value)}/></label>
+   <div className="fa-row"><div className="mgmt-field"><span>Month</span><MonthPicker label="Adjustment month" value={period} onChange={v=>setPeriod(v)}/></div>
     <label>Who<select value={who} onChange={e=>setWho(e.target.value)}><option value="">Whole batch</option>{students.map(s=><option key={s.studentId} value={s.studentId}>{s.fullName}{s.admissionRoll?` · ${s.admissionRoll}`:''}</option>)}</select></label></div>
    <div className="fa-modes" role="radiogroup" aria-label="Change">{([['off','No fee this month'],['set','Set fee to'],['discount','Discount']] as [Mode,string][]).map(([m,l])=><button key={m} type="button" role="radio" aria-checked={mode===m} className={mode===m?'is-on':''} onClick={()=>setMode(m)}>{l}</button>)}</div>
    {mode!=='off'&&<label>{mode==='set'?'New monthly fee (৳)':'Discount (৳)'}<input inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="e.g. 1000"/></label>}

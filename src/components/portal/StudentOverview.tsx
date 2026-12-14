@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {clock,friendlyError,managementRead,managementCommand} from '@/client/management-api';
 import {minorToBDT} from '@/client/teacher-finance.mjs';
 import {PortalIcon} from './PortalPrimitives';
+import {teacherCommand} from '@/client/teacher-management.mjs';
 import './student-overview.css';
 
 type Counts={present:number;late:number;absent:number;excused:number};
@@ -27,9 +28,9 @@ function RateBar({c}:{c:Counts}){const r=rate(c);const held=c.present+c.late+c.a
 
 /** Staff view of one Student across batches: enrollment, attendance, results and assignments, from recorded data only. */
 export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpenBatch?:(batchId:string)=>void}){
- const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(''),[tab,setTab]=useState<'attendance'|'results'|'assignments'>('attendance'),[v,setV]=useState(0),[busy,setBusy]=useState(''),[note,setNote]=useState('');
+ const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(''),[tab,setTab]=useState<'attendance'|'results'|'assignments'>('attendance'),[v,setV]=useState(0),[busy,setBusy]=useState(''),[note,setNote]=useState(''),[moving,setMoving]=useState('');
  useEffect(()=>{const c=new AbortController();managementRead<Overview>('student-overview',{studentId},'teacher',c.signal).then(d=>{if(!c.signal.aborted)setData(d);}).catch(e=>{if(!c.signal.aborted)setError(friendlyError((e as Error).message));});return()=>c.abort();},[studentId,v]);
- async function complete(b:BatchRow){if(!window.confirm(`Mark ${b.name} as completed for this Student? The Student leaves this batch and can be assigned to the next one (a new Student ID and admission fee apply there).`))return;
+ async function complete(b:BatchRow){if(!window.confirm(`Mark ${b.name} as completed for this Student? The Student leaves this batch (kept in history) and can then be transferred to the next one. The Student ID stays the same.`))return;
   setBusy(b.batchId);setNote('');try{await managementCommand('complete-enrollment',{studentId,batchId:b.batchId,note:''},crypto.randomUUID());setNote(`${b.name} marked completed.`);setV(x=>x+1);}catch(e){setNote(friendlyError((e as Error).message));}finally{setBusy('');}}
  // Supplementary panel: if the summary cannot load (e.g. before its database update), the rest of the profile still works.
  if(error)return <p className="studio-hint" role="status">Batch, attendance and result summary is not available right now.</p>;
@@ -54,7 +55,9 @@ export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpen
    <RateBar c={b}/>
    <div className="so-batch-foot">{due(b.outstandingMinor)?<span className="so-due">{minorToBDT(b.outstandingMinor)} due</span>:<span className="so-clear">No fees due</span>}
     <span className="so-actions">{b.enrollmentStatus==='active'&&<button type="button" className="portal-secondary so-btn" disabled={busy===b.batchId} onClick={()=>void complete(b)}>{busy===b.batchId?'Saving…':'✓ Mark batch completed'}</button>}
+    {b.enrollmentStatus==='active'&&<button type="button" className="portal-secondary so-btn" disabled={Boolean(busy)} onClick={()=>setMoving(moving===b.batchId?'':b.batchId)}>⇄ Transfer</button>}
     {onOpenBatch&&<button type="button" className="portal-secondary so-btn" onClick={()=>onOpenBatch(b.batchId)}>Open batch →</button>}</span></div>
+   {moving===b.batchId&&<TransferForm studentId={studentId} from={b} onDone={message=>{setMoving('');setNote(message);setV(x=>x+1);}} onCancel={()=>setMoving('')}/>}
   </li>)}</ul>:<p className="studio-hint">Not enrolled in any batch yet.</p>}
   {note&&<p className="studio-hint" role="status">{note}</p>}
   <div className="so-tabs" role="tablist" aria-label="Student records">{([['attendance','Attendance',data.attendance.length],['results','Results',data.results.length],['assignments','Assignments',data.assignments.length]] as const).map(([id,label,n])=>
@@ -102,4 +105,35 @@ export function BatchRoster({batchId,onOpen,fallback=[]}:{batchId:string;onOpen:
    :<p className="studio-hint">{rows.length?'No Students match.':'No Students enrolled yet. Use New admission or Enrollments to add them.'}</p>}
   </>}
  </section>;
+}
+
+type OpenBatch={id:string;name:string;code:string;isArchived:boolean;admissionOpen:boolean;availableSeats:number|null};
+/** Transfer: the current batch is ended first (kept in the Student's history), then the Student joins the new batch.
+ * The Student ID never changes. The new batch's monthly fee starts from this month; no new admission fee is added. */
+function TransferForm({studentId,from,onDone,onCancel}:{studentId:string;from:BatchRow;onDone:(message:string)=>void;onCancel:()=>void}){
+ const [batches,setBatches]=useState<OpenBatch[]|null>(null),[to,setTo]=useState(''),[busy,setBusy]=useState(''),[error,setError]=useState('');
+ useEffect(()=>{let live=true;managementRead<{batches:OpenBatch[]}>('batches',{limit:50,offset:0}).then(d=>{if(live)setBatches(d.batches.filter(x=>!x.isArchived&&x.id!==from.batchId));}).catch(()=>{if(live)setBatches([]);});return()=>{live=false;};},[from.batchId]);
+ const target=batches?.find(x=>x.id===to);
+ async function run(){
+  if(!target||!window.confirm(`End ${from.name} for this Student and move them to ${target.name}? The Student ID stays the same.`))return;
+  setError('');
+  try{
+   setBusy('Ending the current batch…');
+   await managementCommand('complete-enrollment',{studentId,batchId:from.batchId,note:`Transferred to ${target.name}`.slice(0,300)},crypto.randomUUID());
+   setBusy('Adding to the new batch…');
+   try{await teacherCommand('requestEnrollment',{input:{studentId,batchId:target.id}});}catch(e){if(!/already exists/i.test((e as Error).message))throw e;}
+   const month=new Date(Date.now()+6*3600000).toISOString().slice(0,7);
+   try{await managementCommand('admission-charge',{studentId,batchId:target.id,period:month,includeAdmission:false});}catch{/* no fee rule or already billed */}
+   const status=await managementRead<{batches:{enrollmentId:string;batchId:string;status:string}[]}>('admission-status',{studentId});
+   const row=status.batches.find(x=>x.batchId===target.id);let msg=`Moved to ${target.name}.`;
+   if(row&&row.status!=='active'){try{await teacherCommand('decideEnrollment',{id:row.enrollmentId,input:{decision:'approve'}});}catch(e){msg=`${from.name} ended. The move to ${target.name} waits for approval: ${friendlyError((e as Error).message)}`;}}
+   onDone(msg);
+  }catch(e){setError(friendlyError((e as Error).message));}finally{setBusy('');}
+ }
+ return <div className="so-transfer" role="group" aria-label={`Transfer from ${from.name}`}>
+  <p className="studio-hint">Step 1 ends <b>{from.name}</b> (kept in history). Step 2 adds the Student to the new batch. The Student ID does not change.</p>
+  <label className="so-transfer-field">New batch<select value={to} disabled={Boolean(busy)||!batches} onChange={e=>setTo(e.target.value)}><option value="">{batches?'Choose a batch':'Loading…'}</option>{batches?.map(x=><option key={x.id} value={x.id} disabled={!x.admissionOpen||(x.availableSeats!==null&&x.availableSeats<=0)}>{x.name} ({x.code}){!x.admissionOpen?' · admission closed':x.availableSeats!==null&&x.availableSeats<=0?' · full':''}</option>)}</select></label>
+  {error&&<p className="portal-alert" role="alert">{error}</p>}
+  <div className="so-transfer-actions"><button type="button" className="portal-secondary so-btn" disabled={Boolean(busy)} onClick={onCancel}>Cancel</button><button type="button" className="portal-primary so-btn" disabled={!target||Boolean(busy)} onClick={()=>void run()}>{busy||'End batch & transfer'}</button></div>
+ </div>;
 }

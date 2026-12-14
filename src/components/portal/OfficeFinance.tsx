@@ -8,6 +8,7 @@ import {openReceipt} from './TeacherPaymentLedger';
 import {dhakaToday} from './TeacherAttendance';
 import './v4-workspace.css';
 import './office-finance.css';
+import {MonthPicker} from './MonthPicker';
 
 type Method='cash'|'mobile_banking'|'bank';
 const METHODS:{id:Method;label:string;bn:string}[]=[{id:'cash',label:'Cash',bn:'নগদ'},{id:'mobile_banking',label:'bKash / Nagad',bn:'মোবাইল ব্যাংকিং'},{id:'bank',label:'Bank',bn:'ব্যাংক'}];
@@ -275,6 +276,6 @@ function BillMonth({studentId,onBilled}:{studentId:string;onBilled:()=>void}){
   catch(e){setMsg(friendlyError((e as Error).message));}finally{setBusy(false);}}
  if(!open)return <div className="of-billmonth"><button type="button" className="portal-text-button" onClick={()=>setOpen(true)}>+ Collect for another month (not billed yet)</button>{msg&&<small role="status">{msg}</small>}</div>;
  return <div className="of-billmonth is-open"><label>Batch<select value={batch} onChange={e=>setBatch(e.target.value)}>{batches.map(b=><option key={b.batchId} value={b.batchId}>{b.name}</option>)}</select></label>
-  <label>Month<input type="month" value={month} onChange={e=>setMonth(e.target.value)}/></label>
+  <div className="mgmt-field"><span>Month</span><MonthPicker label="Month" value={month} onChange={setMonth}/></div>
   <button type="button" className="portal-secondary" disabled={busy||!batch||!month} onClick={()=>void bill()}>{busy?'Adding…':'Add month'}</button><button type="button" className="portal-text-button" onClick={()=>setOpen(false)}>Cancel</button>{msg&&<small role="alert">{msg}</small>}</div>;
 }

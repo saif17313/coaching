@@ -9,7 +9,7 @@ const T=id();await q(`insert into auth.users(id,email,email_confirmed_at) values
 await q(`update public.profiles set role='teacher',account_status='active',full_name='Teacher' where id=$1`,[T]);
 const S=(await as(db,T,`select public.coaching_create_offline_student('Abdullah Al Saif',$1) r`,[id()]))[0].r.id;
 const roll=(await q(`select admission_roll from public.student_admission_details where student_id=$1`,[S]))[0]?.admission_roll;
-assert.match(roll??'',/^[1-9][0-9]{9}$/,'offline Student has a 10-digit ID');
+assert.match(roll??'',/^[1-9][0-9]{3,5}$/,'offline Student has a global Student ID (prefix + 3 digits)');
 const op=id();
 const first=(await as(db,T,`select public.coaching_student_instant_login($1,$2,false) r`,[S,op]))[0].r;
 assert.equal(first.studentNumber,roll);assert.equal(first.fullName,'Abdullah Al Saif');assert.equal(first.loginEmail,roll+'@student-id.invalid');assert.equal(first.completed,false);

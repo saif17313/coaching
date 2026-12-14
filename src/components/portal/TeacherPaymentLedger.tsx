@@ -5,6 +5,7 @@ import {PortalEmpty,PortalIcon,PortalMetric} from './PortalPrimitives';
 import {currentPeriod,managementRead,periodLabel,taka} from '@/client/management-api';
 import {PortalScreen} from './PortalScreen';
 import {CollectionCounter} from './OfficeFinance';
+import {MonthPicker} from './MonthPicker';
 
 type Payment={id:string;amountMinor:string;method:'cash'|'bank'|'mobile_banking';reference:string;createdAt:string;receiptNumber:string|null};
 type Row={dueId:string;period:string;dueOn:string;label:string;batchId:string;batchName:string;batchCode:string;studentId:string;studentName:string;admissionRoll:string|null;amountMinor:string;paidMinor:string;waivedMinor:string;refundedMinor:string;correctedMinor:string;outstandingMinor:string;status:'paid'|'partial'|'unpaid'|'waived';overdue:boolean;payments:Payment[]};
@@ -35,7 +36,7 @@ export function TeacherPaymentLedger({studentId,batchId:fixedBatch,initialBatch,
  return <section className={'mgmt-ledger'+(compact?' is-compact':'')} aria-label={studentId?'Student payment history':'Tuition fees & payments'}>
   <div className="premium-filterbar">
    {!studentId&&<label className="premium-search"><span className="sr-only">Search payment history</span><PortalIcon name="search"/><input value={search} maxLength={100} onChange={e=>setSearch(e.target.value)} placeholder="Search name, Student ID or batch…"/></label>}
-   <label className="mgmt-filter" title="Billing month"><span className="sr-only">Billing month</span><input type="month" aria-label="Billing month" value={period} onChange={e=>{setPeriod(e.target.value);setOffset(0);}}/></label>
+   <label className="mgmt-filter" title="Billing month"><span className="sr-only">Billing month</span><MonthPicker label="Billing month" optional placeholder="All months" value={period} onChange={v=>{setPeriod(v);setOffset(0);}}/></label>
    {period&&<button className="portal-text-button" onClick={()=>{setPeriod('');setOffset(0);}}>All months</button>}
    {!fixedBatch&&batches.length>0&&<select aria-label="Batch filter" value={batchId} onChange={e=>{setBatchId(e.target.value);setOffset(0);}}><option value="">All batches</option>{batches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select>}
    <select aria-label="Payment status filter" value={status} onChange={e=>{setStatus(e.target.value);setOffset(0);}}><option value="">All statuses</option><option value="paid">Paid</option><option value="partial">Partially paid</option><option value="unpaid">Unpaid</option><option value="overdue">Overdue</option><option value="waived">Waived</option><option value="refunded">Refunded</option></select>
