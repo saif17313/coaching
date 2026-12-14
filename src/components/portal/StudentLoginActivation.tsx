@@ -49,9 +49,10 @@ export function StudentLoginActivation({studentId}:{studentId:string}){
   setSms('Sending SMS…');
   try{const r=await fetch(`/api/v1/teacher/students/${studentId}/welcome-sms`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','x-musa-ui':'1'},body:'{}'});const b=await readApiJson(r);
    if(!r.ok||!b?.success){setSms(b?.error?.code==='NO_MOBILE'?'No Student or guardian mobile on the admission form.':'SMS could not be sent right now.');return;}
-   const d=b.data as {login?:{status:string;toGuardian:boolean;error:string};guardian?:{status:string;error:string};email?:{status:string}};
+   type W={status:string;error:string}|null;const d=b.data as {login?:{status:string;toGuardian:boolean;error:string;whatsapp?:W};guardian?:{status:string;error:string;whatsapp?:W};email?:{status:string}};
    const word=(x?:{status:string;error?:string})=>!x?'—':x.status==='sent'?'sent ✓':x.error==='SMS_NOT_CONFIGURED'?'not sent (SMS gateway not set up)':x.status==='skipped'?'logged only':'failed';
-   setSms(`Login SMS${d.login?.toGuardian?' (to guardian)':''}: ${word(d.login)} · Guardian link SMS: ${word(d.guardian)}${d.email?` · Email: ${d.email.status}`:''}`);
+   const wa=[d.login?.whatsapp,d.guardian?.whatsapp].filter(Boolean) as {status:string;error:string}[];
+   setSms(`Login SMS${d.login?.toGuardian?' (to guardian)':''}: ${word(d.login)} · Guardian link SMS: ${word(d.guardian)}${wa.length?` · WhatsApp: ${wa.every(w=>w.status==='sent')?'sent ✓':wa.some(w=>w.status==='sent')?'partly sent':'failed'}`:''}${d.email?` · Email: ${d.email.status}`:''}`);
   }catch{setSms('SMS could not be sent right now.');}
  }
  async function resetPassword(){

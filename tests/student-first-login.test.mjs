@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {nameKey,firstLoginPassword,matchesFirstLogin} from '../src/shared/student-password.mjs';
+import {nameKey,firstLoginPassword,matchesFirstLogin,studentNewPasswordProblem} from '../src/shared/student-password.mjs';
 import {createStudentInstantLogin,createStudentPasswordReset} from '../src/server/student-password-reset.mjs';
 import {resolveTemporaryPassword,studentTemporaryPassword} from '../src/server/student-temporary-password.mjs';
 import {createCalendarFeedRoute,validFeed} from '../src/server/http/calendar-feed.mjs';
@@ -60,4 +60,17 @@ test('day agenda marks class days, holidays (classes off) and exam days',()=>{
  assert.equal(dayAgenda(feed,[holiday],'2026-12-16').state,'holiday');assert.equal(dayAgenda(feed,[holiday],'2026-12-16').classes[0].off,true);
  assert.equal(dayAgenda(feed,[holiday],'2026-12-17').state,'class');assert.equal(dayAgenda(feed,[],'2026-12-20').state,'exam');assert.equal(dayAgenda(feed,[],'2026-12-21').state,'empty');
  assert.equal(time12('16:05'),'4:05 PM');assert.equal(time12('00:30'),'12:30 AM');
+});
+test('own password: 8+ characters of any kind, never the old name + ID or plain ID password',()=>{
+ const who={fullName:'Abdullah Al Saif',studentNumber:'1000001003'};
+ for(const ok of ['abcdefgh','12345678','ab cd ef','আমারপাসওয়ার্ড','Saif2026!'])assert.equal(studentNewPasswordProblem(ok,who),null,ok);
+ assert.equal(studentNewPasswordProblem('abc1234',who),'PASSWORD_TOO_SHORT');
+ assert.equal(studentNewPasswordProblem('        ',who),'PASSWORD_TOO_SHORT','spaces alone do not count');
+ assert.equal(studentNewPasswordProblem('x'.repeat(129),who),'PASSWORD_TOO_LONG');
+ assert.equal(studentNewPasswordProblem('Saif1000001003',who),'SAME_AS_OLD_PASSWORD');
+ assert.equal(studentNewPasswordProblem('saif1000001003',who),'SAME_AS_OLD_PASSWORD','case does not make it new');
+ assert.equal(studentNewPasswordProblem('1000001003',who),'SAME_AS_OLD_PASSWORD','the plain Student ID is an old password too');
+ assert.equal(studentNewPasswordProblem('Saif1000001003x',who),null);
+ assert.equal(studentNewPasswordProblem('Saif1000001003'),null,'without a Student the shape alone is checked');
+ assert.equal(studentNewPasswordProblem(12345678),'INVALID_INPUT');
 });

@@ -9,3 +9,13 @@ export function matchesFirstLogin(typed,fullName,studentNumber){
  if(typeof typed!=='string')return false;const t=typed.trim();
  return t===String(studentNumber)||t.toLocaleLowerCase('en')===firstLoginPassword(fullName,studentNumber).toLocaleLowerCase('en');
 }
+/** Owner rule (2026-12-14): the Student's own password at first sign-in needs at least 8 characters of any kind,
+ * and must not be the old (first-login) password: name + Student ID, or the plain Student ID. */
+export const STUDENT_PASSWORD_MIN=8;
+export function studentNewPasswordProblem(password,{fullName='',studentNumber=''}={}){
+ if(typeof password!=='string')return 'INVALID_INPUT';
+ if(password.length>128)return 'PASSWORD_TOO_LONG';
+ if([...password.trim()].length<STUDENT_PASSWORD_MIN)return 'PASSWORD_TOO_SHORT';
+ if(studentNumber&&matchesFirstLogin(password,fullName,studentNumber))return 'SAME_AS_OLD_PASSWORD';
+ return null;
+}

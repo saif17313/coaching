@@ -2,6 +2,7 @@ import {NextRequest,NextResponse} from 'next/server';
 import {verifyActiveActor} from '@/server/http/production-read-adapter';
 import {COOKIE_NAME,allowedBrowserMutation,safeSupabaseAuthConfig,validAccessToken} from '@/server/browser-session.mjs';
 import {authAdminHeaders} from '@/server/auth-admin-headers.mjs';
+import {studentNewPasswordProblem} from '@/shared/student-password.mjs';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const deny=(status:number,code:string)=>Response.json({success:false,error:{code}},{status,headers:{'Cache-Control':'no-store'}});
@@ -14,17 +15,26 @@ export async function POST(request:NextRequest){
   if(actor.role!=='student'||!actor.mustChangePassword)return deny(403,'PASSWORD_CHANGE_NOT_REQUIRED');
   const raw=await request.text();if(raw.length>1024)return deny(413,'BODY_TOO_LARGE');
   let input;try{input=JSON.parse(raw);}catch{return deny(400,'INVALID_INPUT');}
-  if(!input||Object.keys(input).join(',')!=='password'||typeof input.password!=='string'||input.password.length<12||input.password.length>128||!/[a-z]/.test(input.password)||!/[A-Z]/.test(input.password)||!/[0-9]/.test(input.password)||!/[!@#$%^&*()_+={}\[\]:;<>?,.\/~`|\\-]/.test(input.password))return deny(400,'WEAK_PASSWORD');
+  if(!input||Object.keys(input).join(',')!=='password'||typeof input.password!=='string')return deny(400,'INVALID_INPUT');
+  const shape=studentNewPasswordProblem(input.password);if(shape)return deny(400,shape);
   const {root,key}=safeSupabaseAuthConfig(process.env),admin=authAdminHeaders(process.env.SUPABASE_AUTH_ADMIN_KEY);
   if(!admin)return deny(503,'AUTH_UNAVAILABLE');
   const userUrl=new URL('/auth/v1/admin/users/'+actor.userId,root);
   const current=await fetch(userUrl,{headers:admin,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
   if(!current.ok)return deny(503,'AUTH_UNAVAILABLE');
   const user=await current.json();if(user.id!==actor.userId||user.app_metadata?.must_change_password!==true)return deny(409,'RESET_CHANGED');
+  // Owner rule: the new password must not be the old one the Student knows (name + Student ID, or the plain ID).
+  const read=async(path:string)=>{const r=await fetch(new URL(path,root),{headers:admin,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('LOOKUP_FAILED');const rows=await r.json();return Array.isArray(rows)?rows[0]:undefined;};
+  const [profile,admission]=await Promise.all([read(`/rest/v1/profiles?select=full_name&id=eq.${actor.userId}&limit=1`),read(`/rest/v1/student_admission_details?select=admission_roll&student_id=eq.${actor.userId}&limit=1`)]);
+  const idFromLogin=/^(\d{4,10})@student-id\.invalid$/.exec(String(user.email??''))?.[1];
+  for(const studentNumber of new Set([admission?.admission_roll,idFromLogin].filter((v):v is string=>typeof v==='string'&&v.length>0))){
+   if(studentNewPasswordProblem(input.password,{fullName:String(profile?.full_name??''),studentNumber}))return deny(400,'SAME_AS_OLD_PASSWORD');
+  }
   // Change the password and clear the gate in ONE Auth update: a partial failure
   // must never leave the temporary ID password active with the gate cleared.
   const changed=await fetch(userUrl,{method:'PUT',headers:admin,body:JSON.stringify({password:input.password,app_metadata:{...user.app_metadata,must_change_password:false}}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
-  if(!changed.ok)return deny(changed.status===422?400:503,changed.status===422?'WEAK_PASSWORD':'AUTH_UNAVAILABLE');
+  // 422 = the Supabase Auth password policy (dashboard setting) is stricter than the owner's 8-character rule.
+  if(!changed.ok)return deny(changed.status===422?400:503,changed.status===422?'AUTH_POLICY_STRICTER':'AUTH_UNAVAILABLE');
   const saved=await changed.json();if(saved.id!==actor.userId||saved.app_metadata?.must_change_password!==false)return deny(503,'AUTH_UNAVAILABLE');
   // Auth revokes the old session after an admin password update. Issue a fresh,
   // verified cookie so the student does not enter the portal with a stale token.
