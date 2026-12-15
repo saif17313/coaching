@@ -62,8 +62,8 @@
 .ec-cal-agenda-pips{display:flex;gap:3px}
 /* Day detail (sidebar + floating card) */
 .ec-day-detail{display:grid;gap:12px}
-.ec-day-detail h5{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--cal-muted)}
-.ec-day-detail h5 em{font-style:normal;background:#eef3f8;color:var(--cal-ink);border-radius:999px;padding:1px 7px;letter-spacing:0}
+.ec-day-detail :is(h5,.ec-day-h){display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--cal-muted)}
+.ec-day-detail :is(h5,.ec-day-h) em{font-style:normal;background:#eef3f8;color:var(--cal-ink);border-radius:999px;padding:1px 7px;letter-spacing:0}
 .ec-day-timeline{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .ec-day-timeline li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px 9px 12px;border-radius:12px;background:#fff;border:1px solid var(--cal-line);position:relative;box-shadow:0 6px 14px -12px #16314e}
 .ec-day-timeline li::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:hsl(var(--hue,212) 70% 48%)}

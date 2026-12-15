@@ -28,13 +28,13 @@ function DayDetail({agenda,feed,onEventOpen,onCreate}:{agenda:DayAgenda;feed:Cal
  const {holidays,classes,exams,others}=agenda;
  return <div className="ec-day-detail">
   {holidays.map(h=><button type="button" key={h.id} className="ec-day-holiday" onClick={()=>onEventOpen(h)}><span aria-hidden="true">☾</span><div><strong>{h.title}</strong><small>{h.batchName||'All batches'} · No regular classes</small></div></button>)}
-  {classes.length>0&&<section><h5>Classes <em>{agenda.running.length}</em></h5><ol className="ec-day-timeline">{classes.map((c,i)=><li key={c.batchId+c.start+i} className={'is-'+c.status+(c.off?' is-off':'')} style={{'--hue':batchHue(feed,c.batchId)} as CSSProperties}>
+  {classes.length>0&&<section><h4 className="ec-day-h">Classes <em>{agenda.running.length}</em></h4><ol className="ec-day-timeline">{classes.map((c,i)=><li key={c.batchId+c.start+i} className={'is-'+c.status+(c.off?' is-off':'')} style={{'--hue':batchHue(feed,c.batchId)} as CSSProperties}>
    <time>{time12(c.start)}<small>{time12(c.end)}</small></time>
    <div><strong>{c.batchName}</strong><span>{[c.subject,c.room&&'Room '+c.room,c.topic].filter(Boolean).join(' · ')||'Regular class'}</span></div>
    {c.status==='cancelled'?<b className="ec-chip is-cancel">Cancelled</b>:c.off?<b className="ec-chip is-off">Holiday</b>:c.mark?<b className={'ec-chip is-'+c.mark}>{MARK[c.mark]}</b>:c.status==='completed'?<b className="ec-chip is-done">Held</b>:null}
   </li>)}</ol></section>}
-  {exams.length>0&&<section><h5>Exams <em>{exams.length}</em></h5>{exams.map(x=><div key={x.id} className="ec-day-exam" style={{'--hue':batchHue(feed,x.batchId)} as CSSProperties}><span aria-hidden="true">✎</span><div><strong>{x.title}{x.draft&&<b className="ec-chip is-off">Draft</b>}</strong><small>{time12(x.start)}{x.end&&' – '+time12(x.end)} · {x.batchName}{x.subject&&' · '+x.subject}</small></div></div>)}</section>}
-  {others.length>0&&<section><h5>Events</h5>{others.map(e=><button type="button" key={e.id} className={'ec-cal-sidebar-event is-'+e.kind} onClick={()=>onEventOpen(e)}><small>{e.startTime?time12(e.startTime):'All day'} · {e.kind}</small><strong>{e.title}</strong><span>{e.batchName||'All batches'}</span></button>)}</section>}
+  {exams.length>0&&<section><h4 className="ec-day-h">Exams <em>{exams.length}</em></h4>{exams.map(x=><div key={x.id} className="ec-day-exam" style={{'--hue':batchHue(feed,x.batchId)} as CSSProperties}><span aria-hidden="true">✎</span><div><strong>{x.title}{x.draft&&<b className="ec-chip is-off">Draft</b>}</strong><small>{time12(x.start)}{x.end&&' – '+time12(x.end)} · {x.batchName}{x.subject&&' · '+x.subject}</small></div></div>)}</section>}
+  {others.length>0&&<section><h4 className="ec-day-h">Events</h4>{others.map(e=><button type="button" key={e.id} className={'ec-cal-sidebar-event is-'+e.kind} onClick={()=>onEventOpen(e)}><small>{e.startTime?time12(e.startTime):'All day'} · {e.kind}</small><strong>{e.title}</strong><span>{e.batchName||'All batches'}</span></button>)}</section>}
   {!holidays.length&&!classes.length&&!exams.length&&!others.length&&<p className="ec-day-empty"><span aria-hidden="true">○</span>No class or event on this day.</p>}
   {onCreate&&<button type="button" className="ec-day-add" onClick={onCreate}>+ Schedule this day</button>}
  </div>;

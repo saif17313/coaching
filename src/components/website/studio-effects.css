@@ -75,3 +75,6 @@ html.fx-lenis.lenis-stopped{overflow:hidden}
 .tale-site main#tale-content>:nth-child(n+3),.tale-site .tale-page-width>:nth-child(n+3){content-visibility:auto;contain-intrinsic-size:auto 760px}
 /* Installed (home-screen) app on phones: the sticky app bar clears the notch / status bar. 0 in a normal browser tab. */
 @media (max-width:900px){.tale-site .tale-header{padding-top:env(safe-area-inset-top)}}
+
+/* Stable decorative layer: sized to the first screens, not to the page, so it never moves while sections load (CLS). */
+.tale-site .premium-atmosphere{bottom:auto;height:220vh}
