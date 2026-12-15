@@ -3,7 +3,8 @@ import {brandTitle} from '@/shared/brand-title.mjs';
 import {SiteExperience} from '@/components/website/SiteExperience';
 import {publicNavigation,publicPage,publicSettings} from '@/server/website/public-site';
 import type {Metadata} from 'next';
-export const dynamic='force-dynamic';
+// ISR: served from the cache and re-rendered at most every 60 s, or at once after a publish (public-cache.ts).
+export const revalidate=60;
 export async function generateMetadata():Promise<Metadata>{
  const [page,settings]=await Promise.all([publicPage('home'),publicSettings()]);
  // Falls back to the published tagline / footer text when the home page has no SEO description.

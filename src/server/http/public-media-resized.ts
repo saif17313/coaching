@@ -25,6 +25,6 @@ export async function resizedPublicMedia(request:Request,{params}:{params:Promis
   const original=await readObject({key:meta.key});
   const out=await sharp(original,{limitInputPixels:40_000_000}).rotate().resize({width:w,withoutEnlargement:true}).webp({quality:76,effort:4}).toBuffer();
   return new Response(new Uint8Array(out),{status:200,headers:{'Content-Type':'image/webp','Content-Length':String(out.length),
-   'Cache-Control':'public, max-age=600, s-maxage=600','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox",'Content-Disposition':'inline'}});
+   'Cache-Control':'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox",'Content-Disposition':'inline'}});
  }catch{return deny(404);}
 }

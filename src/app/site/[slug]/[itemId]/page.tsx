@@ -6,7 +6,10 @@ import {publicPageContent} from '@/client/public-content-policy.mjs';
 import {publicPage,publicSettings,publicNavigation} from '@/server/website/public-site';
 import {ItemDetails} from '@/components/website/TypedContent';
 import {AlbumView} from '@/components/website/GalleryAlbums';
-export const dynamic='force-dynamic';
+// ISR: served from the cache and re-rendered at most every 60 s, or at once after a publish (public-cache.ts).
+export const revalidate=60;
+// No pages are built ahead of time; each one is rendered on its first visit and then cached.
+export async function generateStaticParams(){return [];}
 export default async function PublishedItem({params}:{params:Promise<{slug:string;itemId:string}>}){
  const {slug,itemId}=await params;
  if(!/^[0-9a-f-]{36}$/.test(itemId))notFound();

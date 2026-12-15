@@ -1,6 +1,7 @@
 import {validateCmsDesign} from '@/client/cms-design.mjs';
 import type {CmsDesign} from '@/client/cms-design.mjs';
 import 'server-only';
+import {unstable_cache} from 'next/cache';
 import {validateCmsFields} from '@/client/cms-fields.mjs';
 export type SiteItem={id:string;order:number;title:string;description:string;mediaId:string|null;url:string|null;metadata?:Record<string,unknown>;design?:CmsDesign};
 export type SiteSection={id:string;kind:string;order:number;heading:string;body:string;items:SiteItem[];sectionKey?:string;content?:Record<string,unknown>;design?:CmsDesign};
@@ -16,8 +17,13 @@ function config(){const raw=process.env.SUPABASE_URL,key=process.env.SUPABASE_AN
 async function rpc(name:string,args:Record<string,unknown>):Promise<unknown>{
  if(!['coaching_cms_public_fingerprint','coaching_cms_get_published_page','coaching_cms_get_published_settings','coaching_cms_public_navigation','coaching_public_reviews','coaching_public_courses'].includes(name))return null;
  const c=config();if(!c)return null;
- try{const res=await fetch(new URL(`/rest/v1/rpc/${name}`,c.root),{method:'POST',headers:{apikey:c.key,Authorization:`Bearer ${c.key}`,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(7000)});if(!res.ok)return null;return await res.json();}catch{return null;}
+ try{return await cachedRpc(name,JSON.stringify(args));}catch{return null;}
 }
+// Published data is cached for 60 s (and cleared on every publish, see public-cache.ts), so pages render without
+// waiting on the database. Failures throw inside the cached function, so an error is never cached.
+const cachedRpc=unstable_cache(async(name:string,body:string)=>{const c=config();if(!c)throw Error('NO_CONFIG');
+ const res=await fetch(new URL(`/rest/v1/rpc/${name}`,c.root),{method:'POST',headers:{apikey:c.key,Authorization:`Bearer ${c.key}`,'Content-Type':'application/json'},body,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(7000)});
+ if(!res.ok)throw Error('RPC_'+res.status);return await res.json() as unknown;},['public-site-rpc'],{revalidate:60,tags:['public-site']});
 export async function publicRevisionFingerprint():Promise<string|null>{
  const value=await rpc('coaching_cms_public_fingerprint',{});
  if(!value||typeof value!=='object')return null;
