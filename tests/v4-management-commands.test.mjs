@@ -135,4 +135,8 @@ test('student break commands validate strictly',()=>{
  assert.equal(parseRead(TEACHER_READS,'enrollment-pauses',new URLSearchParams({batchId:id})).args.p_student_id,null);
  assert.equal(parseRead(TEACHER_READS,'enrollment-pauses',new URLSearchParams({studentId:id})).args.p_batch_id,null);
  assert.throws(()=>parseRead(TEACHER_READS,'enrollment-pauses',new URLSearchParams({})),/INVALID_FILTER/);
+ assert.deepEqual(parseRead(TEACHER_READS,'batch-timetable',new URLSearchParams({from:'2027-03-07',to:'2027-03-13'})).args,{p_from:'2027-03-07',p_to:'2027-03-13'});
+ assert.throws(()=>parseRead(TEACHER_READS,'batch-timetable',new URLSearchParams({from:'2027-03-07',to:'2027-05-07'})),/INVALID_FILTER/);
+ assert.throws(()=>parseRead(TEACHER_READS,'batch-timetable',new URLSearchParams({from:'2027-03-07',to:'2027-03-01'})),/INVALID_FILTER/);
+ assert.throws(()=>parseRead(TEACHER_READS,'batch-timetable',new URLSearchParams({from:'7 March',to:'2027-03-01'})),/INVALID/);
 });

@@ -4,7 +4,7 @@ export const TEACHER_GROUPS:NavGroup[]=[
  {id:'overview',label:'Overview',icon:'overview',intro:'',items:[{id:'overview',hint:'Today at a glance'}]},
  {id:'students',label:'Students',icon:'students',intro:'Admit Students, find their records, ID cards and attendance.',items:[
   {id:'students',hint:'Find a Student, see profile, batches and fees'},{id:'admission',hint:'Admit a new Student in one form'},
-  {id:'idcards',hint:'Print ID cards and scan QR'},{id:'attendance',hint:'Take attendance by class'},{id:'alerts',hint:'Absent, low results or overdue fees'}]},
+  {id:'idcards',hint:'Print ID cards and scan QR'},{id:'attendance',hint:'Take attendance by class'},{id:'timetable',hint:'Every batch for the week, with time changes'},{id:'alerts',hint:'Absent, low results or overdue fees'}]},
  {id:'classes',label:'Batches & classes',icon:'batches',intro:'Batches, subjects, syllabus, routine and study materials.',items:[
   {id:'batches',hint:'Create and manage batches'},{id:'subjects',hint:'Subjects of a batch'},{id:'syllabus',hint:'Chapters and completion'},
   {id:'routine',hint:'Weekly class routine'},{id:'calendar',hint:'Holidays, exams and events'},{id:'materials',hint:'PDF notes by chapter'},{id:'announcements',hint:'Notices for a batch'}]},

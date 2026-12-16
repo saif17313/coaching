@@ -1,0 +1,56 @@
+/* Batch timetable (plan v3 phase 6). Mobile first: day tabs + one day; from 1000px the whole week side by side. */
+.tt-week{gap:6px}
+.tt-range{min-width:150px;text-align:center;font-weight:800;font-size:14px;color:var(--v4-ink)}
+.tt-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.tt-chips button{flex:none;min-height:36px;padding:0 14px;border:1px solid var(--v4-line);border-radius:999px;background:#fff;color:#173d48;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.tt-chips button[aria-pressed=true]{background:var(--v4-brand);border-color:var(--v4-brand);color:#fff}
+.tt-summary{margin:0;font-size:13.5px;color:var(--v4-muted)}
+.tt-summary b[data-tone=clash]{color:#b3382c}
+.tt-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.tt-tabs button{display:grid;justify-items:center;gap:1px;min-height:58px;padding:6px 0;border:1px solid var(--v4-line);border-radius:12px;background:#fff;color:var(--v4-ink);font:inherit;cursor:pointer}
+.tt-tabs button span{font-size:11.5px;font-weight:700;color:var(--v4-muted)}
+.tt-tabs button b{font-size:16px}
+.tt-tabs button small{font-size:11px;color:var(--v4-muted)}
+.tt-tabs button[data-today]{border-color:var(--v4-gold)}
+.tt-tabs button[aria-selected=true]{background:var(--v4-brand);border-color:var(--v4-brand);color:#fff}
+.tt-tabs button[aria-selected=true] span,.tt-tabs button[aria-selected=true] small{color:#d9f1ec}
+.tt-tabs button:focus-visible,.tt-chips button:focus-visible,.tt-card>button:focus-visible{outline:3px solid var(--v4-brand);outline-offset:2px}
+.tt-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tt-card{border:1px solid var(--v4-line);border-left:4px solid var(--v4-brand);border-radius:12px;background:#fff;overflow:hidden}
+.tt-card>button,.tt-exam{display:grid;gap:2px;width:100%;padding:10px 12px;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.tt-exam{cursor:default}
+.tt-time{font-size:12.5px;font-weight:800;color:var(--v4-brand);font-variant-numeric:tabular-nums}
+.tt-name{font-size:14.5px;color:var(--v4-ink);overflow-wrap:anywhere}
+.tt-card small{font-size:12px;color:var(--v4-muted)}
+.tt-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tt-tags:empty{display:none}
+.tt-tag{padding:1px 8px;border-radius:999px;background:#eef3f2;color:#35525e;font-size:11.5px;font-weight:700}
+.tt-tag[data-tone=clash]{background:#fbe7e4;color:#9b2c22}
+.tt-tag[data-tone=changed]{background:#fdf3dc;color:#7a5200}
+.tt-tag[data-tone=off]{background:#eceff1;color:#4a5a63}
+.tt-card[data-state=clash]{border-left-color:#b3382c}
+.tt-card[data-state=changed]{border-left-color:var(--v4-gold)}
+.tt-card[data-state=break],.tt-card[data-state=cancelled]{border-left-color:#a7b3b9;background:#f6f8f9}
+.tt-card[data-state=cancelled] .tt-time,.tt-card[data-state=cancelled] .tt-name{text-decoration:line-through;color:#7b8a92}
+.tt-card[data-state=break] .tt-name,.tt-card[data-state=break] .tt-time{color:#7b8a92}
+.tt-card[data-state=exam]{border-left-color:#4b5fb3;background:#f6f7fd}
+.tt-card[data-state=exam] .tt-time{color:#4b5fb3}
+.tt-more{display:grid;gap:8px;padding:0 12px 12px;font-size:13px;color:#173d48}
+.tt-more p{margin:0}
+.tt-more button{justify-self:start}
+.tt-empty{margin:0;padding:14px;border:1px dashed var(--v4-line);border-radius:12px;text-align:center;font-size:13px;color:var(--v4-muted)}
+.tt-skeleton{display:grid;gap:8px}
+.tt-skeleton span{height:64px;border-radius:12px;background:linear-gradient(90deg,#eef3f2,#f7faf9,#eef3f2);background-size:200% 100%;animation:bc-shimmer 1.2s linear infinite}
+@keyframes bc-shimmer{to{background-position:-200% 0}}
+.tt-grid{display:none}
+@media (min-width:1000px){
+ .tt-tabs,.tt-day{display:none}
+ .tt-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:start}
+ .tt-col{display:grid;gap:8px;min-width:0;padding:8px;border-radius:14px;background:var(--v4-soft)}
+ .tt-col[data-today]{box-shadow:inset 0 0 0 2px var(--v4-gold)}
+ .tt-col h4{margin:0;font-size:13px;color:var(--v4-ink)}
+ .tt-col h4 small{font-weight:600;color:var(--v4-muted)}
+ .tt-col .tt-card>button{padding:8px}
+ .tt-col .tt-empty{padding:10px 4px;font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){.tt-skeleton span{animation:none}}

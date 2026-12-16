@@ -33,6 +33,7 @@ export function TodayPanel({onNavigate}:{onNavigate:(tab:string)=>void}){
    :<ul className="today-classes">{live.map(s=>{const c=s.counts??{};const marked=(c.present??0)+(c.late??0)+(c.absent??0)+(c.excused??0);
     return <li key={s.id}><button type="button" onClick={()=>onNavigate('attendance')}><b>{clock(s.startMinute)}</b><span>{s.batch}{s.subject?' · '+s.subject:''}</span>
      <small className={s.finalized?'is-done':marked?'is-part':'is-todo'}>{s.finalized?'Attendance done':marked?`${marked}/${s.eligible??0} marked`:'Attendance not taken'}</small></button></li>;})}</ul>}
+  <button type="button" className="portal-text-button today-week" onClick={()=>onNavigate('timetable')}>Week timetable of all batches →</button>
   {sheet&&createPortal(<ActionSheet mode={sheet} rest={rest} onGo={go} onMode={setSheet} onClose={()=>setSheet(null)}/>,document.body)}
  </section>;
 }

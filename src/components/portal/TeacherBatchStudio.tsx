@@ -46,6 +46,8 @@ export function TeacherBatchStudio({version=0,onNavigate}:{version?:number;onNav
  const [data,setData]=useState<Directory|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[search,setSearch]=useState(''),[query,setQuery]=useState(''),[status,setStatus]=useState(''),[admission,setAdmission]=useState(''),[level,setLevel]=useState(''),[offset,setOffset]=useState(0),[reload,setReload]=useState(0);
  const [editing,setEditing]=useState<{id:string|null;form:Form;locked:boolean}|null>(null),[detail,setDetail]=useState<string|null>(null),[notice,setNotice]=useState('');
  useEffect(()=>{const timer=setTimeout(()=>{setQuery(search.trim());setOffset(0);},250);return()=>clearTimeout(timer);},[search]);
+ // Another page (e.g. the timetable) can ask to open one batch: it leaves the id here before switching to Batches.
+ useEffect(()=>{let id:string|null=null;try{id=sessionStorage.getItem('v4.openBatch');sessionStorage.removeItem('v4.openBatch');}catch{}if(id&&/^[0-9a-f-]{36}$/i.test(id)){const open=id;void Promise.resolve().then(()=>setDetail(open));}},[]);
  useEffect(()=>{const controller=new AbortController();void Promise.resolve().then(()=>{if(!controller.signal.aborted){setLoading(true);setError('');}});
   managementRead<Directory>('batches',{q:query,status,admission,level,limit:20,offset},'teacher',controller.signal).then(next=>{if(!controller.signal.aborted)setData(next);}).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
   return()=>controller.abort();},[query,status,admission,level,offset,reload,version]);

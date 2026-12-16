@@ -63,6 +63,8 @@ export const TEACHER_READS={
  'student-exam-history':{rpc:'coaching_teacher_student_exam_history',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
  sessions:sessionRange,
  dashboard:{rpc:'coaching_teacher_dashboard_analytics',keys:['period'],args:q=>({p_period:filter(q,'period',v=>v===''||PERIOD.test(v))})},
+ 'batch-timetable':{rpc:'coaching_batch_timetable',keys:['from','to'],args:q=>{const from=filter(q,'from',v=>DATE.test(v)),to=filter(q,'to',v=>DATE.test(v));
+  const days=(Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000;if(!(days>=0&&days<=41))fail(400,'INVALID_FILTER');return {p_from:from,p_to:to};}},
  'attendance-day':{rpc:'coaching_attendance_day',keys:['date'],args:q=>({p_date:filter(q,'date',v=>DATE.test(v))})},
  'attendance-roster':{rpc:'coaching_attendance_roster',keys:['sessionId'],args:q=>({p_session_id:requiredUuid(q,'sessionId')})},
  'attendance-summary':{rpc:'coaching_attendance_summary',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
