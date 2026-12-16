@@ -13,8 +13,10 @@ const [{p:period}]=await q(`select to_char(now() at time zone 'Asia/Dhaka','YYYY
 await as(db,T,`select public.coaching_add_batch_fee_rule($1,$2,150000,100000,7,'Batch fee',$3)`,[A,period,id()]);
 const S=(await as(db,T,`select public.coaching_create_offline_student('Abdullah Al Saif',$1) r`,[id()]))[0].r.id;
 const s=(await as(db,T,`select public.coaching_settings_read() r`))[0].r;
-assert.deepEqual(s.admission.value,{oneBatchPerStudent:true,requireAdmissionFee:true,sendLoginSms:true,autoAdmissionFee:true,batchStudentIds:false,studentIdPrefix:1});
+assert.deepEqual(s.admission.value,{oneBatchPerStudent:false,requireAdmissionFee:true,sendLoginSms:true,autoAdmissionFee:true,batchStudentIds:false,studentIdPrefix:1});
 assert.equal(s.alerts.value.absenceStreak,3);assert.equal(s.alerts.value.lowResultPercent,40);
+// Since 2026-12-18 several batches are allowed by default; the owner can still switch the one-batch rule on.
+await as(db,T,`select public.coaching_settings_write('admission',$1,0,$2)`,[JSON.stringify({oneBatchPerStudent:true}),id()]);
 
 const E=(await as(db,T,`select public.coaching_request_enrollment($1,$2,$3) r`,[S,A,id()]))[0].r.id;
 await assert.rejects(as(db,T,`select public.coaching_request_enrollment($1,$2,$3)`,[S,B,id()]),/ONE_BATCH_ONLY/,'second batch refused');
@@ -27,7 +29,7 @@ await q(`update public.enrollments set status='active',decided_at=now() where id
 assert.equal((await q(`select status from public.enrollments where id=$1`,[E]))[0].status,'active');
 
 // Owner may switch the rules off in Settings.
-await as(db,T,`select public.coaching_settings_write('admission',$1,0,$2)`,[JSON.stringify({oneBatchPerStudent:false}),id()]);
+await as(db,T,`select public.coaching_settings_write('admission',$1,1,$2)`,[JSON.stringify({oneBatchPerStudent:false}),id()]);
 await as(db,T,`select public.coaching_request_enrollment($1,$2,$3)`,[S,B,id()]);
 await assert.rejects(as(db,T,`select public.coaching_settings_write('alerts',$1,0,$2)`,[JSON.stringify({absenceStreak:0}),id()]),/INVALID|SETTING/);
 await as(db,T,`select public.coaching_settings_write('alerts',$1,0,$2)`,[JSON.stringify({absenceStreak:4,lowResultPercent:50}),id()]);

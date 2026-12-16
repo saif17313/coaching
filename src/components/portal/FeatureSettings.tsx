@@ -9,7 +9,7 @@ type Stored=Record<string,{value:Record<string,unknown>;revision:number;updatedA
 
 export const SETTING_GROUPS:Group[]=[
  {key:'admission',title:'Admission rules',bn:'ভর্তির নিয়ম',intro:'Applied when a Student requests a batch and when the enrollment is approved. Existing enrollments are not changed.',fields:[
-  {key:'oneBatchPerStudent',label:'A Student can be in only one batch',type:'bool',help:'Mathematics coaching: one active or waiting batch per Student.'},
+  {key:'oneBatchPerStudent',label:'A Student can be in only one batch',type:'bool',help:'Off (default): one Student can join several batches, and the admission fee can be full, discounted or none for each batch. Turn on to allow only one active or waiting batch per Student.'},
   {key:'requireAdmissionFee',label:'Admit only after the admission fee is paid',type:'bool',help:'The batch admission fee (set with the batch fee) must be paid in cash or online before the Student is admitted.'},
   {key:'autoAdmissionFee',label:'Add the batch admission fee automatically when a Student is assigned',type:'bool',help:'Waive or discount it from the batch page → Fee adjustments.'},
   {key:'studentIdPrefix',label:'Student ID prefix',type:'int',min:1,max:999,help:'Every Student gets one ID for life: this prefix + a 3-digit serial (prefix 1 → 1001, 1002 …). The ID does not change when a Student moves to another batch. Changing the prefix affects new admissions only.'},

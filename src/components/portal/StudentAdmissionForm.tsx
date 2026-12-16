@@ -4,12 +4,13 @@ import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import {friendlyError,managementCommand,managementRead,scheduleText,taka} from '@/client/management-api';
 import {ProfileAvatar} from './ProfileAvatar';
 import {AdmissionPrintSheet} from './AdmissionPrintSheet';
-import {CLASS_LABEL,examsForClass,type Exam,type FormData,type FormFields} from './student-form-model';
+import {BUILTIN_CLASSES} from '@/client/batch-classes.mjs';
+import {classLabel,examsForClass,type Exam,type FormData,type FormFields} from './student-form-model';
 import './student-form.css';
 
 type Form=FormFields;
 const KEYS:(keyof Form)[]=['fullName','guardianName','guardianOccupation','relationship','presentAddress','guardianMobile','phone','schoolName','className','schoolRoll','shift','section','email'];
-const CLASSES=['Eight','Nine','Ten','HSC'],SHIFTS=['Morning','Day'],RELATIONS=['Father','Mother','Brother','Sister','Uncle','Other'];
+const SHIFTS=['Morning','Day'],RELATIONS=['Father','Mother','Brother','Sister','Uncle','Other'];
 const BOARDS=['Dhaka','Rajshahi','Cumilla','Jashore','Chattogram','Barishal','Sylhet','Dinajpur','Mymensingh','Madrasah','Technical'];
 const MOBILE=/^\+?[0-9][0-9 -]{5,19}$/;
 const thisYear=()=>new Date().getFullYear();
@@ -28,6 +29,8 @@ export function StudentAdmissionForm({studentId}:{studentId?:string}){
  useEffect(()=>{let live=true;(staff?managementRead<FormData>('student-form',{studentId}):(async()=>{const r=await fetch('/api/v1/student/admission-form',{cache:'no-store',credentials:'same-origin'});const j=await r.json().catch(()=>null) as {success?:boolean;data?:FormData;error?:{code?:string}}|null;if(!r.ok||!j?.success||!j.data)throw new Error(j?.error?.code??'SERVICE_UNAVAILABLE');return j.data;})()).then(d=>{if(!live)return;setData(d);
    setForm(Object.fromEntries(KEYS.map(k=>[k,d.form[k]??'']))as Form);setExams(d.exams);setExtra(d.form.guardianMobilesExtra??[]);setError('');}).catch(e=>{if(live)setError(friendlyError((e as Error).message));});return()=>{live=false;};},[staff,studentId,version]);
  const relevant=examsForClass(form?.className??'');
+ const [otherClass,setOtherClass]=useState(false);
+ const typedClass=otherClass||(!!form?.className&&!(BUILTIN_CLASSES as readonly string[]).includes(classLabel(form.className)));
  const effectiveExams=useMemo(()=>exams.filter(e=>relevant.includes(e.exam)&&filled(e)),[exams,relevant]);
  const changes=useMemo(()=>{if(!data||!form)return {};const c:Record<string,unknown>={};
   for(const k of KEYS)if((form[k]??'')!==(data.form[k]??''))c[k]=form[k];
@@ -84,13 +87,16 @@ export function StudentAdmissionForm({studentId}:{studentId?:string}){
 
   <fieldset className="sf-card"><legend>School / College · শিক্ষাপ্রতিষ্ঠান</legend>
    {field('schoolName','School / College name',{max:200})}
-   <div className="sf-field"><span>Class</span>{chips('className',CLASSES,CLASS_LABEL)}</div>
+   <div className="sf-field"><span>Class</span>{ro?<output className="sf-ro-value">{form.className?classLabel(form.className):'—'}</output>
+    :<><div className="sf-chips" role="radiogroup">{BUILTIN_CLASSES.map(v=>{const on=classLabel(form.className)===v;return <button key={v} type="button" role="radio" aria-checked={on} className={on?'is-on':''} onClick={()=>{setOtherClass(false);set('className',v);}}>{v}</button>;})}
+     <button type="button" role="radio" aria-checked={typedClass} className={typedClass?'is-on':''} onClick={()=>{setOtherClass(true);if(!typedClass)set('className','');}}>Other</button></div>
+     {typedClass&&<input className="sf-other" aria-label="Class name" maxLength={80} value={form.className} placeholder="e.g. SSC 2027, HSC, Admission" onChange={e=>set('className',e.target.value)}/>}</>}</div>
    <div className="sf-three">{field('schoolRoll','Roll no.',{max:30,mode:'numeric'})}<div className="sf-field"><span>Shift</span>{chips('shift',SHIFTS)}</div>{field('section','Section',{max:30})}</div>
   </fieldset>
 
   <fieldset className="sf-card"><legend>Previous results · পূর্ববর্তী ফলাফল</legend>
    {!form.className&&<p className="sf-hint">Choose the class first.</p>}
-   {form.className&&!relevant.length&&<p className="sf-hint">Not needed for Class 8.</p>}
+   {form.className&&!relevant.length&&<p className="sf-hint">Not needed for this class.</p>}
    {relevant.map(x=>{const row=exams.find(e=>e.exam===x)??{exam:x,institution:'',board:'',passingYear:null,gpa:null};return <div key={x} className="sf-exam is-on">
     <div className="sf-exam-toggle"><b>{x}</b><small>Exam name</small></div>
     {ro?<dl className="sf-ro-grid"><div><dt>Institution</dt><dd>{row.institution||'—'}</dd></div><div><dt>Board</dt><dd>{row.board||'—'}</dd></div><div><dt>Passing year</dt><dd>{row.passingYear??'—'}</dd></div><div><dt>GPA</dt><dd>{row.gpa??'—'}</dd></div></dl>

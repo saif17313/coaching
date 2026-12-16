@@ -60,3 +60,4 @@
 /* Unsaved profile changes: the Save bar floats at the bottom of the screen wherever the page is scrolled. */
 .profile-savebar.is-dirty{position:fixed;z-index:60;left:auto;right:24px;bottom:20px;width:min(560px,calc(100vw - 48px));margin:0;background:#fffdf6;box-shadow:0 18px 40px -18px #0b3a3a80}
 @media(max-width:900px){.profile-savebar.is-dirty{left:12px;right:12px;width:auto;bottom:calc(76px + env(safe-area-inset-bottom))}}
+.sf-other{margin-top:8px}

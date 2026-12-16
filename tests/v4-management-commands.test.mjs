@@ -89,3 +89,16 @@ test('Student form: Student table accepts only my-form; staff need student-form;
  assert.equal(validStudentForm({exams:[row,row]}),false,'one row per exam');assert.equal(validStudentForm({email:'nope'}),false);assert.equal(validStudentForm({email:''}),true);
  assert.equal(validStudentForm({accountStatus:'active'}),false);assert.equal(validStudentForm({fullName:'A'}),false);
 });
+
+test('admission fee choice per batch validates strictly',()=>{
+ const full=parseCommand('admission-fee-choice',{studentId:id,batchId:id,mode:'full'},op);
+ assert.equal(full.rpc,'coaching_set_admission_fee_choice');assert.deepEqual([full.args.p_value_kind,full.args.p_value_minor,full.args.p_reason],[null,null,'']);
+ const pct=parseCommand('admission-fee-choice',{studentId:id,batchId:id,mode:'discount',valueKind:'percent',valueMinor:25,reason:' Early admission '},op);
+ assert.deepEqual([pct.args.p_value_kind,pct.args.p_value_minor,pct.args.p_reason],['percent',25,'Early admission']);
+ assert.equal(parseCommand('admission-fee-choice',{studentId:id,batchId:id,mode:'waive',reason:'Sibling admitted'},op).args.p_mode,'waive');
+ assert.throws(()=>parseCommand('admission-fee-choice',{studentId:id,batchId:id,mode:'waive',reason:'no'},op),/INVALID_INPUT/,'reason needed');
+ assert.throws(()=>parseCommand('admission-fee-choice',{studentId:id,batchId:id,mode:'discount',valueKind:'percent',valueMinor:101,reason:'Too much off'},op),/INVALID_INPUT/);
+ assert.throws(()=>parseCommand('admission-fee-choice',{studentId:id,batchId:id,mode:'discount',valueKind:'amount',reason:'Missing amount'},op),/INVALID_INPUT/);
+ assert.throws(()=>parseCommand('admission-fee-choice',{studentId:id,batchId:id,mode:'waive',valueKind:'amount',valueMinor:5,reason:'Sibling admitted'},op),/INVALID_INPUT/);
+ assert.equal(parseRead(TEACHER_READS,'student-admission-fees',new URLSearchParams('studentId='+id)).rpc,'coaching_student_admission_fees');
+});

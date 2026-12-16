@@ -2,12 +2,12 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {scheduleText} from '@/client/management-api';
-import {CLASS_LABEL,examsForClass,type FormData} from './student-form-model';
+import {classLabel,examsForClass,type FormData} from './student-form-model';
 import './admission-print.css';
 
 /** Owner's printed admission form (2026-12-10 design): teal header/footer waves, class chips, icon rows, photo box. */
 export const FORM_ADDRESS='48/2, Ahsan Ahmed Road, Khulna.';
-const CLASSES=['Eight','Nine','Ten','HSC'];
+const CLASSES=['Class 7','Class 8','Class 9','Class 10','Class 11','Class 12'];
 const I:Record<string,ReactNode>={
  user:<><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></>,
  users:<><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2.4.6 4 2.3 4 5.2"/></>,
@@ -52,7 +52,7 @@ export function AdmissionPrintSheet({data,photo,onClose}:{data:FormData;photo:st
     <p className="af-motto">Stay Positive, Work Hard,<br/>Make It Happen</p>
    </header>
    <div className="af-titlebar">
-    <div className="af-chips">{CLASSES.map(c=><span key={c} className={c===cls?'is-on':''}>{CLASS_LABEL[c]}</span>)}</div>
+    <div className="af-chips">{CLASSES.map(c=><span key={c} className={c===classLabel(cls)?'is-on':''}>{c}</span>)}{cls&&!CLASSES.includes(classLabel(cls))&&<span className="is-on">{cls}</span>}</div>
     <h1>ADMISSION FORM</h1>
    </div>
    <div className="af-top">
@@ -69,17 +69,17 @@ export function AdmissionPrintSheet({data,photo,onClose}:{data:FormData;photo:st
    <div className="af-rows">
     <Row icon="bag" label="Occupation"><div className="af-inline"><Check on={false} label="Self"/><Check on={Boolean(f.guardianOccupation)} label="Guardian"/><Box v={f.guardianOccupation}/></div></Row>
     <Row icon="school" label="School / College"><Box v={f.schoolName}/></Row>
-    <Row icon="cap" label="Class"><div className="af-inline af-classes">{CLASSES.map(c=><Check key={c} on={c===cls} label={c}/>)}</div></Row>
+    <Row icon="cap" label="Class"><div className="af-inline af-classes">{CLASSES.map(c=><Check key={c} on={c===classLabel(cls)} label={c}/>)}{cls&&!CLASSES.includes(classLabel(cls))&&<Check on label={cls}/>}</div></Row>
     <div className="af-row af-three"><span className="af-label"><Icon n="doc"/>Roll No (School)</span><Box v={f.schoolRoll}/><span className="af-label af-sub"><Icon n="grid"/>Shift</span><Box v={f.shift}/><span className="af-label af-sub"><Icon n="layers"/>Section</span><Box v={f.section}/></div>
    </div>
    <section className="af-exams"><h2><span className="af-bars" aria-hidden="true"><i/><i/><i/></span>Previous Examination Information</h2>
     {exams.length?<table><thead><tr><th>Exam Name</th><th>Name of Institution</th><th>Board</th><th>Passing Year</th><th>G.P.A</th></tr></thead>
      <tbody>{exams.map(x=>{const e=data.exams.find(r=>r.exam===x);return <tr key={x}><th>{x}</th><td><Box v={e?.institution}/></td><td><Box v={e?.board}/></td><td><Box v={e?.passingYear}/></td><td><Box v={e?.gpa}/></td></tr>;})}</tbody></table>
-     :<p className="af-none">{cls?'Not required for Class 8.':'Select the class to show the required examinations.'}</p>}
+     :<p className="af-none">{cls?'Not required for this class.':'Select the class to show the required examinations.'}</p>}
    </section>
    <footer className="af-sign">
     <div className="af-sigline"><span/>Guardian&apos;s Signature</div>
-    <div className="af-office"><div><span className="af-label"><Icon n="clip"/>Reg No :</span><Box v={data.studentNumber}/></div><div><span className="af-label"><Icon n="layers"/>Class :</span><Box v={CLASS_LABEL[cls]??cls}/></div>{batch&&<div><span className="af-label"><Icon n="users"/>Batch :</span><Box v={batch.name+(batch.classStartMinute!==null?' · '+scheduleText(batch.scheduleDays??[],batch.classStartMinute,batch.classEndMinute):'')}/></div>}</div>
+    <div className="af-office"><div><span className="af-label"><Icon n="clip"/>Reg No :</span><Box v={data.studentNumber}/></div><div><span className="af-label"><Icon n="layers"/>Class :</span><Box v={classLabel(cls)}/></div>{batch&&<div><span className="af-label"><Icon n="users"/>Batch :</span><Box v={batch.name+(batch.classStartMinute!==null?' · '+scheduleText(batch.scheduleDays??[],batch.classStartMinute,batch.classEndMinute):'')}/></div>}</div>
     <div className="af-sigline"><span/>Receiver&apos;s Signature &amp; Date</div>
    </footer>
    <div className="af-foot">

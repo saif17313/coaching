@@ -16,3 +16,21 @@
 .osa-photo-thumb{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:50% 28%;background:#e0f3e9;border:2px solid #fff;box-shadow:0 6px 16px -8px #0b2c4080}
 .osa-photo-pick{position:relative;overflow:hidden;cursor:pointer}
 .osa-photo-pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+/* Several batches in one admission (2026-12-18). */
+.osa-batches{display:grid;gap:8px}
+.osa-batch{border:1px solid var(--v4-line,#d6e2df);border-radius:14px;background:#fff;transition:border-color .15s,background .15s}
+.osa-batch.is-on{border-color:var(--v4-ink,#0b3a3a);background:#f6fbfa}
+.osa-batch-pick{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 12px;cursor:pointer}
+.osa-batch-pick input{width:22px;height:22px;accent-color:var(--v4-ink,#0b3a3a);flex:none}
+.osa-batch-pick span{display:grid;gap:2px;min-width:0}
+.osa-batch-pick small{color:var(--v4-muted,#5d7480);font-weight:500}
+.osa-batch-fees{display:grid;gap:10px;padding:0 12px 12px 46px}
+.osa-batch-fees p{margin:0;font-size:.88rem;color:var(--v4-ink,#0b3a3a)}
+.osa-discount{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.osa-total{margin:0;text-align:right;font-size:.95rem;color:var(--v4-ink,#0b3a3a)}
+.osa-warn{margin:0;padding:10px 12px;border-radius:12px;background:#fff6dc;border:1px solid #f1d58a;color:#5c4400;font-size:.88rem}
+.osa-lines{list-style:none;margin:0;padding:0;display:grid;gap:6px;width:100%;max-width:620px;text-align:left}
+.osa-lines li{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:#f3f8f7}
+.osa-lines span{font-size:.88rem;color:#5d7480}.osa-lines small{color:#5c4400}
+@media(max-width:520px){.osa-batch-fees{padding-left:12px}}
+@media(prefers-reduced-motion:reduce){.osa-batch{transition:none}}

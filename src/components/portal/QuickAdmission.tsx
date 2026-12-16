@@ -1,4 +1,5 @@
 'use client';
+import {BUILTIN_CLASSES} from '@/client/batch-classes.mjs';
 import {GUARDIAN_MOBILE_LABEL,STUDENT_MOBILE_LABEL,WHATSAPP_HINT} from './contactLabels';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {readApiJson} from '@/client/api-response.mjs';
@@ -21,7 +22,7 @@ type Form={fullName:string;className:string;phone:string;schoolName:string;guard
 const EMPTY:Form={fullName:'',className:'',phone:'',schoolName:'',guardianName:'',relationship:'',guardianMobile:''};
 const REASON:Record<string,string>={same_phone:'Same phone number',same_name:'Same name',same_guardian_mobile:'Same guardian mobile (may be a sibling)'};
 const STEPS=['Student','Batch','Fees','Review'] as const;
-const CLASSES=['Eight','Nine','Ten','HSC'],RELATIONS=['Father','Mother','Brother','Sister','Other'];
+const CLASSES=[...BUILTIN_CLASSES],RELATIONS=['Father','Mother','Brother','Sister','Other'];
 const DRAFT_KEY='v4.admission.form';
 const dhakaMonth=()=>new Date(Date.now()+6*3600000).toISOString().slice(0,7);
 // Enrollment routes return lowercase codes ("admission review required"); explain the gate instead.
@@ -102,7 +103,7 @@ function StudentStep({studentId,status,onCreated,onOpenExisting,onSaved}:{studen
   <input value={form[k]} required={opts.req} inputMode={opts.mode} type={opts.type??'text'} maxLength={opts.max??160} placeholder={opts.ph} autoComplete="off" onChange={e=>set(k,e.target.value)}/></label>;
  return <div className="qa-step">
   <div className="qa-grid">{field('fullName','Student name',{req:true,ph:'e.g. Tania Islam'})}{field('phone',STUDENT_MOBILE_LABEL,{mode:'tel',max:30,ph:'01XXXXXXXXX'})}
-   <ChipField label="Class" required value={form.className} options={CLASSES} otherLabel="Other class" placeholder="e.g. Class 7" onChange={v=>set('className',v)}/>
+   <ChipField label="Class" required value={form.className} options={CLASSES} otherLabel="Other class" placeholder="e.g. SSC 2027" onChange={v=>set('className',v)}/>
    {field('schoolName','School',{max:200})}{field('guardianName','Guardian name',{req:true})}{field('guardianMobile',GUARDIAN_MOBILE_LABEL,{req:true,mode:'tel',max:30,ph:'01XXXXXXXXX'})}
    <ChipField label="Guardian is the Student's" value={form.relationship} options={RELATIONS} otherLabel="Relation" placeholder="e.g. Uncle" onChange={v=>set('relationship',v)}/></div>
   <p className="qa-wa-hint">{WHATSAPP_HINT}</p>

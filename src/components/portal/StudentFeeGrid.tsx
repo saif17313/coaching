@@ -66,7 +66,7 @@ function BatchFees({studentId,batch,onChanged}:{studentId:string;batch:Batch;onC
     {on?<>
      <span className="sfg-line"><em>M</em>{m.monthly?<b>{settingText(m.monthly)}</b>:taka(m.expectedMonthlyMinor)}</span>
      {(m.examBaseMinor!=='0'||m.exam)&&<span className="sfg-line"><em>E</em>{m.exam?<b>{settingText(m.exam)}</b>:taka(m.expectedExamMinor)}</span>}
-     {m.due&&<span className="sfg-st" data-tone={m.due.status}>{STATUS[m.due.status]}{m.due.status!=='clear'?' '+taka(m.due.outstandingMinor):''}</span>}
+     {m.due&&<span className="sfg-st" data-tone={m.due.status}>{m.due.status==='clear'?STATUS.clear:m.due.status==='partial'?`${taka(m.due.outstandingMinor)} left`:`${taka(m.due.outstandingMinor)} due`}</span>}
     </>:<span className="sfg-off">{!m.billingOn?'Off':'—'}</span>}
    </button>;})}</div>
   {picked.length>0&&<fieldset className="fa-form sfg-edit" disabled={busy}>
