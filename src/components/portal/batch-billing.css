@@ -106,4 +106,28 @@
 .sc-dates label{display:grid;gap:4px;font-size:12.5px;font-weight:700;color:#456377}
 .sc-dates input{min-height:42px;padding:0 10px;border:1px solid #d7e3e0;border-radius:10px;font:inherit;min-width:0}
 .sc-preview{margin:0;font-size:13px;font-weight:700;color:#0e7c74}
+/* Student breaks (phase 5) */
+.sb{grid-column:1/-1}
+.sb-pick{margin:0;padding:10px 12px;border:1px solid #e2e8ec;border-radius:12px;background:#fff;display:grid;gap:8px;min-width:0}
+.sb-pick legend{padding:0 4px;font-size:12.5px;font-weight:700;color:#456377}
+.sb-pick legend small{font-weight:600;color:#0e7c74;margin-left:6px}
+.sb-pick-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.sb-pick-head input[type=search]{flex:1;min-width:140px;min-height:38px;padding:0 10px;border:1px solid #d7e3e0;border-radius:10px;font:inherit}
+.sb-all,.sb-check,.sb-pick-list label,.sb-choice label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:13.5px;color:#173d48;cursor:pointer}
+.sb-all{font-weight:800}
+.sb-all input,.sb-check input,.sb-pick-list input,.sb-choice input{width:18px;height:18px;accent-color:#0e7c74;flex:none}
+.sb-pick-list{list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:240px;overflow:auto;overscroll-behavior:contain}
+.sb-pick-list small{margin-left:auto;font-size:12px;color:#5b6b7c}
+.sb-preview{display:grid;gap:6px;padding:10px 12px;border:1px solid #cfe6e0;border-left:4px solid #0e7c74;border-radius:12px;background:#f3faf8}
+.sb-preview p{margin:0;font-size:13px;color:#173d48}
+.sb-skip{color:#8a5a00!important}
+.sb-paid{display:grid;gap:8px;padding-top:8px;border-top:1px dashed #cfe6e0}
+.sb-choice{display:flex;flex-wrap:wrap;gap:4px 16px}
+.sb-inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#456377}
+.sb-inline input,.sb-inline select{min-height:40px;padding:0 10px;border:1px solid #d7e3e0;border-radius:10px;font:inherit;background:#fff}
+.sb-inline small{font-weight:600;color:#5b6b7c}
+.sb-resume{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sb-resume input{min-height:36px;padding:0 8px;border:1px solid #d7e3e0;border-radius:10px;font:inherit;max-width:150px}
+.so-break{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#fdf3dc;color:#7a5200;font-size:11.5px;font-weight:800;vertical-align:middle}
+@media (max-width:520px){.sc-list li{flex-wrap:wrap}.sb-resume{width:100%}}
 @media (prefers-reduced-motion:reduce){.bm-skeleton,.bc-skeleton span{animation:none}.bc-month{transition:none}.bc-month:hover{transform:none}}

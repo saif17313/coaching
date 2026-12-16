@@ -1,10 +1,11 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
-import {clock,friendlyError,managementRead,managementCommand} from '@/client/management-api';
+import {clock,currentPeriod,friendlyError,managementRead,managementCommand} from '@/client/management-api';
 import {minorToBDT} from '@/client/teacher-finance.mjs';
 import {PortalIcon} from './PortalPrimitives';
 import {teacherCommand} from '@/client/teacher-management.mjs';
 import {StudentFeeGrid} from './StudentFeeGrid';
+import {StudentBreaks,breakText} from './StudentBreaks';
 import './student-overview.css';
 
 type Counts={present:number;late:number;absent:number;excused:number};
@@ -13,7 +14,7 @@ type Mark={date:string;startMinute:number;batch:string;subject:string;topic:stri
 type Result={examId:string;title:string;batch:string;subject:string;scheduledAt:string;maxMarks:number;marks:number|null;rank:number|null;published:boolean};
 type Work={title:string;batch:string;submittedAt:string;dueAt:string;points:number|null;maxPoints:number;gradeStatus:string;gradesPublished:boolean};
 type Overview={batches:BatchRow[];attendance:Mark[];results:Result[];assignments:Work[]};
-type RosterRow=Counts&{studentId:string;fullName:string;admissionRoll:string|null;enrollmentStatus:string;requestedAt:string;outstandingMinor:string};
+type RosterRow=Counts&{studentId:string;fullName:string;admissionRoll:string|null;enrollmentStatus:string;requestedAt:string;outstandingMinor:string;onBreak?:boolean;breakUntil?:string|null};
 
 /** Attendance rate = (present + late) ÷ (present + late + absent); excused and unmarked classes are left out. */
 export function rate(c:Counts){const held=c.present+c.late+c.absent;return held?Math.round((c.present+c.late)/held*100):null;}
@@ -78,7 +79,7 @@ export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpen
      <span className="so-main"><strong>{a.title}</strong><small>{a.batch} · submitted {day(a.submittedAt)}{new Date(a.submittedAt)>new Date(a.dueAt)?' · late':''}</small></span>
      <span className="so-marks">{a.points===null?<small>{a.gradeStatus==='ungraded'?'Not graded':a.gradeStatus}</small>:<><b>{a.points}</b>/{a.maxPoints}</>}{a.points!==null&&!a.gradesPublished&&<small className="so-draft">Unpublished</small>}</span></li>)}</ul>
     :<p className="studio-hint">No assignment submissions yet.</p>)}
-   {tab==='fees'&&<StudentFeeGrid studentId={studentId}/>}
+   {tab==='fees'&&<><StudentFeeGrid studentId={studentId}/>{data.batches.filter(b=>b.enrollmentStatus==='active').map(b=><StudentBreaks key={'sb'+b.batchId} batchId={b.batchId} studentId={studentId} batchName={b.name}/>)}</>}
   </div>
  </section>;
 }
@@ -101,7 +102,7 @@ export function BatchRoster({batchId,onOpen,fallback=[]}:{batchId:string;onOpen:
    <div className="so-chips" role="group" aria-label="Enrollment status">{(['active','pending','all'] as const).map(k=><button key={k} type="button" aria-pressed={show===k} onClick={()=>setShow(k)}>{k==='all'?'All':ENROLL[k]} <small>{counts[k]}</small></button>)}</div>
    {shown.length?<ul className="so-roster-list">{shown.map(r=>{const p=rate(r);return <li key={r.studentId}><button type="button" onClick={()=>onOpen(r.studentId,r.fullName)}>
     <span className="so-avatar" aria-hidden="true">{r.fullName.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase()}</span>
-    <span className="so-main"><strong>{r.fullName}</strong><small>{r.admissionRoll??'ID pending'}{r.enrollmentStatus!=='active'?' · '+(ENROLL[r.enrollmentStatus]??r.enrollmentStatus):''}</small></span>
+    <span className="so-main"><strong>{r.fullName}</strong><small>{r.admissionRoll??'ID pending'}{r.enrollmentStatus!=='active'?' · '+(ENROLL[r.enrollmentStatus]??r.enrollmentStatus):''}{r.onBreak&&<span className="so-break" title={breakText(currentPeriod(),r.breakUntil??null)}>On break</span>}</small></span>
     {!limited&&<span className="so-roster-stats"><b data-tone={p===null?'none':p>=80?'good':p>=60?'mid':'low'}>{p===null?'—':p+'%'}</b>{due(r.outstandingMinor)?<small className="so-due">{minorToBDT(r.outstandingMinor)}</small>:<small>Clear</small>}</span>}
     <span className="so-chev" aria-hidden="true">›</span></button></li>;})}</ul>
    :<p className="studio-hint">{rows.length?'No Students match.':'No Students enrolled yet. Use New admission or Enrollments to add them.'}</p>}

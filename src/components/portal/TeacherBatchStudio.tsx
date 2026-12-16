@@ -2,6 +2,7 @@
 import {BatchIdPanel} from './BatchIdPanel';
 import {BillingCalendar} from './BillingCalendar';
 import {ScheduleChange} from './ScheduleChange';
+import {StudentBreaks} from './StudentBreaks';
 import {MonthPicker} from './MonthPicker';
 import {FeeAdjustPanel} from './FeeAdjustPanel';
 import {AdmissionFeeBanner} from './AdmissionFeeBanner';
@@ -165,6 +166,7 @@ function BatchDetail({batchId,onClose,onChanged,onEdit,onNavigate}:{batchId:stri
    <BatchIdPanel key={"bid"+version} batchId={batchId}/>
    <BillingCalendar key={"bc"+batchId} batchId={batchId} onBilled={()=>{setVersion(v=>v+1);onChanged('');}} onHistory={()=>onNavigate?.('ledger',batchId)}/>
    <ScheduleChange key={"sc"+batchId} batchId={batchId}/>
+   <StudentBreaks key={"sb"+batchId+version} batchId={batchId}/>
    <section className="mgmt-panel"><h4>Fees</h4>{p.currentFee?<p className="mgmt-fee-now"><strong>{taka(p.currentFee.monthlyFeeMinor)}</strong> / month · admission {taka(p.currentFee.admissionFeeMinor)} · due day {p.currentFee.dueDay}<small>In force from {periodLabel(p.currentFee.effectiveFrom)}</small></p>:<p className="mgmt-hint">No monthly fee set yet.</p>}
     <form className="mgmt-form-grid mgmt-compact" onSubmit={e=>{e.preventDefault();const m=toMinor(fee.monthly),a=toMinor(fee.admission||'0');if(m===null||a===null){setError('Enter the fees as BDT amounts, e.g. 3000.');return;}void act('fee','fee-rule',{batchId,effectiveFrom:fee.effectiveFrom,monthlyFeeMinor:m,admissionFeeMinor:a,dueDay:Number(fee.dueDay),reason:fee.reason.trim()||'Fee update'},'Fee change saved. Existing dues are unchanged.');}}>
      <div className="mgmt-field"><span>Effective from</span><MonthPicker label="Effective from" value={fee.effectiveFrom} onChange={v=>setFee({...fee,effectiveFrom:v})}/></div><label>Monthly fee (BDT)<input required inputMode="decimal" value={fee.monthly} onChange={e=>setFee({...fee,monthly:e.target.value})} placeholder="3000"/></label>

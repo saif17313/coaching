@@ -12,7 +12,7 @@ type Settings={enabled:boolean;qrEnabled:boolean;rosterEnabled:boolean;graceMinu
 type SessionRow={id:string;batchId:string;batch:string;batchCode:string;subject:string;date:string;startMinute:number;endMinute:number;status:string;topic:string;location:string;finalized:boolean;finalizedAt:string|null;counts?:Counts;eligible?:number;window?:'current'|'upcoming'|'past';recorded?:Status|null};
 type Day={date:string;settings:Settings;sessions:SessionRow[]};
 type Row={studentId:string;name:string;studentNumber:string;photoMediaId:string|null;status:Status|null;source:string|null;checkedAt:string|null;revision:number;note:string;eligible:boolean;onLeave:boolean};
-type Roster={session:SessionRow;settings:Settings;students:Row[]};
+type Roster={session:SessionRow;settings:Settings;students:Row[];pausedCount?:number};
 type ScanStudent={studentId:string;name:string;studentNumber:string;photoMediaId:string|null};
 type ScanResult={outcome:'recorded'|'duplicate'|'finalized'|'not_eligible'|'outside_window'|'choose_session'|'no_session';status?:Status;reason?:string;student:ScanStudent;session?:SessionRow;sessions?:SessionRow[]};
 
@@ -77,6 +77,7 @@ function SessionAttendance({sessionId,initialMode,onClose}:{sessionId:string;ini
    {(['roster','scan'] as const).map(m=><button key={m} type="button" role="tab" aria-selected={mode===m} className={mode===m?'is-on':''} onClick={()=>setMode(m)}>{m==='roster'?'One-tap roster':'Scan Student ID'}</button>)}</div>
   {error&&<div className="portal-alert" role="alert">{error}</div>}
   {!roster&&!error&&<div className="v4-skeleton" aria-busy="true"><span/><span/><span/></div>}
+  {roster&&!!roster.pausedCount&&<p className="studio-hint" role="note">{roster.pausedCount} Student{roster.pausedCount===1?' is':'s are'} on a break this month and not on this list.</p>}
   {roster&&mode==='roster'&&<RosterPanel roster={roster} onChanged={()=>setVersion(v=>v+1)}/>}
   {roster&&mode==='scan'&&<ScanPanel sessionId={sessionId} settings={roster.settings} session={roster.session} onSession={()=>setVersion(v=>v+1)}/>}
  </PortalScreen>;

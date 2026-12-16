@@ -119,3 +119,20 @@ test('batch month and class time change commands validate strictly',()=>{
  assert.equal(parseRead(TEACHER_READS,'batch-month-settings',new URLSearchParams({batchId:id,year:'2027'})).args.p_year,2027);
  assert.equal(parseRead(TEACHER_READS,'schedule-overrides',new URLSearchParams({batchId:id})).rpc,'coaching_batch_schedule_overrides');
 });
+
+test('student break commands validate strictly',()=>{
+ const base={studentIds:[id],batchId:id,from:'2027-03',to:'2027-04',keepExamFee:false,reason:' Exam leave ',paidHandling:'credit',creditPeriod:'2027-05',refundMethod:null};
+ const p=parseCommand('enrollment-pause',base,op);
+ assert.equal(p.rpc,'coaching_pause_enrollments');assert.deepEqual([p.args.p_reason,p.args.p_credit_period,p.args.p_to],['Exam leave','2027-05','2027-04']);
+ assert.equal(parseCommand('enrollment-pause',{...base,to:null,paidHandling:'refund',creditPeriod:null,refundMethod:'cash'},op).args.p_refund_method,'cash');
+ for(const bad of [{to:'2027-02'},{studentIds:[]},{studentIds:[id,id]},{reason:'no'},{paidHandling:'none'},{paidHandling:'refund',creditPeriod:null},{creditPeriod:'2027-02'},{refundMethod:'cash'},{keepExamFee:'yes'},{extra:1}])
+  assert.throws(()=>parseCommand('enrollment-pause',{...base,...bad},op),/INVALID_INPUT/);
+ assert.equal(parseCommand('enrollment-pause',{...base,paidHandling:'none',creditPeriod:null},op).args.p_paid_handling,'none');
+ assert.equal(parseCommand('pause-preview',{studentIds:[id],batchId:id,from:'2027-03',to:null,keepExamFee:true},op).rpc,'coaching_pause_preview');
+ assert.throws(()=>parseCommand('pause-preview',{studentIds:[id],batchId:id,from:'2027-03',to:'2027-01',keepExamFee:true},op),/INVALID_INPUT/);
+ assert.equal(parseCommand('enrollment-resume',{studentIds:[id],batchId:id,resumePeriod:'2027-05'},op).args.p_resume_period,'2027-05');
+ assert.throws(()=>parseCommand('enrollment-resume',{studentIds:[id],batchId:id,resumePeriod:'2027-5'},op),/INVALID_INPUT/);
+ assert.equal(parseRead(TEACHER_READS,'enrollment-pauses',new URLSearchParams({batchId:id})).args.p_student_id,null);
+ assert.equal(parseRead(TEACHER_READS,'enrollment-pauses',new URLSearchParams({studentId:id})).args.p_batch_id,null);
+ assert.throws(()=>parseRead(TEACHER_READS,'enrollment-pauses',new URLSearchParams({})),/INVALID_FILTER/);
+});
