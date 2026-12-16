@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {friendlyError,managementRead} from '@/client/management-api';
 import {compareClasses} from '@/client/batch-classes.mjs';
+import {openNoticeDraft} from '@/client/notice-draft';
 import './v4-workspace.css';
 import './batch-timetable.css';
 
@@ -54,7 +55,8 @@ export function BatchTimetable({onOpenBatch}:{onOpenBatch?:(batchId:string)=>voi
    {open===key&&<div className="tt-more">
     <p>{c.enrolled} active Student{c.enrolled===1?'':'s'}{c.onBreak?`, ${c.onBreak} of them on a break this month`:''}.{c.topic?` Topic: ${c.topic}.`:''}</p>
     {c.clash&&<p>Another batch has a class at an overlapping time on this day. Check the room and the teacher.</p>}
-    {onOpenBatch&&<button type="button" className="portal-secondary" onClick={()=>onOpenBatch(c.batchId)}>Open batch →</button>}
+    <div className="tt-more-actions">{!cancelled&&c.date>=dhakaToday()&&<button type="button" className="portal-secondary" onClick={()=>openNoticeDraft({batchIds:[c.batchId],kind:'class_off',from:c.date,to:c.date})}>Class off notice</button>}
+    {onOpenBatch&&<button type="button" className="portal-secondary" onClick={()=>onOpenBatch(c.batchId)}>Open batch →</button>}</div>
    </div>}
   </li>;};
  const dayList=(d:string)=>{const list=items.filter(c=>c.date===d),ex=exams.filter(x=>x.date===d);

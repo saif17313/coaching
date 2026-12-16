@@ -139,4 +139,14 @@ test('student break commands validate strictly',()=>{
  assert.throws(()=>parseRead(TEACHER_READS,'batch-timetable',new URLSearchParams({from:'2027-03-07',to:'2027-05-07'})),/INVALID_FILTER/);
  assert.throws(()=>parseRead(TEACHER_READS,'batch-timetable',new URLSearchParams({from:'2027-03-07',to:'2027-03-01'})),/INVALID_FILTER/);
  assert.throws(()=>parseRead(TEACHER_READS,'batch-timetable',new URLSearchParams({from:'7 March',to:'2027-03-01'})),/INVALID/);
+ // Phase 7: notices.
+ const nb={batchIds:[id],kind:'class_off',from:'2027-03-07',to:'2027-03-14',title:'Class off',body:'Classes are off.\nSee you next week.',whatsapp:true,sms:false,includeStudents:true,cancelClasses:true};
+ const nc=parseCommand('notice-create',nb,op);
+ assert.equal(nc.rpc,'coaching_notice_create');assert.deepEqual([nc.args.p_body,nc.args.p_cancel_classes,nc.args.p_operation_id],['Classes are off.\nSee you next week.',true,op]);
+ for(const bad of [{batchIds:[]},{batchIds:[id,id]},{kind:'party'},{to:'2027-03-01'},{to:'2027-07-01'},{title:'x'},{body:'a\tb'},{whatsapp:'yes'},{kind:'notice',cancelClasses:true},{extra:1}])
+  assert.throws(()=>parseCommand('notice-create',{...nb,...bad},op),/INVALID_INPUT/);
+ assert.equal(parseCommand('notice-preview',{batchIds:[id],from:'2027-03-07',to:'2027-03-07',includeStudents:false,cancelClasses:false},op).rpc,'coaching_notice_preview');
+ assert.deepEqual(parseCommand('notice-withdraw',{id},op).args,{p_id:id,p_operation_id:op});
+ assert.deepEqual(parseRead(TEACHER_READS,'notice-deliveries',new URLSearchParams({noticeId:id})).args,{p_notice_id:id});
+ assert.equal(parseRead(TEACHER_READS,'notices',new URLSearchParams({})).rpc,'coaching_notices');
 });

@@ -54,3 +54,4 @@
  .tt-col .tt-empty{padding:10px 4px;font-size:12px}
 }
 @media (prefers-reduced-motion:reduce){.tt-skeleton span{animation:none}}
+.tt-more-actions{display:flex;flex-wrap:wrap;gap:8px}

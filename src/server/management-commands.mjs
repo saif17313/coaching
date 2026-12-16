@@ -26,6 +26,8 @@ function page(query,max){
 function filter(query,key,check){const value=query.get(key)??'';if(!check(value))fail(400,'INVALID_FILTER');return value;}
 const optionalUuid=(query,key)=>{const value=query.get(key)??'';if(value&&!isUuid(value))fail(400,'INVALID_FILTER');return value||null;};
 const requiredUuid=(query,key)=>{const value=query.get(key)??'';if(!isUuid(value))fail(400,'INVALID_FILTER');return value;};
+const noticeBatches=ids=>Array.isArray(ids)&&ids.length>=1&&ids.length<=40&&ids.every(isUuid)&&new Set(ids).size===ids.length;
+const noticeRange=(from,to)=>{if(!DATE.test(from??'')||!DATE.test(to??''))return false;const days=(Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000;return days>=0&&days<=92;};
 const search=value=>text(value,100);
 
 const sessionRange={rpc:'coaching_class_sessions',keys:['batchId','from','to'],args:q=>{const from=filter(q,'from',v=>DATE.test(v)),to=filter(q,'to',v=>DATE.test(v));if(to<from)fail(400,'INVALID_FILTER');return {p_batch_id:requiredUuid(q,'batchId'),p_from:from,p_to:to};}};
@@ -65,6 +67,8 @@ export const TEACHER_READS={
  dashboard:{rpc:'coaching_teacher_dashboard_analytics',keys:['period'],args:q=>({p_period:filter(q,'period',v=>v===''||PERIOD.test(v))})},
  'batch-timetable':{rpc:'coaching_batch_timetable',keys:['from','to'],args:q=>{const from=filter(q,'from',v=>DATE.test(v)),to=filter(q,'to',v=>DATE.test(v));
   const days=(Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000;if(!(days>=0&&days<=41))fail(400,'INVALID_FILTER');return {p_from:from,p_to:to};}},
+ notices:{rpc:'coaching_notices',keys:[],args:()=>({p_limit:30})},
+ 'notice-deliveries':{rpc:'coaching_notice_deliveries',keys:['noticeId'],args:q=>({p_notice_id:requiredUuid(q,'noticeId')})},
  'attendance-day':{rpc:'coaching_attendance_day',keys:['date'],args:q=>({p_date:filter(q,'date',v=>DATE.test(v))})},
  'attendance-roster':{rpc:'coaching_attendance_roster',keys:['sessionId'],args:q=>({p_session_id:requiredUuid(q,'sessionId')})},
  'attendance-summary':{rpc:'coaching_attendance_summary',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
@@ -181,6 +185,14 @@ export const TEACHER_COMMANDS={
   args:(b,op)=>({p_student_ids:b.studentIds,p_batch_id:b.batchId,p_from:b.from,p_to:b.to,p_keep_exam:b.keepExamFee,p_reason:b.reason.trim(),p_paid_handling:b.paidHandling,p_credit_period:b.creditPeriod,p_refund_method:b.refundMethod,p_operation_id:op})},
  'enrollment-resume':{rpc:'coaching_resume_enrollments',valid:b=>only(b,['studentIds','batchId','resumePeriod'])&&isUuid(b.batchId)&&Array.isArray(b.studentIds)&&b.studentIds.length>=1&&b.studentIds.length<=200&&b.studentIds.every(isUuid)&&new Set(b.studentIds).size===b.studentIds.length&&PERIOD.test(b.resumePeriod??''),
   args:(b,op)=>({p_student_ids:b.studentIds,p_batch_id:b.batchId,p_resume_period:b.resumePeriod,p_operation_id:op})},
+ 'notice-preview':{rpc:'coaching_notice_preview',valid:b=>only(b,['batchIds','from','to','includeStudents','cancelClasses'])&&noticeBatches(b.batchIds)&&noticeRange(b.from,b.to)
+   &&typeof b.includeStudents==='boolean'&&typeof b.cancelClasses==='boolean',
+  args:b=>({p_batch_ids:b.batchIds,p_from:b.from,p_to:b.to,p_include_students:b.includeStudents,p_cancel_classes:b.cancelClasses})},
+ 'notice-create':{rpc:'coaching_notice_create',valid:b=>only(b,['batchIds','kind','from','to','title','body','whatsapp','sms','includeStudents','cancelClasses'])&&noticeBatches(b.batchIds)&&noticeRange(b.from,b.to)
+   &&oneOf(b.kind,['class_off','batch_off','time_change','notice'])&&text(b.title,120,2)&&typeof b.body==='string'&&b.body.length<=700&&b.body.trim().length>=2&&!/[\x00-\x09\x0b-\x1f\x7f]/.test(b.body)
+   &&typeof b.whatsapp==='boolean'&&typeof b.sms==='boolean'&&typeof b.includeStudents==='boolean'&&typeof b.cancelClasses==='boolean'&&(!b.cancelClasses||b.kind==='class_off'||b.kind==='batch_off'),
+  args:(b,op)=>({p_batch_ids:b.batchIds,p_kind:b.kind,p_from:b.from,p_to:b.to,p_title:b.title.trim(),p_body:b.body.trim(),p_whatsapp:b.whatsapp,p_sms:b.sms,p_include_students:b.includeStudents,p_cancel_classes:b.cancelClasses,p_operation_id:op})},
+ 'notice-withdraw':{rpc:'coaching_notice_withdraw',valid:b=>only(b,['id'])&&isUuid(b.id),args:(b,op)=>({p_id:b.id,p_operation_id:op})},
  'schedule-override-cancel':{rpc:'coaching_cancel_schedule_override',valid:b=>only(b,['id'])&&isUuid(b.id),args:(b,op)=>({p_id:b.id,p_operation_id:op})},
  'billing-month':{rpc:'coaching_set_billing_month',valid:b=>only(b,['batchId','period','billing','reason'])&&isUuid(b.batchId)&&PERIOD.test(b.period??'')&&typeof b.billing==='boolean'&&typeof b.reason==='string'&&b.reason.length<=300,args:(b,op)=>({p_batch_id:b.batchId,p_period:b.period,p_billing:b.billing,p_reason:b.reason.trim(),p_operation_id:op})},
  'batch-website':{rpc:'coaching_set_batch_website',valid:b=>only(b,['batchId','visible','featured','order'])&&isUuid(b.batchId)&&typeof b.visible==='boolean'&&typeof b.featured==='boolean'&&int(b.order,0,999),args:b=>({p_batch_id:b.batchId,p_visible:b.visible,p_featured:b.featured,p_order:b.order})},
@@ -351,7 +363,7 @@ const KNOWN=new Map(Object.entries({
  INVALID_SESSION:400,INVALID_SESSION_TRANSITION:409,SESSION_NOT_FOUND:404,SESSION_IN_FUTURE:409,
  INVALID_SYLLABUS:400,PARENT_SUBJECT_MISMATCH:400,SYLLABUS_DEPTH_EXCEEDED:409,SYLLABUS_TOO_LARGE:409,COMPLETION_IN_FUTURE:400,INVALID_FILTER:400,
  INVALID_PAYMENT:400,ALLOCATION_TOTAL_MISMATCH:400,PAYMENT_EXCEEDS_BALANCE:409,PAYMENT_REFERENCE_EXISTS:409,DUE_NOT_FOUND:404,PAYMENT_REPORT_NOT_FOUND:404,PAYMENT_REPORT_REVIEWED:409,
- REVISION_CONFLICT:409,CASH_DAY_CLOSED:409,CHARGE_ALREADY_ASSIGNED:409,LOGIN_NOT_LINKED:409,LOGIN_INVITE_PENDING:409,GUARDIAN_LOCKED:409,REVIEW_NOT_FOUND:404,REVIEW_NOT_APPROVED:409,SUBJECT_NOT_FOUND:404,SUBJECT_CODE_EXISTS:409,UNIT_NOT_FOUND:404,ID_SPACE_FULL:409,PREFIX_IN_USE:409,PREFIX_TAKEN:409,ENROLLMENT_NOT_ACTIVE:409,INVALID_AMOUNT:400,NOTHING_TO_WAIVE:409,MONTH_NOT_BILLED:409,FEE_ABOVE_BATCH_FEE:409,CANNOT_RAISE_BILLED_FEE:409,MONTH_ALREADY_BILLED:409,MONTH_BILLING_OFF:409,MONTH_ALREADY_SETTLED:409,NO_ADMISSION_FEE:409,ADMISSION_FEE_ALREADY_CHARGED:409,INVALID_UNIT:400,INVALID_WINDOW:400,MATERIAL_NOT_FOUND:404,STAFF_ONLY_FIELD:403,INVALID_MOBILE:400,ONE_BATCH_ONLY:409,ADMISSION_FEE_REQUIRED:409,ADMISSION_CHOICE_APPLIED:409,SCHEDULE_OVERLAP:409,PAUSE_OVERLAP:409,PAID_HANDLING_REQUIRED:409,CREDIT_ALREADY_EXISTS:409,PAUSE_NOT_FOUND:404,RESUME_MONTH_BILLED:409,STUDENT_ON_BREAK:409,OVERRIDE_NOT_FOUND:404,OVERRIDE_NOT_ACTIVE:409,INVALID_EMAIL:400,INVALID_EXAM:400,ADMISSION_NOT_CREATED:409,IDENTITY_NOTE_REQUIRED:400,CASH_DAY_NOT_CLOSED:409,CASH_REASON_REQUIRED:400,
+ REVISION_CONFLICT:409,CASH_DAY_CLOSED:409,CHARGE_ALREADY_ASSIGNED:409,LOGIN_NOT_LINKED:409,LOGIN_INVITE_PENDING:409,GUARDIAN_LOCKED:409,REVIEW_NOT_FOUND:404,REVIEW_NOT_APPROVED:409,SUBJECT_NOT_FOUND:404,SUBJECT_CODE_EXISTS:409,UNIT_NOT_FOUND:404,ID_SPACE_FULL:409,PREFIX_IN_USE:409,PREFIX_TAKEN:409,ENROLLMENT_NOT_ACTIVE:409,INVALID_AMOUNT:400,NOTHING_TO_WAIVE:409,MONTH_NOT_BILLED:409,FEE_ABOVE_BATCH_FEE:409,CANNOT_RAISE_BILLED_FEE:409,MONTH_ALREADY_BILLED:409,MONTH_BILLING_OFF:409,MONTH_ALREADY_SETTLED:409,NO_ADMISSION_FEE:409,ADMISSION_FEE_ALREADY_CHARGED:409,INVALID_UNIT:400,INVALID_WINDOW:400,MATERIAL_NOT_FOUND:404,STAFF_ONLY_FIELD:403,INVALID_MOBILE:400,ONE_BATCH_ONLY:409,ADMISSION_FEE_REQUIRED:409,ADMISSION_CHOICE_APPLIED:409,SCHEDULE_OVERLAP:409,PAUSE_OVERLAP:409,PAID_HANDLING_REQUIRED:409,CREDIT_ALREADY_EXISTS:409,PAUSE_NOT_FOUND:404,RESUME_MONTH_BILLED:409,NOTICE_NOT_FOUND:404,NOTICE_NOT_ACTIVE:409,STUDENT_ON_BREAK:409,OVERRIDE_NOT_FOUND:404,OVERRIDE_NOT_ACTIVE:409,INVALID_EMAIL:400,INVALID_EXAM:400,ADMISSION_NOT_CREATED:409,IDENTITY_NOTE_REQUIRED:400,CASH_DAY_NOT_CLOSED:409,CASH_REASON_REQUIRED:400,
 }));
 /** Maps a PostgREST RPC error body to a safe status/code; unknown errors never leak details. */
 export function managementFailure(status,body){

@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useState} from 'react';
 import {friendlyError,managementCommand,managementRead,taka,toMinor} from '@/client/management-api';
 import {monthLabel} from './MonthPicker';
+import {openNoticeDraft} from '@/client/notice-draft';
 
 /**
  * One batch month (plan v3 phase 4): this month's monthly fee and exam fee, and the automatic WhatsApp / SMS alerts.
@@ -64,6 +65,9 @@ export function BatchMonthSettings({batchId,period,version,onSaved}:{batchId:str
   <p className="mgmt-hint">Auto: alerts go out in billed months and stop in a month with billing off (a batch break).</p>
   <label className="bc-reason">Reason<input maxLength={300} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Needed when a fee is changed"/></label>
   <button type="button" className="portal-primary bm-save" disabled={busy} onClick={()=>void save()}>{busy?'Saving…':'Save this month'}</button>
+  <button type="button" className="portal-text-button" onClick={()=>{const [y,mo]=period.split('-').map(Number);const last=new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10);
+   const today=new Date(Date.now()+6*3600000).toISOString().slice(0,10),first=period+'-01';
+   openNoticeDraft({batchIds:[batchId],kind:m.billing?'notice':'batch_off',from:first<today&&today<=last?today:first,to:last});}}>Tell Students about this month →</button>
   {msg&&<p className="mgmt-notice" role="status">{msg}</p>}{error&&<p className="portal-alert" role="alert">{friendlyError(error)}</p>}
  </div>;
 }

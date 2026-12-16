@@ -40,6 +40,9 @@ export async function welcomeSmsRoute(request:Request,studentId:string){
  let token:string;try{token=await teacher(request);}catch(e){return deny((e as {status?:number}).status??401,(e as Error).message);}
  if(process.env.COACHING_ENABLE_MUTATION_APIS!=='enabled-after-db-verification')return deny(503,'MUTATIONS_DISABLED');
  try{
+  // Options: alsoStudent = the guardian link also goes to the Student's own number; linkOnly = send the guardian link only.
+  const opt=await request.json().catch(()=>null) as {alsoStudent?:unknown;linkOnly?:unknown}|null;
+  const alsoStudent=opt?.alsoStudent===true,linkOnly=opt?.linkOnly===true;
   type Form={studentNumber:string;form:{fullName:string;phone:string;guardianMobile:string;email:string};login:{hasLogin:boolean}};
   const f=await rpc<Form>('coaching_student_form_read',token,{p_student_id:studentId});
   const number=f.studentNumber,name=f.form.fullName,site=origin()||new URL(request.url).origin;
@@ -50,12 +53,17 @@ export async function welcomeSmsRoute(request:Request,studentId:string){
    if(admin){const u=await fetch(new URL('/auth/v1/admin/users/'+studentId,root),{headers:admin,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)}).then(r=>r.ok?r.json():null).catch(()=>null);
     if(u?.app_metadata?.must_change_password===true)password=firstLoginPassword(name,number);}}
   const out:Record<string,unknown>={provider:smsConfig(process.env).provider,whatsapp:whatsappConfig(process.env).ready};
-  if(f.login.hasLogin){const body=smsText.login({number,password,origin:site});const to=studentTo||guardianTo;const r=await sendSms(to,body);
+  if(f.login.hasLogin&&!linkOnly){const body=smsText.login({number,password,origin:site});const to=studentTo||guardianTo;const r=await sendSms(to,body);
    await record(token,{kind:'login',studentId,to,body:redact(body,password),status:r.status,provider:r.provider,ref:r.ref,error:r.error});out.login={to:to.slice(-4),status:r.status,error:r.error,toGuardian:!studentTo,whatsapp:await whatsappToo(token,{kind:'login',studentId,to,body,logBody:redact(body,password)})};
    if(f.form.email){const e=await sendEmail(f.form.email,'Your Basic Math portal login',body);out.email={status:e.status,error:e.error};}}
   if(guardianTo){const link=await rpc<{token:string}>('coaching_guardian_share_write',token,{p_action:'create',p_student_id:studentId,p_link_id:null,p_fields:['attendance','results','routine','fees'],p_hours:8760,p_note:'Sent by SMS at admission',p_operation_id:crypto.randomUUID()});
    const body=smsText.guardian({name,origin:site,token:link.token});const r=await sendSms(guardianTo,body);
-   await record(token,{kind:'guardian_link',studentId,to:guardianTo,body:redact(body,link.token),status:r.status,provider:r.provider,ref:r.ref,error:r.error});out.guardian={to:guardianTo.slice(-4),status:r.status,error:r.error,whatsapp:await whatsappToo(token,{kind:'guardian_link',studentId,to:guardianTo,body,logBody:redact(body,link.token)})};}
+   await record(token,{kind:'guardian_link',studentId,to:guardianTo,body:redact(body,link.token),status:r.status,provider:r.provider,ref:r.ref,error:r.error});out.guardian={to:guardianTo.slice(-4),status:r.status,error:r.error,whatsapp:await whatsappToo(token,{kind:'guardian_link',studentId,to:guardianTo,body,logBody:redact(body,link.token)})};
+   // The same link to the Student's own number too (when ticked and it is another number).
+   if(alsoStudent&&studentTo&&studentTo!==guardianTo){const rs=await sendSms(studentTo,body);
+    await record(token,{kind:'guardian_link',studentId,to:studentTo,body:redact(body,link.token),status:rs.status,provider:rs.provider,ref:rs.ref,error:rs.error});
+    out.guardianToStudent={to:studentTo.slice(-4),status:rs.status,error:rs.error,whatsapp:await whatsappToo(token,{kind:'guardian_link',studentId,to:studentTo,body,logBody:redact(body,link.token)})};}}
+  else if(linkOnly)return deny(409,'NO_GUARDIAN_MOBILE');
   return send(200,{success:true,data:out});
  }catch(e){const m=(e as Error).message;return deny(['FORBIDDEN','STUDENT_NOT_FOUND'].includes(m)?403:503,['FORBIDDEN','STUDENT_NOT_FOUND'].includes(m)?m:'SMS_UNAVAILABLE');}
 }
@@ -95,4 +103,32 @@ export async function alertSmsCronRoute(request:Request){
    const w=c.whatsapp===false?null:await whatsappToo('',{kind:'alert',studentId:c.studentId,alertKind:c.alert.kind,to,body:text,logBody:text},true);
    if(w?.status==='sent')whatsapp++;else if(w)failed++;}}
  return send(200,{success:true,data:{candidates:list.length,sent,whatsapp,failed,batchesCompleted}});
+}
+
+/** Staff: send a notice's WhatsApp/SMS messages (POST {retry?:boolean}). Each call sends up to 40 and returns how many
+ * are still waiting, so the page calls again until nothing is left. With retry, failed and skipped ones go again. */
+export async function noticeSendRoute(request:Request,noticeId:string){
+ if(!allowedBrowserMutation({method:request.method,origin:request.headers.get('origin'),url:request.url,marker:request.headers.get('x-musa-ui'),fetchSite:request.headers.get('sec-fetch-site')}))return deny(403,'CSRF_CHECK_FAILED');
+ if(!UUID.test(noticeId))return deny(400,'INVALID_INPUT');
+ let token:string;try{token=await teacher(request);}catch(e){return deny((e as {status?:number}).status??401,(e as Error).message);}
+ if(process.env.COACHING_ENABLE_MUTATION_APIS!=='enabled-after-db-verification')return deny(503,'MUTATIONS_DISABLED');
+ const body=await request.json().catch(()=>null) as {retry?:unknown}|null;
+ type Claim={body:string;items:{id:string;channel:'whatsapp'|'sms';to:string}[];remaining:number;requeued:number};
+ let claim:Claim;
+ try{claim=await rpc<Claim>('coaching_notice_claim',token,{p_notice_id:noticeId,p_retry:body?.retry===true,p_limit:40});}
+ catch(e){const m=(e as Error).message;const known:Record<string,number>={NOTICE_NOT_FOUND:404,NOTICE_NOT_ACTIVE:409,FORBIDDEN:403};return deny(known[m]??503,known[m]?m:'NOTICES_UNAVAILABLE');}
+ const text='Basic Math: '+String(claim.body??'').replace(/\s+/g,' ').trim();
+ const results:{id:string;status:string;provider:string;ref:string;error:string}[]=[];
+ const queue=[...claim.items];
+ await Promise.all(Array.from({length:Math.min(5,queue.length)},async()=>{
+  for(let item=queue.shift();item;item=queue.shift()){
+   const r=item.channel==='whatsapp'?await sendWhatsApp(item.to,text):await sendSms(item.to,text);
+   results.push({id:item.id,status:r.status,provider:r.provider,ref:r.ref,error:r.error});
+  }
+ }));
+ let delivery:unknown=null;
+ if(results.length){const saved=await rpc<{delivery:unknown}>('coaching_notice_record',token,{p_notice_id:noticeId,p_results:results}).catch(()=>null);delivery=saved?.delivery??null;}
+ const count=(s:string)=>results.filter(r=>r.status===s).length;
+ return send(200,{success:true,data:{tried:results.length,sent:count('sent'),failed:count('failed'),skipped:count('skipped'),remaining:claim.remaining,
+  smsReady:smsConfig(process.env).ready,whatsappReady:whatsappConfig(process.env).ready,delivery}});
 }
