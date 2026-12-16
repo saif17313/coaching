@@ -4,6 +4,7 @@ import {clock,friendlyError,managementRead,managementCommand} from '@/client/man
 import {minorToBDT} from '@/client/teacher-finance.mjs';
 import {PortalIcon} from './PortalPrimitives';
 import {teacherCommand} from '@/client/teacher-management.mjs';
+import {StudentFeeGrid} from './StudentFeeGrid';
 import './student-overview.css';
 
 type Counts={present:number;late:number;absent:number;excused:number};
@@ -28,7 +29,7 @@ function RateBar({c}:{c:Counts}){const r=rate(c);const held=c.present+c.late+c.a
 
 /** Staff view of one Student across batches: enrollment, attendance, results and assignments, from recorded data only. */
 export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpenBatch?:(batchId:string)=>void}){
- const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(''),[tab,setTab]=useState<'attendance'|'results'|'assignments'>('attendance'),[v,setV]=useState(0),[busy,setBusy]=useState(''),[note,setNote]=useState(''),[moving,setMoving]=useState('');
+ const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(''),[tab,setTab]=useState<'attendance'|'results'|'assignments'|'fees'>('attendance'),[v,setV]=useState(0),[busy,setBusy]=useState(''),[note,setNote]=useState(''),[moving,setMoving]=useState('');
  useEffect(()=>{const c=new AbortController();managementRead<Overview>('student-overview',{studentId},'teacher',c.signal).then(d=>{if(!c.signal.aborted)setData(d);}).catch(e=>{if(!c.signal.aborted)setError(friendlyError((e as Error).message));});return()=>c.abort();},[studentId,v]);
  async function complete(b:BatchRow){if(!window.confirm(`Mark ${b.name} as completed for this Student? The Student leaves this batch (kept in history) and can then be transferred to the next one. The Student ID stays the same.`))return;
   setBusy(b.batchId);setNote('');try{await managementCommand('complete-enrollment',{studentId,batchId:b.batchId,note:''},crypto.randomUUID());setNote(`${b.name} marked completed.`);setV(x=>x+1);}catch(e){setNote(friendlyError((e as Error).message));}finally{setBusy('');}}
@@ -60,8 +61,8 @@ export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpen
    {moving===b.batchId&&<TransferForm studentId={studentId} from={b} onDone={message=>{setMoving('');setNote(message);setV(x=>x+1);}} onCancel={()=>setMoving('')}/>}
   </li>)}</ul>:<p className="studio-hint">Not enrolled in any batch yet.</p>}
   {note&&<p className="studio-hint" role="status">{note}</p>}
-  <div className="so-tabs" role="tablist" aria-label="Student records">{([['attendance','Attendance',data.attendance.length],['results','Results',data.results.length],['assignments','Assignments',data.assignments.length]] as const).map(([id,label,n])=>
-   <button key={id} type="button" role="tab" aria-selected={tab===id} className={tab===id?'is-on':''} onClick={()=>setTab(id)}>{label}<small>{n}</small></button>)}</div>
+  <div className="so-tabs" role="tablist" aria-label="Student records">{([['attendance','Attendance',data.attendance.length],['results','Results',data.results.length],['assignments','Assignments',data.assignments.length],['fees','Fees · ফি',null]] as const).map(([id,label,n])=>
+   <button key={id} type="button" role="tab" aria-selected={tab===id} className={tab===id?'is-on':''} onClick={()=>setTab(id)}>{label}{n!==null&&<small>{n}</small>}</button>)}</div>
   <div role="tabpanel" aria-label={tab}>
    {tab==='attendance'&&(data.attendance.length?<ul className="so-list">{data.attendance.map((m,i)=><li key={i}>
      <span className="so-date"><b>{new Date(m.date+'T00:00:00+06:00').toLocaleDateString('en-GB',{day:'2-digit',timeZone:'Asia/Dhaka'})}</b><small>{new Date(m.date+'T00:00:00+06:00').toLocaleDateString('en-GB',{month:'short',timeZone:'Asia/Dhaka'})}</small></span>
@@ -77,6 +78,7 @@ export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpen
      <span className="so-main"><strong>{a.title}</strong><small>{a.batch} · submitted {day(a.submittedAt)}{new Date(a.submittedAt)>new Date(a.dueAt)?' · late':''}</small></span>
      <span className="so-marks">{a.points===null?<small>{a.gradeStatus==='ungraded'?'Not graded':a.gradeStatus}</small>:<><b>{a.points}</b>/{a.maxPoints}</>}{a.points!==null&&!a.gradesPublished&&<small className="so-draft">Unpublished</small>}</span></li>)}</ul>
     :<p className="studio-hint">No assignment submissions yet.</p>)}
+   {tab==='fees'&&<StudentFeeGrid studentId={studentId}/>}
   </div>
  </section>;
 }

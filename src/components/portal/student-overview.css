@@ -122,3 +122,20 @@
 .so-transfer-field{display:grid;gap:6px;font-size:13px;font-weight:700;color:#0f2747}
 .so-transfer-field select{min-height:42px;border:1px solid #d7e3e0;border-radius:10px;padding:0 10px;font:inherit;background:#fff}
 .so-transfer-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+/* Student → Fees: month grid (plan v3 phase 2). Mobile first: 3 months per row, more on wider screens. */
+.sfg{display:grid;gap:14px}.sfg-year{display:flex;align-items:center;gap:10px}.sfg-year strong{font-size:16px;min-width:48px;text-align:center}
+.sfg-batch{display:grid;gap:10px;border:1px solid #e3ece9;border-radius:14px;padding:12px;background:#fff}
+.sfg-bhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}.sfg-bhead small{color:#5c6f6b}
+.sfg-months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media (min-width:640px){.sfg-months{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:1000px){.sfg-months{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.sfg-m{display:grid;gap:2px;text-align:left;border:1px solid #d8e6e2;background:#fbfdfc;border-radius:10px;padding:7px 8px;min-height:64px;font:inherit;font-size:12px;color:#17322e;cursor:pointer}
+.sfg-m[data-current]{border-color:#c9a227}.sfg-m[aria-pressed="true"]{border-color:#0e7c74;background:#e6f4f1;box-shadow:0 0 0 2px #0e7c7433}
+.sfg-m:disabled{cursor:default;opacity:.55;background:#f4f6f5}
+.sfg-mn{display:flex;align-items:center;gap:5px;font-weight:800;font-size:13px}.sfg-dot{width:7px;height:7px;border-radius:50%;background:#c9a227;display:inline-block}
+.sfg-line{display:flex;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sfg-line em{font-style:normal;color:#5c6f6b;font-weight:700}.sfg-line b{color:#0b5f5a}
+.sfg-st{font-size:11px;font-weight:700;color:#0b5f5a}.sfg-st[data-tone="unpaid"]{color:#b4432f}.sfg-st[data-tone="partial"]{color:#9a6b00}.sfg-off{color:#5c6f6b}
+.sfg-edit{border:1px solid #cfe2de!important;border-radius:12px;padding:10px!important;background:#f7fbfa}.sfg-edit legend{font-weight:800;font-size:13px;padding:0 4px}
+.sfg-existing{list-style:none;margin:0;padding:0;display:grid;gap:6px}.sfg-existing li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:12px}
+.fa-history{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px}
+@media (prefers-reduced-motion:no-preference){.sfg-m{transition:border-color .15s,background-color .15s}}
