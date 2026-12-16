@@ -32,6 +32,7 @@ export function ScheduleChange({batchId}:{batchId:string}){
  const normal=useMemo(()=>data?.default?.days??[],[data]);
  useEffect(()=>{if(!data?.default)return;const d=data.default;void Promise.resolve().then(()=>setForm(f=>f.days.length||f.start?f:{...f,days:[...(d.days??[])],start:clock(d.startMinute),end:clock(d.endMinute)}));},[data]);
  if(loadError)return <section className="mgmt-panel sc"><h4>Class time change</h4><p className="mgmt-hint">{/migration not applied/i.test(loadError)?'Changing the class time for a date range is being set up. It will appear here after the database update.':friendlyError(loadError)}</p></section>;
+ if(!data)return <section className="mgmt-panel sc" aria-busy="true"><h4>Class time change · সময় পরিবর্তন</h4><div className="bm-skeleton"/></section>;
  const active=(data?.overrides??[]).filter(o=>o.status==='active');
  const count=classDays(form.from,form.to,form.days);
  async function save(){
