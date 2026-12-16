@@ -93,3 +93,6 @@
 .tale-site .ec-cal-sidebar{background:linear-gradient(180deg,#fbfdfc,#f6f9fb)}
 .tale-site .tale-block.tale-banner h2,.tale-site .tale-block.tale-banner p{-webkit-text-fill-color:currentColor!important;background:none!important;text-shadow:none!important}
 .tale-site .tale-block.tale-banner h2{color:var(--pp-ink)!important}.tale-site .tale-block.tale-banner p{color:var(--pp-muted)!important}
+/* No batch chosen for the website yet (courses come only from Teacher portal batches). */
+.tale-courses-soon{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px auto 0;max-width:560px;padding:22px 20px;border:1px dashed #b9d3cd;border-radius:18px;background:#f6fbf9;color:#35565a;font-weight:650;text-align:center}
+.tale-courses-soon span{font-size:22px}

@@ -1,0 +1,33 @@
+import type {SiteItem,SitePage} from '@/server/website/public-site';
+
+/** Batches the Website Admin chose to show ("Courses on website"), as course cards. Presentation fields only. */
+export type PublicCourse={id:string;name:string;subject:string;level:string;session:string;description:string;coverMediaId:string|null;scheduleDays:number[];classStartMinute:number|null;classEndMinute:number|null;startsOn:string|null;endsOn:string|null;admissionOpen:boolean;status:string;featured:boolean;order:number;monthlyFeeMinor:number|null;admissionFeeMinor:number|null};
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const clockText=(m:number)=>{const h=Math.floor(m/60),mm=m%60,ap=h>=12?'PM':'AM';return `${((h+11)%12)+1}:${String(mm).padStart(2,'0')} ${ap}`;};
+const monthText=(iso:string|null)=>{if(!iso||!/^\d{4}-\d{2}/.test(iso))return '';const [y,m]=iso.split('-').map(Number);return new Date(Date.UTC(y,m-1,1)).toLocaleString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});};
+const taka=(minor:number|null)=>minor===null?'':'৳'+Math.round(minor/100).toLocaleString('en-IN');
+export function courseItem(c:PublicCourse,order:number):SiteItem{
+ const days=[...c.scheduleDays].sort((a,b)=>((a+1)%7)-((b+1)%7)).map(d=>DAYS[d]).join(', ');
+ const time=c.classStartMinute!==null&&c.classEndMinute!==null?`${clockText(c.classStartMinute)}–${clockText(c.classEndMinute)}`:'';
+ const span=[monthText(c.startsOn),monthText(c.endsOn)].filter(Boolean).join(' – ');
+ const features=[c.monthlyFeeMinor!==null?`Monthly fee ${taka(c.monthlyFeeMinor)}`:'',c.admissionFeeMinor?`Admission fee ${taka(c.admissionFeeMinor)}`:'',c.session?`Session ${c.session}`:'',c.admissionOpen?'Admission open':'Admission closed'].filter(Boolean);
+ const description=c.description.trim()||[c.subject,c.level].filter(Boolean).join(' · ');
+ return {id:c.id,order,title:c.name,description,mediaId:c.coverMediaId,url:null,metadata:{target:c.level,examType:c.subject,schedule:[days,time].filter(Boolean).join(' · '),duration:span,features}};
+}
+/**
+ * Courses on the website come only from Teacher portal batches (owner, 2026-12-16). The Courses page and the homepage
+ * course sections show the chosen batches; with none chosen they show none ("Courses coming soon"). Cards typed in the
+ * Website Admin earlier stay in the page data (hidden, not deleted). courses=null means the database could not say which
+ * batches are chosen (for example the batch-website function is not installed yet): then the page is left as it was.
+ */
+export function applyBatchCourses(page:SitePage,courses:PublicCourse[]|null):SitePage{
+ if(courses===null||(page.slug!=='courses'&&page.slug!=='home'))return page;
+ const all=courses.map((c,i)=>courseItem(c,i));
+ const featured=courses.some(c=>c.featured)?courses.filter(c=>c.featured).map(c=>c.id):all.map(c=>c.id);
+ const homeItems=all.filter(c=>featured.includes(c.id));
+ return {...page,sections:page.sections.map(s=>{
+  if(s.sectionKey==='HOME_FEATURED_COURSES')return {...s,content:{...(s.content??{}),selectedCourseIds:featured}};
+  if(s.kind!=='courses')return s;
+  return {...s,items:page.slug==='home'?homeItems:all};
+ })};
+}

@@ -3,6 +3,8 @@ import type {CmsDesign} from '@/client/cms-design.mjs';
 import 'server-only';
 import {unstable_cache} from 'next/cache';
 import {validateCmsFields} from '@/client/cms-fields.mjs';
+import {applyBatchCourses,courseItem,type PublicCourse} from '@/components/website/batch-courses';
+export {courseItem,type PublicCourse};
 export type SiteItem={id:string;order:number;title:string;description:string;mediaId:string|null;url:string|null;metadata?:Record<string,unknown>;design?:CmsDesign};
 export type SiteSection={id:string;kind:string;order:number;heading:string;body:string;items:SiteItem[];sectionKey?:string;content?:Record<string,unknown>;design?:CmsDesign};
 export type SitePage={schemaVersion:1;slug:string;revision:number;title:string;seoTitle:string;seoDescription:string;sections:SiteSection[]};
@@ -86,13 +88,13 @@ async function withSubmittedReviews(page:SitePage):Promise<SitePage>{
 }
 
 /** Batches the Website Admin chose to show ("Courses on website"), as course cards. Presentation fields only. */
-export type PublicCourse={id:string;name:string;subject:string;level:string;session:string;description:string;coverMediaId:string|null;scheduleDays:number[];classStartMinute:number|null;classEndMinute:number|null;startsOn:string|null;endsOn:string|null;admissionOpen:boolean;status:string;featured:boolean;order:number;monthlyFeeMinor:number|null;admissionFeeMinor:number|null};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const str=(v:unknown,max:number)=>typeof v==='string'?v.slice(0,max):'';
 const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?v:null;
-export async function publicCourses():Promise<PublicCourse[]>{
+/** null when the database could not answer (then the page keeps its own cards); [] when no batch is chosen. */
+export async function publicCourses():Promise<PublicCourse[]|null>{
  const d=await rpc('coaching_public_courses',{});
- if(!Array.isArray(d))return [];
+ if(!Array.isArray(d))return null;
  return d.slice(0,60).flatMap(raw=>{if(!raw||typeof raw!=='object')return [];const r=raw as Record<string,unknown>;
   if(typeof r.id!=='string'||!UUID.test(r.id)||typeof r.name!=='string'||!r.name.trim())return [];
   return [{id:r.id,name:str(r.name,160),subject:str(r.subject,120),level:str(r.level,80),session:str(r.session,80),description:str(r.description,2000),
@@ -100,28 +102,7 @@ export async function publicCourses():Promise<PublicCourse[]>{
    classStartMinute:num(r.classStartMinute),classEndMinute:num(r.classEndMinute),startsOn:typeof r.startsOn==='string'?r.startsOn:null,endsOn:typeof r.endsOn==='string'?r.endsOn:null,
    admissionOpen:r.admissionOpen===true,status:str(r.status,20),featured:r.featured===true,order:num(r.order)??0,monthlyFeeMinor:num(r.monthlyFeeMinor),admissionFeeMinor:num(r.admissionFeeMinor)}];});
 }
-const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const clockText=(m:number)=>{const h=Math.floor(m/60),mm=m%60,ap=h>=12?'PM':'AM';return `${((h+11)%12)+1}:${String(mm).padStart(2,'0')} ${ap}`;};
-const monthText=(iso:string|null)=>{if(!iso||!/^\d{4}-\d{2}/.test(iso))return '';const [y,m]=iso.split('-').map(Number);return new Date(Date.UTC(y,m-1,1)).toLocaleString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});};
-const taka=(minor:number|null)=>minor===null?'':'৳'+Math.round(minor/100).toLocaleString('en-IN');
-export function courseItem(c:PublicCourse,order:number):SiteItem{
- const days=[...c.scheduleDays].sort((a,b)=>((a+1)%7)-((b+1)%7)).map(d=>DAYS[d]).join(', ');
- const time=c.classStartMinute!==null&&c.classEndMinute!==null?`${clockText(c.classStartMinute)}–${clockText(c.classEndMinute)}`:'';
- const span=[monthText(c.startsOn),monthText(c.endsOn)].filter(Boolean).join(' – ');
- const features=[c.monthlyFeeMinor!==null?`Monthly fee ${taka(c.monthlyFeeMinor)}`:'',c.admissionFeeMinor?`Admission fee ${taka(c.admissionFeeMinor)}`:'',c.session?`Session ${c.session}`:'',c.admissionOpen?'Admission open':'Admission closed'].filter(Boolean);
- const description=c.description.trim()||[c.subject,c.level].filter(Boolean).join(' · ');
- return {id:c.id,order,title:c.name,description,mediaId:c.coverMediaId,url:null,metadata:{target:c.level,examType:c.subject,schedule:[days,time].filter(Boolean).join(' · '),duration:span,features}};
-}
-/** Course sections on the Courses page and the homepage show the chosen batches when any are chosen. */
 async function withBatchCourses(page:SitePage):Promise<SitePage>{
  if(page.slug!=='courses'&&page.slug!=='home')return page;
- const courses=await publicCourses();if(!courses.length)return page;
- const all=courses.map((c,i)=>courseItem(c,i));
- const featured=courses.some(c=>c.featured)?courses.filter(c=>c.featured).map(c=>c.id):all.map(c=>c.id);
- const homeItems=all.filter(c=>featured.includes(c.id));
- return {...page,sections:page.sections.map(s=>{
-  if(s.sectionKey==='HOME_FEATURED_COURSES')return {...s,content:{...(s.content??{}),selectedCourseIds:featured}};
-  if(s.kind!=='courses')return s;
-  return {...s,items:page.slug==='home'?homeItems:all};
- })};
+ return applyBatchCourses(page,await publicCourses());
 }

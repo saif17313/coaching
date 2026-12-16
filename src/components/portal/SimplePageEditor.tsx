@@ -6,6 +6,7 @@ import {HOME_SECTIONS} from '@/client/website-composition.mjs';
 import {CmsSchemaFields} from './StructuredCmsEditor';
 import {CmsImageField} from './CmsImageField';
 import {CmsLivePreview} from './CmsLivePreview';
+import {WebsiteCoursesPanel} from './WebsiteCoursesPanel';
 import type {SiteSettings} from '@/server/website/public-site';
 import './simple-page-editor.css';
 
@@ -55,7 +56,8 @@ export function SimplePageEditor({pageId,media,sectionId,previewSettings=null,on
  const [page,setPage]=useState<Page|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[adding,setAdding]=useState(false);
  const load=useCallback(async()=>validateCmsPage(await cmsFetch('page',{pageId})) as Page,[pageId]);
  useEffect(()=>{let live=true;load().then(p=>{if(live){setPage(p);setError('');}}).catch(e=>{if(live)setError(message(e));});return()=>{live=false;};},[load]);
- const [sectionDraft,setSectionDraft]=useState<SectionDraft|null>(null),[itemDraft,setItemDraft]=useState<ItemDraft|null>(null),[previewOpen,setPreviewOpen]=useState(false);
+ const [sectionDraft,setSectionDraft]=useState<SectionDraft|null>(null),[itemDraft,setItemDraft]=useState<ItemDraft|null>(null),[previewOpen,setPreviewOpen]=useState(false),[coursesRevision,setCoursesRevision]=useState(0);
+ const coursesChanged=useCallback(()=>setCoursesRevision(n=>n+1),[]);
  const livePage=useMemo(()=>page?withDraft(page,sectionDraft,itemDraft):null,[page,sectionDraft,itemDraft]);
  // Typing updates the preview after a short pause (150 ms) instead of on every key press.
  const [shownPage,setShownPage]=useState<Page|null>(null);
@@ -81,12 +83,12 @@ export function SimplePageEditor({pageId,media,sectionId,previewSettings=null,on
   <div className="sp-head"><div><button type="button" className="sp-back" onClick={()=>onOpenSection(null)}>← {page.title}</button><h2>{focused?sectionLabel(focused):'Section not found'}</h2><p>Change the fields and press <b>Save Changes</b> — the website updates right away.</p></div>
    <a className="portal-secondary" href={isHome?'/':`/site/${page.slug}`} target="_blank" rel="noopener noreferrer">View page ↗</a></div>
   {error&&<p className="portal-alert" role="alert">{error}</p>}{notice&&<p className="portal-success sp-notice" role="status">{notice}</p>}
-  {focused?<SimpleSection key={focused.id+':'+page.draftRevision} page={page} section={focused} media={media} busy={busy} save={save} isHome={isHome} focused onDraft={setSectionDraft} onItemDraft={setItemDraft}/>:<p className="sp-empty">This section was removed. Choose another one from the menu.</p>}
+  {focused?<SimpleSection key={focused.id+':'+page.draftRevision} page={page} section={focused} media={media} busy={busy} save={save} isHome={isHome} focused onDraft={setSectionDraft} onItemDraft={setItemDraft} onCoursesChanged={coursesChanged}/>:<p className="sp-empty">This section was removed. Choose another one from the menu.</p>}
   </div>
   {focused&&<>
    <button type="button" className="sp-live-pill" aria-expanded={previewOpen} aria-controls="sp-live-preview" onClick={()=>setPreviewOpen(!previewOpen)}>{previewOpen?'✕ Close preview':'👁 Live preview'}</button>
    <aside id="sp-live-preview" className={'sp-live-preview'+(previewOpen?' is-open':'')} aria-label="Live preview of this section">
-    <CmsLivePreview draft={shownPage??page} settings={previewSettings} focus={focusTarget}/>
+    <CmsLivePreview draft={shownPage??page} settings={previewSettings} focus={focusTarget} refreshKey={coursesRevision}/>
    </aside></>}
  </div>;
  return <div className="sp">
@@ -107,7 +109,7 @@ export function SimplePageEditor({pageId,media,sectionId,previewSettings=null,on
 }
 
 type SaveFn=(done:string,work:(p:Page,step:(p:Page,op:Op,params:Record<string,unknown>&{payload:Record<string,unknown>})=>Promise<Page>)=>Promise<Page>)=>Promise<boolean>;
-function SimpleSection({section,media,busy,save,isHome,onUp,onDown,focused=false,onDraft,onItemDraft}:{page:Page;section:Section;media:Media[];busy:boolean;save:SaveFn;isHome:boolean;onUp?:()=>void;onDown?:()=>void;focused?:boolean;onDraft?:(draft:SectionDraft|null)=>void;onItemDraft?:(draft:ItemDraft|null)=>void}){
+function SimpleSection({section,media,busy,save,isHome,onUp,onDown,focused=false,onDraft,onItemDraft,onCoursesChanged}:{page:Page;section:Section;media:Media[];busy:boolean;save:SaveFn;isHome:boolean;onUp?:()=>void;onDown?:()=>void;focused?:boolean;onDraft?:(draft:SectionDraft|null)=>void;onItemDraft?:(draft:ItemDraft|null)=>void;onCoursesChanged?:()=>void}){
  const form=section.sectionKey?CMS_FORMS[section.sectionKey]:undefined;
  const shared=HOME_SECTIONS.find((x:{key:string;selection?:string})=>x.key===section.sectionKey&&x.selection) as {source:string;label:string}|undefined;
  const fields=form?simpleSchema(form.section as FieldSchema):undefined,itemFields=form?simpleSchema(form.item as FieldSchema):undefined;
@@ -131,7 +133,9 @@ function SimpleSection({section,media,busy,save,isHome,onUp,onDown,focused=false
   void save('Order changed',(p,step)=>step(p,'organize',{sectionId:section.id,payload:{action:'items.reorder',sectionId:section.id,itemId:null,orderIds:ids}}));};
  const removeItem=(it:Item)=>{if(window.confirm(`Delete “${it.title||words[2]}”? This cannot be undone.`))
   void save(`${words[2][0].toUpperCase()+words[2].slice(1)} deleted`,(p,step)=>step(p,'organize',{sectionId:section.id,payload:{action:'item.delete',sectionId:section.id,itemId:it.id,orderIds:null}}));};
- const cardsAllowed=!shared&&!['academic-calendar','routine','footer'].includes(section.kind)&&section.sectionKey!=='HOME_TOP_STUDENTS';
+ // Courses on the website come only from Teacher portal batches (owner, 2026-12-16): no typed course cards here.
+ const batchCourses=section.kind==='courses'||section.sectionKey==='HOME_FEATURED_COURSES';
+ const cardsAllowed=!batchCourses&&!shared&&!['academic-calendar','routine','footer'].includes(section.kind)&&section.sectionKey!=='HOME_TOP_STUDENTS';
  return <article className={'sp-section'+(section.visible?'':' is-hidden')} id={'sp-'+section.id}>
   <header className="sp-section-head"><div><span className="sp-kind">{label}</span><h3>{section.heading||label}</h3>{!section.visible&&<span className="sp-chip">Hidden from visitors</span>}</div>
    <div className="sp-tools">{onUp&&<button type="button" className="portal-secondary sp-icon" disabled={busy} aria-label={`Move ${label} up`} onClick={onUp}>↑</button>}{onDown&&<button type="button" className="portal-secondary sp-icon" disabled={busy} aria-label={`Move ${label} down`} onClick={onDown}>↓</button>}
@@ -144,7 +148,9 @@ function SimpleSection({section,media,busy,save,isHome,onUp,onDown,focused=false
    {section.sectionKey&&hasFields(fields)&&<div className="sp-typed"><CmsSchemaFields schema={fields!} value={content} onChange={v=>setContent(v as Record<string,unknown>)} path={label} media={media} choices={[]}/></div>}
    <div className="sp-actions"><button type="button" className="portal-secondary" onClick={()=>{if(!focused)setOpen(false);setHeading(section.heading);setBody(section.body);setContent(section.content??{});}}>{focused?'Undo changes':'Cancel'}</button>
     <button type="button" className="portal-primary" disabled={busy||heading.length>160} onClick={()=>void saveText()}>{busy?'Saving…':focused?'✓ Save Changes':'Save'}</button></div></div>}
-  {shared&&<p className="sp-note">This part shows items from the <b>{shared.source.replace('-',' & ')}</b> page automatically. Add or edit them on that page (left menu) or with Quick updates.</p>}
+  {batchCourses&&<div className="sp-batch-courses"><p className="sp-note">Courses here come only from your batches in <b>Teacher portal → Batches</b>. Switch a batch on below to show it{section.sectionKey==='HOME_FEATURED_COURSES'||isHome?'; ★ Home puts it in this homepage carousel':''}. To add a course, create a batch first.{items.length>0?` The ${items.length} older card${items.length>1?'s':''} typed here earlier ${items.length>1?'are':'is'} hidden from visitors and kept, not deleted.`:''}</p>
+   <WebsiteCoursesPanel compact onChanged={onCoursesChanged}/></div>}
+  {shared&&!batchCourses&&<p className="sp-note">This part shows items from the <b>{shared.source.replace('-',' & ')}</b> page automatically. Add or edit them on that page (left menu) or with Quick updates.</p>}
   {section.sectionKey==='HOME_TOP_STUDENTS'&&<p className="sp-note">Add students here with <b>Website overview → Quick updates → Add a top student</b>.</p>}
   {(section.kind==='academic-calendar'||section.kind==='routine')&&<p className="sp-note">Dates and classes come from the Teacher Portal (Routine and Academic calendar).</p>}
   {cardsAllowed&&<div className={'sp-cards'+(focused?' is-grid':'')}>{focused&&<div className="sp-cards-head"><h4>{items.length?`${items.length} ${words[2]}${items.length>1?'s':''}`:`No ${words[2]}s yet`}</h4></div>}

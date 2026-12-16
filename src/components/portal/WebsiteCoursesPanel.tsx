@@ -11,7 +11,7 @@ import './site-look.css';
 type Choice={id:string;code:string;name:string;subject:string;level:string;session:string;coverMediaId:string|null;status:string;admissionOpen:boolean;visible:boolean;featured:boolean;order:number};
 const STATUS:Record<string,string>={draft:'Draft',open:'Open',running:'Running',completed:'Completed',cancelled:'Cancelled'};
 
-export function WebsiteCoursesPanel(){
+export function WebsiteCoursesPanel({compact=false,onChanged}:{compact?:boolean;onChanged?:()=>void}={}){
  const [rows,setRows]=useState<Choice[]|null>(null),[busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const load=useCallback(async()=>{try{const data=await managementRead<Choice[]>('website-courses');setRows(Array.isArray(data)?data:[]);setError('');}catch(e){setError(e instanceof Error?e.message:'Could not load your batches.');setRows([]);}},[]);
  useEffect(()=>{void Promise.resolve().then(load);},[load]);
@@ -19,7 +19,7 @@ export function WebsiteCoursesPanel(){
   const next={...row,...patch};if(!next.visible)next.featured=false;
   setBusy(row.id);setError('');setNotice('');
   try{await managementCommand('batch-website',{batchId:row.id,visible:next.visible,featured:next.featured,order:next.order});
-   setRows(rs=>rs?.map(r=>r.id===row.id?next:r)??null);
+   setRows(rs=>rs?.map(r=>r.id===row.id?next:r)??null);onChanged?.();
    setNotice(next.visible?`"${row.name}" is now shown on the website${next.featured?' and featured on the homepage':''}.`:`"${row.name}" is hidden from the website.`);
   }catch(e){setError(e instanceof Error?e.message.replaceAll('_',' '):'Saving failed.');}
   finally{setBusy('');}
@@ -30,17 +30,17 @@ export function WebsiteCoursesPanel(){
   [list[i],list[j]]=[list[j],list[i]];
   for(const [index,r] of list.entries())if(r.order!==index)await save(r,{order:index});
  }
- return <section className="look-studio" aria-label="Courses on the website">
-  <header className="look-hero">
+ return <section className={'look-studio'+(compact?' is-compact':'')} aria-label="Courses on the website">
+  {!compact&&<header className="look-hero">
    <span className="look-hero-mark" aria-hidden="true" style={{fontSize:34}}>📚</span>
    <div><p className="look-eyebrow">WEBSITE ADMIN · COURSES</p><h2>Courses on website <span>ওয়েবসাইটে কোর্স</span></h2><p>Courses are created in the Teacher panel under Batches. Here you only choose which of them the website shows. Switch a batch on and it appears on the Courses page at once, with its cover photo, schedule and fees.</p></div>
    <a className="look-hero-link" href="/site/courses" target="_blank" rel="noopener">Open Courses page ↗</a>
-  </header>
+  </header>}
   {error&&<p className="look-alert" role="alert">{error}</p>}
   {notice&&<p className="look-ok" role="status">{notice}</p>}
   {!rows?<div className="look-loading" role="status"><span/>Loading your batches…</div>:rows.length===0?<p className="look-hint">No batches yet. Create one in Teacher Portal → Batches, then come back here.</p>:<>
    <div className="look-group"><div className="look-legend"><span>Shown on the website</span><small>ওয়েবসাইটে দেখানো হচ্ছে ({shown.length})</small></div>
-    {shown.length===0?<p className="look-hint">Nothing chosen yet, so the website keeps showing its own course cards. Switch on a batch below.</p>:
+    {shown.length===0?<p className="look-hint">Nothing chosen yet, so the website shows “Courses coming soon”. Switch on a batch below.</p>:
     <ol className="wc-list">{shown.map((r,i)=><li key={r.id} className="wc-row is-on">
      <Cover row={r}/><div className="wc-text"><strong>{r.name}</strong><small>{[r.subject,r.level,r.session].filter(Boolean).join(' · ')||r.code}</small></div>
      <label className={'wc-star'+(r.featured?' is-on':'')} title="Feature on the homepage"><input type="checkbox" checked={r.featured} disabled={busy===r.id} onChange={e=>void save(r,{featured:e.target.checked})}/>★ <span>Home</span></label>
