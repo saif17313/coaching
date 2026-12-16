@@ -117,3 +117,31 @@
 .san-ov-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .san-ov-head h3{margin:0;font:600 1.2rem/1.2 Georgia,serif;color:#0b3a3a}
 .context-cms.is-simple .cms-breadcrumbs{display:none}
+/* Live preview while typing (simple editor). Wide screens: form and preview side by side.
+   Laptops/tablets: the preview stays above the form and can be resized. Phones: a button opens it in the lower half. */
+.sp-live{display:grid;gap:16px;align-items:start}
+.sp-live-form{min-width:0}
+.sp-live-pill{display:none}
+.sp-live-preview{min-width:0;background:#fff;border:1px solid #e1ece8;border-radius:16px;padding:12px;box-shadow:0 22px 50px -36px #0b3a3a59}
+@media(min-width:1100px){
+ .sp-live{grid-template-columns:minmax(0,1fr) minmax(380px,46%)}
+ .sp-live-preview{position:sticky;top:84px}
+ .sp-live-preview .cms-preview-stage{height:clamp(420px,calc(100dvh - 230px),1000px)}
+}
+@media(min-width:700px) and (max-width:1099.98px){
+ .sp-live-preview{order:-1;position:sticky;top:8px;z-index:5;height:42dvh;min-height:240px;max-height:80dvh;resize:vertical;overflow:hidden;display:flex;flex-direction:column}
+ .sp-live-preview .cms-preview{flex:1;min-height:0;grid-template-rows:auto minmax(0,1fr) auto}
+ .sp-live-preview .cms-preview-stage{height:100%}
+ .sp-live-preview .cms-preview-note{display:none}
+}
+@media(max-width:699.98px){
+ .sp-live-pill{display:inline-flex;align-items:center;gap:6px;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;padding:11px 16px;border:0;border-radius:999px;background:#0b2c40;color:#fff;font:inherit;font-weight:700;box-shadow:0 14px 30px -12px #0b2c40aa;cursor:pointer}
+ .sp-live-pill[aria-expanded=true]{bottom:calc(50dvh + 10px)}
+ .sp-live-preview{display:none}
+ .sp-live-preview.is-open{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;height:50dvh;z-index:55;border-radius:18px 18px 0 0;padding:10px 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -20px 50px -20px #0b2c4066}
+ .sp-live-preview.is-open .cms-preview{flex:1;min-height:0;grid-template-rows:auto minmax(0,1fr) auto;gap:6px}
+ .sp-live-preview.is-open .cms-preview-stage{height:100%}
+ .sp-live-preview.is-open .cms-preview-note{display:none}
+ .sp-live:has(.sp-live-preview.is-open) .sp-live-form{padding-bottom:52dvh}
+}
+@media(prefers-reduced-motion:reduce){.sp-live-preview .cms-preview-device{transition:none}}
