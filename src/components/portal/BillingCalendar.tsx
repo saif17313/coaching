@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useState} from 'react';
 import {friendlyError,managementCommand,managementRead,taka} from '@/client/management-api';
 import {monthLabel} from './MonthPicker';
+import {BatchMonthSettings} from './BatchMonthSettings';
 import './batch-billing.css';
 
 /**
@@ -47,12 +48,13 @@ export function BillingCalendar({batchId,onBilled,onHistory}:{batchId:string;onB
    <strong>{monthLabel(month.period)}</strong>
    {month.beforeStart?<p className="mgmt-hint">This month is before the batch started; nothing to bill.</p>:month.billing?<>
     <div className="bc-buttons"><button type="button" className="portal-primary" disabled={Boolean(busy)} onClick={()=>void run('bill')}>{busy==='bill'?'Billing…':month.billed?'Bill new Students for this month':'Add monthly fees'}</button></div>
-    <label className="bc-reason">Switch this month off<input maxLength={300} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Reason, e.g. Eid holiday"/></label>
+    <label className="bc-reason">Batch break: switch this month off<input maxLength={300} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Reason, e.g. Eid holiday"/></label>
     <button type="button" className="portal-secondary bc-off" disabled={Boolean(busy)} onClick={()=>void run('off')}>{busy==='off'?'Switching off…':'Turn billing off'}</button>
    </>:<>
     <p className="mgmt-hint">Billing is off{month.reason?`: ${month.reason}`:''}.{month.creditMinor!=='0'?` ${taka(month.creditMinor)} already paid moved forward.`:''}</p>
     <button type="button" className="portal-secondary" disabled={Boolean(busy)} onClick={()=>void run('on')}>{busy==='on'?'Saving…':'Turn billing on'}</button>
    </>}
+   {!month.beforeStart&&<BatchMonthSettings key={month.period} batchId={batchId} period={month.period} version={v} onSaved={onBilled}/>}
   </div>}
   {msg&&<p className="mgmt-notice" role="status">{msg}</p>}{err&&<p className="portal-alert" role="alert">{err}</p>}
   {onHistory&&<button type="button" className="portal-text-button" onClick={onHistory}>View payment history →</button>}

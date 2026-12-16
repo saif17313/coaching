@@ -10,7 +10,7 @@ export function eventsOn(events:CalendarEvent[],date:string):CalendarEvent[];
 export function monthDays(date:string):string[];
 export function filterEvents(events:CalendarEvent[],batch?:string,query?:string):CalendarEvent[];
 export function calendarIcs(events:CalendarEvent[],now?:Date):string;
-export type FeedClass={date:string;batchId:string;batchName:string;subject:string;start:string;end:string;room:string;status:'scheduled'|'completed'|'cancelled';topic:string;mark:null|'present'|'late'|'absent'|'excused'};
+export type FeedClass={date:string;batchId:string;batchName:string;subject:string;start:string;end:string;room:string;status:'scheduled'|'completed'|'cancelled';changed?:boolean;topic:string;mark:null|'present'|'late'|'absent'|'excused'};
 export type FeedExam={id:string;date:string;start:string;end:string;batchId:string;batchName:string;title:string;subject:string;draft:boolean};
 export type CalendarFeed={from:string;to:string;scope:'public'|'student'|'staff';batches:{id:string;name:string;code:string}[];classes:FeedClass[];exams:FeedExam[]};
 export type DayAgenda={date:string;holidays:CalendarEvent[];classes:(FeedClass&{off:boolean})[];exams:FeedExam[];others:CalendarEvent[];running:(FeedClass&{off:boolean})[];state:'holiday'|'exam'|'class'|'off'|'empty'};

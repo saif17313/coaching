@@ -84,14 +84,15 @@ export async function alertSmsCronRoute(request:Request){
  const batchesCompleted=typeof term?.completed==='number'?term.completed:null;
  const smsOn=smsConfig(process.env).ready,waOn=whatsappConfig(process.env).ready;
  if(!smsOn&&!waOn)return send(200,{success:true,data:{sent:0,skipped:'SMS_NOT_CONFIGURED',batchesCompleted}});
- type Cand={studentId:string;name:string;alert:Record<string,unknown>&{kind:string};guardianMobile:string;studentMobile:string};
+ type Cand={studentId:string;name:string;alert:Record<string,unknown>&{kind:string};guardianMobile:string;studentMobile:string;sms?:boolean;whatsapp?:boolean};
  const list=await rpc<Cand[]>('coaching_alert_sms_candidates','',{},true).catch(()=>null);if(!Array.isArray(list))return deny(503,'ALERTS_UNAVAILABLE');
  let sent=0,whatsapp=0,failed=0;
  for(const c of list.slice(0,200)){const text=smsText.alert({name:c.name,title:alertText(c.alert).title});
   for(const to of [bdMobile(c.guardianMobile),bdMobile(c.studentMobile)].filter((v,i,a)=>v&&a.indexOf(v)===i)){
-   if(smsOn){const r=await sendSms(to,text);if(r.status==='sent')sent++;else failed++;
+   // A batch month can switch either channel off (break month, or the staff's choice). Missing = on.
+   if(smsOn&&c.sms!==false){const r=await sendSms(to,text);if(r.status==='sent')sent++;else failed++;
     await record('',{kind:'alert',studentId:c.studentId,alertKind:c.alert.kind,to,body:text,status:r.status,provider:r.provider,ref:r.ref,error:r.error},true);}
-   const w=await whatsappToo('',{kind:'alert',studentId:c.studentId,alertKind:c.alert.kind,to,body:text,logBody:text},true);
+   const w=c.whatsapp===false?null:await whatsappToo('',{kind:'alert',studentId:c.studentId,alertKind:c.alert.kind,to,body:text,logBody:text},true);
    if(w?.status==='sent')whatsapp++;else if(w)failed++;}}
  return send(200,{success:true,data:{candidates:list.length,sent,whatsapp,failed,batchesCompleted}});
 }

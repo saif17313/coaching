@@ -102,3 +102,20 @@ test('admission fee choice per batch validates strictly',()=>{
  assert.throws(()=>parseCommand('admission-fee-choice',{studentId:id,batchId:id,mode:'waive',valueKind:'amount',valueMinor:5,reason:'Sibling admitted'},op),/INVALID_INPUT/);
  assert.equal(parseRead(TEACHER_READS,'student-admission-fees',new URLSearchParams('studentId='+id)).rpc,'coaching_student_admission_fees');
 });
+
+test('batch month and class time change commands validate strictly',()=>{
+ const m=parseCommand('batch-month',{batchId:id,period:'2027-01',monthlyFeeMinor:60000,examFeeMinor:0,alertsWhatsapp:false,alertsSms:null,reason:' Eid month '},op);
+ assert.equal(m.rpc,'coaching_set_batch_month');assert.deepEqual([m.args.p_monthly_fee_minor,m.args.p_exam_fee_minor,m.args.p_alerts_whatsapp,m.args.p_alerts_sms,m.args.p_reason],[60000,0,false,null,'Eid month']);
+ assert.equal(parseCommand('batch-month',{batchId:id,period:'2027-01',monthlyFeeMinor:null,examFeeMinor:null,alertsWhatsapp:true,alertsSms:true,reason:''},op).args.p_reason,'','no reason needed for alerts only');
+ assert.throws(()=>parseCommand('batch-month',{batchId:id,period:'2027-01',monthlyFeeMinor:5000,examFeeMinor:null,alertsWhatsapp:null,alertsSms:null,reason:''},op),/INVALID_INPUT/,'reason needed with a fee');
+ assert.throws(()=>parseCommand('batch-month',{batchId:id,period:'2027-13',monthlyFeeMinor:null,examFeeMinor:null,alertsWhatsapp:null,alertsSms:null,reason:''},op),/INVALID_INPUT/);
+ assert.throws(()=>parseCommand('batch-month',{batchId:id,period:'2027-01',monthlyFeeMinor:-1,examFeeMinor:null,alertsWhatsapp:null,alertsSms:null,reason:'Bad fee'},op),/INVALID_INPUT/);
+ const s=parseCommand('schedule-override',{batchId:id,from:'2027-03-01',to:'2027-03-31',days:[0,4],startMinute:600,endMinute:690,reason:'Ramadan time'},op);
+ assert.equal(s.rpc,'coaching_set_schedule_override');assert.deepEqual(s.args.p_days,[0,4]);
+ assert.equal(parseCommand('schedule-override',{batchId:id,from:'2027-03-01',to:'2027-03-01',days:null,startMinute:600,endMinute:690,reason:'One day'},op).args.p_days,null);
+ for(const bad of [{to:'2027-02-01'},{days:[]},{days:[7]},{days:[1,1]},{endMinute:600},{reason:'no'}])
+  assert.throws(()=>parseCommand('schedule-override',{batchId:id,from:'2027-03-01',to:'2027-03-31',days:[0],startMinute:600,endMinute:690,reason:'Ramadan time',...bad},op),/INVALID_INPUT/);
+ assert.equal(parseCommand('schedule-override-cancel',{id},op).rpc,'coaching_cancel_schedule_override');
+ assert.equal(parseRead(TEACHER_READS,'batch-month-settings',new URLSearchParams({batchId:id,year:'2027'})).args.p_year,2027);
+ assert.equal(parseRead(TEACHER_READS,'schedule-overrides',new URLSearchParams({batchId:id})).rpc,'coaching_batch_schedule_overrides');
+});
