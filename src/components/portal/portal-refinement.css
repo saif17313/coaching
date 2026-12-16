@@ -209,3 +209,19 @@ button.portal-text-button[aria-label="Dismiss"]{min-width:36px;padding:0;border-
 /* Chapter tag on study materials (Teacher and Student). */
 .mat-chapter{display:inline-flex;align-items:center;gap:6px;width:fit-content;max-width:100%;margin:4px 0;padding:4px 10px;border-radius:999px;background:#eef6f4;border:1px solid #cfe3df;color:#0b5f5a;font-size:12px;font-weight:700;overflow-wrap:anywhere}
 .mat-chapter[data-done]{background:#e6f7f0;border-color:#b8e4d4;color:#075d4d}
+/* Round photo preview before saving (no crop; the file is kept as it is). */
+.round-preview-backdrop{position:fixed;inset:0;z-index:210;display:grid;place-items:center;padding:16px;background:#04202cb3;backdrop-filter:blur(4px);animation:r-fade .2s ease both}
+.round-preview-sheet{width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#fffdf8;border-radius:22px;padding:20px;box-shadow:0 30px 80px -30px #000a;display:grid;gap:12px}
+.round-preview-sheet h3{margin:0;font-size:1.1rem;color:#0b2c40}
+.round-preview-hint{margin:0;font-size:.85rem;color:#5d7480}
+.round-preview-faces{display:flex;align-items:flex-end;justify-content:center;gap:22px;padding:8px 0}
+.round-preview-faces img{border-radius:50%;object-fit:cover;object-position:50% 28%;background:#e0f3e9;border:3px solid #fff;box-shadow:0 10px 30px -12px #0b2c4080}
+.round-preview-large{width:min(180px,46vw);height:min(180px,46vw)}
+.round-preview-small{width:58px;height:58px}
+.round-preview-faces figure{margin:0;display:grid;justify-items:center;gap:6px}
+.round-preview-faces figcaption{font-size:.72rem;color:#5d7480}
+.round-preview-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.round-preview-pick{position:relative;overflow:hidden;cursor:pointer}
+.round-preview-pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+@media(max-width:480px){.round-preview-actions>*{flex:1 1 auto;text-align:center}}
+@media(prefers-reduced-motion:reduce){.round-preview-backdrop{animation:none}}

@@ -78,8 +78,8 @@ try{
  await nav(teacher,'Students');
   await teacher.getByRole('button',{name:'Add student',exact:true}).first().click();
  const modal=teacher.locator('.portal-screen-slot>.portal-screen').last();await modal.getByLabel('Student name',{exact:true}).fill(studentName);
- await modal.getByLabel('New Student Student phone').fill('01700000000');await modal.getByLabel('New Student Class').fill('HSC 2027');
- await modal.getByLabel('New Student Guardian name').fill('E2E Guardian');await modal.getByLabel('New Student Relationship').fill('Mother');await modal.getByLabel('New Student Guardian mobile').fill('01800000000');
+ await modal.getByLabel('New Student Student mobile (WhatsApp, optional)').fill('01700000000');await modal.getByLabel('New Student Class').fill('HSC 2027');
+ await modal.getByLabel('New Student Guardian name').fill('E2E Guardian');await modal.getByLabel('New Student Relationship').fill('Mother');await modal.getByLabel('New Student Guardian mobile (WhatsApp required)').fill('01800000000');
  const offline=teacher.waitForResponse(r=>r.url().endsWith('/api/v1/teacher/students/offline'));await modal.getByRole('button',{name:'Admit student',exact:true}).click();
  studentId=(await (await offline).json()).data.studentId;report.studentId=studentId;
  const panel=teacher.getByRole('group',{name:'Student status'});await panel.waitFor({timeout:20000});

@@ -126,4 +126,4 @@
 /* ID card photo (or the placeholder) beside the name. */
 .v4-idcard-person{display:flex;gap:10px;align-items:center;min-width:0}
 .v4-idcard-person>div{min-width:0}
-.v4-idcard-photo{width:58px;height:58px;border-radius:10px;object-fit:cover;background:#cfe7e2;flex-shrink:0;border:2px solid #ffffff55}
+.v4-idcard-photo{width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:50% 28%;background:#cfe7e2;flex-shrink:0;border:2px solid #ffffff55}

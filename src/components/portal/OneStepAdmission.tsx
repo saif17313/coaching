@@ -1,4 +1,7 @@
 'use client';
+import Image from 'next/image';
+import {RoundPhotoPreview} from './RoundPhotoPreview';
+import {GUARDIAN_MOBILE_LABEL,STUDENT_MOBILE_LABEL,WHATSAPP_HINT} from './contactLabels';
 import {useEffect,useRef,useState} from 'react';
 import {readApiJson,MAX_UPLOAD_BYTES} from '@/client/api-response.mjs';
 import {friendlyError,managementCommand,managementRead,taka} from '@/client/management-api';
@@ -34,6 +37,8 @@ export function OneStepAdmission({onOpenIdCard,onCollect}:{onOpenIdCard?:(id:str
  const [f,setF]=useState(EMPTY),[photo,setPhoto]=useState<File|null>(null),[batches,setBatches]=useState<Batch[]>([]),[busy,setBusy]=useState(''),[error,setError]=useState('');
  const [candidates,setCandidates]=useState<Candidate[]|null>(null),[result,setResult]=useState<Result|null>(null);
  const created=useRef<string|null>(null),[otherClass,setOtherClass]=useState(false);
+ const [photoChoice,setPhotoChoice]=useState<File|null>(null),[photoUrl,setPhotoUrl]=useState('');
+ const choosePhoto=(file:File|null)=>{setPhoto(file);setPhotoUrl(old=>{if(old)URL.revokeObjectURL(old);return file?URL.createObjectURL(file):'';});};
  useEffect(()=>{let live=true;managementRead<{batches:Batch[]}>('batches',{limit:50,offset:0}).then(d=>{if(live)setBatches(d.batches.filter(b=>!b.isArchived&&b.admissionOpen&&['open','running'].includes(b.status)));}).catch(()=>{});return()=>{live=false;};},[]);
  const set=(k:keyof typeof EMPTY,v:string)=>setF(x=>({...x,[k]:v}));
  const batch=batches.find(b=>b.id===f.batchId),paidMinor=Math.round(Number(f.paid||0)*100);
@@ -78,7 +83,7 @@ export function OneStepAdmission({onOpenIdCard,onCollect}:{onOpenIdCard?:(id:str
     catch(e){note=/admission fee|verified payment|outstanding/i.test((e as Error).message)?'Enrollment will be approved when the required fee is paid (Settings → Admission rules).':friendlyError((e as Error).message);}}
    const after=await managementRead<{studentNumber:string;batches:{batchId:string;outstandingMinor:string}[]}>('admission-status',{studentId:id});
    setResult({studentId:id,name:f.fullName.trim(),studentNumber:after.studentNumber,batchName:batch?.name??'',enrolled,paidMinor:paid,dueMinor:Number(after.batches.find(b=>b.batchId===f.batchId)?.outstandingMinor??0),note});
-   setF(EMPTY);setPhoto(null);setOtherClass(false);created.current=null;
+   setF(EMPTY);choosePhoto(null);setOtherClass(false);created.current=null;
   }catch(e){setError(friendlyError((e as Error).message)+(created.current?' The Student record is saved — press “Admit Student” again to continue.':''));}
   finally{setBusy('');}
  }
@@ -100,11 +105,13 @@ export function OneStepAdmission({onOpenIdCard,onCollect}:{onOpenIdCard?:(id:str
     <Chips label="Gender" required value={f.gender} options={GENDERS} onChange={v=>set('gender',v)}/>
     <Chips label="Class" required value={otherClass?'__other':f.className} options={[...CLASSES.map(c=>[c,c] as [string,string]),['__other','Other']]} onChange={v=>{setOtherClass(v==='__other');set('className',v==='__other'?'':v);}}/>
     {otherClass&&field('className','Which class?',{req:true,max:80,ph:'e.g. Class 7'})}
-    {field('phone','Student phone',{mode:'tel',max:30,ph:'01XXXXXXXXX'})}{field('schoolName','School / college',{max:200})}
-    <label className="qa-field osa-photo"><span>Photo (optional)</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]??null)}/><small>{photo?photo.name:'Without a photo the ID card shows a placeholder.'}</small></label></div>
+    {field('phone',STUDENT_MOBILE_LABEL,{mode:'tel',max:30,ph:'01XXXXXXXXX'})}{field('schoolName','School / college',{max:200})}
+    <div className="qa-field osa-photo"><span>Photo (optional)</span><div className="osa-photo-row">{photoUrl&&<Image unoptimized className="osa-photo-thumb" src={photoUrl} width={52} height={52} alt="Chosen Student photo"/>}<label className="portal-secondary osa-photo-pick">{photo?'Change photo':'Choose photo'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const file=e.target.files?.[0];if(file)setPhotoChoice(file);e.target.value='';}}/></label>{photo&&<button type="button" className="portal-text-button" onClick={()=>choosePhoto(null)}>Remove</button>}</div><small>{photo?'Shown round in the profile and on the ID card.':'Without a photo the ID card shows a placeholder.'}</small></div></div>
+    {photoChoice&&<RoundPhotoPreview file={photoChoice} name={f.fullName} onUse={file=>{choosePhoto(file);setPhotoChoice(null);}} onCancel={()=>setPhotoChoice(null)}/>}
    <h4 className="osa-h">Guardian</h4>
-   <div className="qa-grid">{field('guardianName','Guardian name',{req:true})}{field('guardianMobile','Guardian mobile',{req:true,mode:'tel',max:30,ph:'01XXXXXXXXX'})}
+   <div className="qa-grid">{field('guardianName','Guardian name',{req:true})}{field('guardianMobile',GUARDIAN_MOBILE_LABEL,{req:true,mode:'tel',max:30,ph:'01XXXXXXXXX'})}
     <Chips label="Guardian is the Student's" value={f.relationship} options={RELATIONS.map(r=>[r,r] as [string,string])} onChange={v=>set('relationship',v)}/></div>
+   <p className="qa-wa-hint">{WHATSAPP_HINT}</p>
    <h4 className="osa-h">Batch and payment</h4>
    <div className="qa-grid"><label className="qa-field"><span>Batch<b aria-hidden="true"> *</b></span><select value={f.batchId} onChange={e=>set('batchId',e.target.value)}><option value="">Choose a batch</option>
      {batches.map(b=><option key={b.id} value={b.id} disabled={b.availableSeats!==null&&b.availableSeats<=0}>{b.name}{b.availableSeats!==null?` · ${b.availableSeats} seats left`:''}</option>)}</select>

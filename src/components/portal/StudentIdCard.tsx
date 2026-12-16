@@ -40,7 +40,7 @@ async function cardPng(card:Card,photo:string):Promise<Blob>{
  g.fillStyle='#f3e3b8';g.font=font(10,700);g.fillText((card.institution||'Student ID').toUpperCase().slice(0,40),14*scale,24*scale);
  g.fillStyle='#ffffffcc';g.font=font(9);g.fillText(card.settings.cardTitle||'Student ID Card',14*scale,38*scale);
  const pic=await loadPhoto(photo),px=14*scale,py=86*scale,ps=62*scale;
- g.save();g.beginPath();g.roundRect(px,py,ps,ps,10*scale);g.clip();if(pic){const iw=(pic as {width:number}).width,ih=(pic as {height:number}).height,k=Math.max(ps/iw,ps/ih);g.drawImage(pic,px+(ps-iw*k)/2,py+(ps-ih*k)/2,iw*k,ih*k);}else{g.fillStyle='#cfe7e2';g.fillRect(px,py,ps,ps);}g.restore();
+ g.save();g.beginPath();g.arc(px+ps/2,py+ps/2,ps/2,0,Math.PI*2);g.clip();if(pic){const iw=(pic as {width:number}).width,ih=(pic as {height:number}).height,k=Math.max(ps/iw,ps/ih);g.drawImage(pic,px+(ps-iw*k)/2,py+(ps-ih*k)*.28,iw*k,ih*k);}else{g.fillStyle='#cfe7e2';g.fillRect(px,py,ps,ps);}g.restore();
  const tx=84*scale;g.fillStyle='#fff';g.font=font(15,800);g.fillText(card.name.slice(0,24),tx,108*scale);
  g.font=font(13,700);g.fillText(card.studentNumber,tx,128*scale);
  g.font=font(8.5);g.fillStyle='#ffffffe6';g.fillText([card.className,card.batches.map(b=>b.name).join(', ')].filter(Boolean).join(' · ').slice(0,34),tx,145*scale);
@@ -60,7 +60,7 @@ export function printCards(cards:Card[],role:'teacher'|'student'='teacher'){
  @page{size:A4;margin:10mm}body{margin:0;font-family:"Noto Sans Bengali",system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .card{width:85.6mm;height:54mm;border-radius:3mm;box-sizing:border-box;padding:3.5mm;display:flex;gap:3mm;color:#fff;background:linear-gradient(135deg,#0b2c40,#0a5f5a 70%,#0b6b62);break-inside:avoid}
  .main{flex:1;display:flex;flex-direction:column;justify-content:space-between;min-width:0}.inst{font-size:7pt;letter-spacing:.12em;text-transform:uppercase;color:#f3e3b8}.title{font-size:6pt;opacity:.85}
- .person{display:flex;gap:2.5mm;align-items:center}.photo{width:15mm;height:15mm;border-radius:2mm;object-fit:cover;background:#cfe7e2;flex-shrink:0}
+ .person{display:flex;gap:2.5mm;align-items:center}.photo{width:15mm;height:15mm;border-radius:50%;object-fit:cover;object-position:50% 28%;background:#cfe7e2;flex-shrink:0}
  .name{font-size:11pt;font-weight:800}.id{font-size:9.5pt;font-weight:700;letter-spacing:.06em}.meta{font-size:6.5pt}.qr{width:26mm;height:26mm;align-self:center;background:#fff;border-radius:2mm;padding:1mm}.qr svg{width:100%;height:100%}
  </style></head><body>${html}<script>window.onload=()=>{setTimeout(()=>window.print(),300);}</script></body></html>`);win.document.close();
 }

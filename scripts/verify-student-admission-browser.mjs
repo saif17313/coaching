@@ -20,7 +20,7 @@ try{
  const form=teacher.getByRole('region',{name:'Student admission and full profile',exact:true});
  if(create){await form.getByLabel('Guardian name',{exact:true}).fill('DEMO Admission Guardian');
  await form.getByLabel('Relationship',{exact:true}).fill('DEMO guardian');
- await form.getByLabel('Guardian mobile',{exact:true}).fill('00000000000');
+ await form.getByLabel('Guardian mobile (WhatsApp required)',{exact:true}).fill('00000000000');
  await form.getByLabel('Alternate / emergency contact',{exact:true}).fill('DEMO private emergency contact');
  await form.getByLabel('School / college',{exact:true}).fill('DEMO Admission School');
  await form.getByLabel('Class',{exact:true}).fill('DEMO class');
@@ -36,7 +36,7 @@ try{
  check('Student cannot use Teacher admission endpoint',(await api(student,root)).status,403);
  check('Student cannot change guardian through self-service',(await api(student,'/api/v1/student/admission-profile',{data:{guardianName:'FORBIDDEN'},expectedRevision:1})).status,400);
  await student.getByRole('button',{name:'My profile',exact:true}).click();
- const own=student.getByRole('region',{name:'Your admission and profile',exact:true});await own.getByLabel('Student phone',{exact:true}).fill('00000000001');
+ const own=student.getByRole('region',{name:'Your admission and profile',exact:true});await own.getByLabel('Student mobile (WhatsApp, optional)',{exact:true}).fill('00000000001');
  check('Student guardian fields are read-only',await own.getByLabel('Guardian name',{exact:true}).getAttribute('readonly'),'');
  check('Student emergency contact absent from UI',await own.getByLabel('Alternate / emergency contact',{exact:true}).count(),0);
  const selfSaved=student.waitForResponse(response=>response.url().endsWith('/api/v1/student/admission-profile')&&response.request().method()==='PATCH');

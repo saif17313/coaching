@@ -36,12 +36,12 @@ try{
  const modal=teacher.locator('.portal-screen-slot>.portal-screen').last();
  check('Add student form has no Student email or password field',[await modal.getByLabel('Student email').count(),await modal.locator('input[type=password]').count()],[0,0]);
  await modal.getByLabel('Student name',{exact:true}).fill(name);
- await modal.getByLabel('New Student Student phone').fill('01700000000');
+ await modal.getByLabel('New Student Student mobile (WhatsApp, optional)').fill('01700000000');
  await modal.getByLabel('New Student School / college').fill('E2E Test College');
  await modal.getByLabel('New Student Class').fill('HSC 1st Year');
  await modal.getByLabel('New Student Guardian name').fill('E2E Test Guardian');
  await modal.getByLabel('New Student Relationship').fill('Father');
- await modal.getByLabel('New Student Guardian mobile').fill('01800000000');
+ await modal.getByLabel('New Student Guardian mobile (WhatsApp required)').fill('01800000000');
  const created=teacher.waitForResponse(r=>r.url().endsWith('/api/v1/teacher/students/offline')&&r.request().method()==='POST');
  const admitted=teacher.waitForResponse(r=>/\/students\/[0-9a-f-]{36}\/admission$/.test(r.url())&&r.request().method()==='PATCH');
  await modal.getByRole('button',{name:'Admit student',exact:true}).click();

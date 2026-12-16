@@ -1,4 +1,5 @@
 'use client';
+import {GUARDIAN_MOBILE_LABEL,STUDENT_MOBILE_LABEL,EXTRA_MOBILE_LABEL,WHATSAPP_HINT} from './contactLabels';
 import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import {friendlyError,managementCommand,managementRead,scheduleText,taka} from '@/client/management-api';
 import {ProfileAvatar} from './ProfileAvatar';
@@ -66,7 +67,7 @@ export function StudentAdmissionForm({studentId}:{studentId?:string}){
 
   <fieldset className="sf-card"><legend>Student · শিক্ষার্থী</legend>
    {field('fullName','Name')}
-   <div className="sf-two">{field('phone','Mobile (self, optional)',{type:'tel',mode:'tel',max:30,ph:'01XXXXXXXXX'})}
+   <div className="sf-two">{field('phone',STUDENT_MOBILE_LABEL,{type:'tel',mode:'tel',max:30,ph:'01XXXXXXXXX'})}
    {field('email','Email (optional)',{type:'email',mode:'email',max:254,ph:'name@example.com',editable:true,hint:'Login details are also emailed here if given.'})}</div>
   </fieldset>
 
@@ -74,8 +75,8 @@ export function StudentAdmissionForm({studentId}:{studentId?:string}){
    {field('guardianName',"Guardian's name")}
    <div className="sf-two"><div className="sf-field"><span>Relationship</span>{ro?<output className="sf-ro-value">{form.relationship||'—'}</output>:<><div className="sf-chips" role="radiogroup">{RELATIONS.map(r=><button key={r} type="button" role="radio" aria-checked={form.relationship===r} className={form.relationship===r?'is-on':''} onClick={()=>set('relationship',r)}>{r}</button>)}</div></>}</div>
     {field('guardianOccupation','Occupation',{max:100})}</div>
-   {field('guardianMobile','Guardian mobile (primary)',{type:'tel',mode:'tel',max:30,ph:'01XXXXXXXXX',hint:staff?'SMS alerts and the guardian link go to this number.':undefined})}
-   {(staff||extra.length>0)&&<div className="sf-field"><span>More guardian numbers</span>
+   {field('guardianMobile',GUARDIAN_MOBILE_LABEL,{type:'tel',mode:'tel',max:30,ph:'01XXXXXXXXX',hint:WHATSAPP_HINT})}
+   {(staff||extra.length>0)&&<div className="sf-field"><span>{EXTRA_MOBILE_LABEL}</span>
     {ro?<output className="sf-ro-value">{extra.join(', ')||'—'}</output>:<div className="sf-mobiles">{extra.map((m,i)=><div key={i} className="sf-mobile-row"><input type="tel" inputMode="tel" maxLength={20} value={m} placeholder="01XXXXXXXXX" aria-label={`Guardian number ${i+2}`} aria-invalid={!!m.trim()&&!MOBILE.test(m.trim())} onChange={e=>{setSaved(false);const v=e.target.value;setExtra(l=>l.map((x,j)=>j===i?v:x));}}/><button type="button" className="sf-icon-btn" aria-label={`Remove number ${i+2}`} onClick={()=>{setSaved(false);setExtra(l=>l.filter((_,j)=>j!==i));}}>×</button></div>)}
      {extra.length<3&&<button type="button" className="sf-add" onClick={()=>{setSaved(false);setExtra(l=>[...l,'']);}}>+ Add another number</button>}</div>}</div>}
    {ro?<div className="sf-field is-ro"><span>Present address</span><output>{form.presentAddress||'—'}</output></div>:<label className="sf-field"><span>Present address (student)</span><textarea rows={2} maxLength={1000} value={form.presentAddress} onChange={e=>set('presentAddress',e.target.value)}/></label>}

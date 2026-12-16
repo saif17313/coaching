@@ -1,4 +1,5 @@
 'use client';
+import {GUARDIAN_MOBILE_LABEL,STUDENT_MOBILE_LABEL,WHATSAPP_HINT} from './contactLabels';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {readApiJson} from '@/client/api-response.mjs';
 import {friendlyError,managementCommand,managementRead,taka} from '@/client/management-api';
@@ -100,10 +101,11 @@ function StudentStep({studentId,status,onCreated,onOpenExisting,onSaved}:{studen
  const field=(k:keyof Form,label:string,opts:{req?:boolean;type?:string;mode?:'tel'|'text';ph?:string;max?:number}={})=><label className="qa-field"><span>{label}{opts.req&&<b aria-hidden="true"> *</b>}</span>
   <input value={form[k]} required={opts.req} inputMode={opts.mode} type={opts.type??'text'} maxLength={opts.max??160} placeholder={opts.ph} autoComplete="off" onChange={e=>set(k,e.target.value)}/></label>;
  return <div className="qa-step">
-  <div className="qa-grid">{field('fullName','Student name',{req:true,ph:'e.g. Tania Islam'})}{field('phone','Student phone',{mode:'tel',max:30})}
+  <div className="qa-grid">{field('fullName','Student name',{req:true,ph:'e.g. Tania Islam'})}{field('phone',STUDENT_MOBILE_LABEL,{mode:'tel',max:30,ph:'01XXXXXXXXX'})}
    <ChipField label="Class" required value={form.className} options={CLASSES} otherLabel="Other class" placeholder="e.g. Class 7" onChange={v=>set('className',v)}/>
-   {field('schoolName','School',{max:200})}{field('guardianName','Guardian name',{req:true})}{field('guardianMobile','Guardian mobile',{req:true,mode:'tel',max:30,ph:'01XXXXXXXXX'})}
+   {field('schoolName','School',{max:200})}{field('guardianName','Guardian name',{req:true})}{field('guardianMobile',GUARDIAN_MOBILE_LABEL,{req:true,mode:'tel',max:30,ph:'01XXXXXXXXX'})}
    <ChipField label="Guardian is the Student's" value={form.relationship} options={RELATIONS} otherLabel="Relation" placeholder="e.g. Uncle" onChange={v=>set('relationship',v)}/></div>
+  <p className="qa-wa-hint">{WHATSAPP_HINT}</p>
   {candidates&&<div className="qa-dupes" role="alert"><h4>Is this Student already registered?</h4><ul className="v4-rows">{candidates.map(c=><li key={c.studentId} className="v4-row qa-dupe"><span className="v4-row-name"><strong>{c.name} <small>{c.studentNumber}</small></strong>
     <small>{c.className}{c.guardianName?' · guardian '+c.guardianName:''}</small><small className="of-warn">{c.reasons.map(r=>REASON[r]).join(' · ')}</small></span>
     <button type="button" className="portal-secondary" onClick={()=>onOpenExisting(c.studentId)}>Use this record</button></li>)}</ul>

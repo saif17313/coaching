@@ -12,3 +12,7 @@
 .osa-facts div{padding:12px;border-radius:14px;background:#f3f8f7}.osa-facts dt{font-size:.75rem;font-weight:700;color:#5d7480}.osa-facts dd{margin:4px 0 0;font-weight:800;font-size:1.05rem;color:#0b3a3a}
 .osa-facts dd.is-due{color:#b42318}
 .osa-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.osa-photo-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.osa-photo-thumb{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:50% 28%;background:#e0f3e9;border:2px solid #fff;box-shadow:0 6px 16px -8px #0b2c4080}
+.osa-photo-pick{position:relative;overflow:hidden;cursor:pointer}
+.osa-photo-pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
