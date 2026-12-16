@@ -57,7 +57,7 @@ try{
  await teacher.getByRole('button',{name:'Create batch',exact:true}).first().click();
  const form=teacher.locator('.portal-screen-slot>.portal-screen').last();
  await form.getByLabel('Batch name').fill(batchName);await form.getByLabel('Batch code').fill(batchCode);
- await form.getByLabel('Subject').fill('Physics (E2E)');await form.getByLabel('Class / level').fill('HSC 2027');await form.getByLabel('Academic session').fill('2026-27');
+ await form.getByLabel('Subject').fill('Physics (E2E)');await form.getByLabel('Class',{exact:true}).fill('HSC 2027');await form.getByLabel('Academic session').fill('2026-27');
  await form.getByLabel('Capacity').fill('5');await form.getByLabel('Status').selectOption('running');
  for(const d of ['Sat','Mon','Wed'])await form.getByRole('button',{name:d,exact:true}).click();
  await form.getByLabel('Start time').fill('16:00');await form.getByLabel('End time').fill('17:30');

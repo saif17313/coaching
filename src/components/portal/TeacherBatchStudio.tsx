@@ -5,6 +5,8 @@ import {MonthPicker} from './MonthPicker';
 import {FeeAdjustPanel} from './FeeAdjustPanel';
 import {AdmissionFeeBanner} from './AdmissionFeeBanner';
 import {PortalScreen} from './PortalScreen';
+import {ClassField} from './ClassField';
+import {classOptions,compareClasses,extendTerm,normalizeClassName,termEnd,termLabel,termMonths,termState} from '@/client/batch-classes.mjs';
 import Image from 'next/image';
 import {useEffect,useState,type FormEvent} from 'react';
 import {PortalEmpty,PortalIcon,PortalMetric} from './PortalPrimitives';
@@ -21,11 +23,21 @@ type Profile=Omit<Batch,'monthlyFeeMinor'|'admissionFeeMinor'|'availableSeats'|'
 type Roster={students:{id:string;fullName:string;admissionRoll:string|null;lifecycleStatus?:string;batches:{batchId:string;status:string}[]}[]};
 
 export const BATCH_STATUS:Record<Status,{label:string;tone:string}>={draft:{label:'Draft',tone:'draft'},open:{label:'Open',tone:'active'},running:{label:'Running',tone:'info'},completed:{label:'Completed',tone:'completed'},archived:{label:'Archived',tone:'disabled'},cancelled:{label:'Cancelled',tone:'rejected'}};
-const LEVELS=['SSC 2026','SSC 2027','HSC 2026','HSC 2027','HSC 2028','Class 8','Class 9','Class 10','University Admission'];
-const blankForm={code:'',name:'',subject:'',academicLevel:'',academicSession:'',startsOn:'',endsOn:'',capacity:'30',status:'open' as Status,admissionOpen:true,scheduleDays:[] as number[],start:'',end:'',monthlyFee:'',admissionFee:'',dueDay:'10',description:'',coverMediaId:''};
+const TERMS=['3','6','9','12','18','24'];
+const dhakaToday=()=>new Date(Date.now()+6*3600000).toISOString().slice(0,10);
+const blankForm={code:'',name:'',subject:'',academicLevel:'',academicSession:'',startsOn:'',endsOn:'',term:'12',capacity:'30',status:'open' as Status,admissionOpen:true,scheduleDays:[] as number[],start:'',end:'',monthlyFee:'',admissionFee:'',dueDay:'10',description:'',coverMediaId:''};
 type Form=typeof blankForm;
 const cover=(id:string|null)=>id?`/api/v1/teacher/website/media/${id}/preview`:null;
 
+/** Term select value for an existing batch: a whole-month term, a custom end date, or no end date. */
+function termOf(startsOn:string|null,endsOn:string|null){if(!endsOn)return 'none';const m=termMonths(startsOn,endsOn);return m&&TERMS.includes(String(m))?String(m):'custom';}
+/** Small note beside the term: about to end, or ended (Completed is set by the daily job). */
+function TermNote({status,endsOn}:{status:Status;endsOn:string|null}){
+ if(!['open','running'].includes(status))return null;const t=termState(endsOn,dhakaToday());
+ if(t.state==='ending')return <small className="term-note" data-tone="warn"> · {t.daysLeft===0?'last day today':`${t.daysLeft} day${t.daysLeft===1?'':'s'} left`}</small>;
+ if(t.state==='ended')return <small className="term-note" data-tone="ended"> · term ended</small>;
+ return null;
+}
 function StatusBadge({status}:{status:Status}){return <span className="premium-badge" data-status={BATCH_STATUS[status].tone}>{BATCH_STATUS[status].label}</span>;}
 
 export function TeacherBatchStudio({version=0,onNavigate}:{version?:number;onNavigate?:(page:string,batchId:string)=>void}){
@@ -37,18 +49,18 @@ export function TeacherBatchStudio({version=0,onNavigate}:{version?:number;onNav
   return()=>controller.abort();},[query,status,admission,level,offset,reload,version]);
  const refresh=(message='')=>{setNotice(message);setReload(value=>value+1);};
  async function openEditor(batch?:Batch){
-  if(!batch){setEditing({id:null,form:{...blankForm,startsOn:new Date().toISOString().slice(0,10)},locked:false});return;}
+  if(!batch){setEditing({id:null,form:{...blankForm,startsOn:dhakaToday()},locked:false});return;}
   try{const p=await managementRead<Profile>('batch-profile',{batchId:batch.id});
-   setEditing({id:batch.id,locked:p.hasHistory||p.status!=='draft',form:{...blankForm,code:p.code,name:p.name,subject:p.subject,academicLevel:p.academicLevel,academicSession:p.academicSession,startsOn:p.startsOn??'',endsOn:p.endsOn??'',
+   setEditing({id:batch.id,locked:p.hasHistory||p.status!=='draft',form:{...blankForm,code:p.code,name:p.name,subject:p.subject,academicLevel:p.academicLevel,academicSession:p.academicSession,startsOn:p.startsOn??'',endsOn:p.endsOn??'',term:termOf(p.startsOn,p.endsOn),
     capacity:String(p.capacity),status:p.status,admissionOpen:p.admissionOpen,scheduleDays:p.scheduleDays,start:clock(p.classStartMinute),end:clock(p.classEndMinute),description:p.description,coverMediaId:p.coverMediaId??''}});}
   catch(e){setError((e as Error).message);}
  }
  const metrics=data?.metrics;
  return <section className="mgmt-studio" aria-label="Batch management">
-  <div className="premium-filterbar"><label className="premium-search"><span className="sr-only">Search batches</span><PortalIcon name="search"/><input value={search} maxLength={100} onChange={e=>setSearch(e.target.value)} placeholder="Search by batch name, code, subject or level…"/></label>
+  <div className="premium-filterbar"><label className="premium-search"><span className="sr-only">Search batches</span><PortalIcon name="search"/><input value={search} maxLength={100} onChange={e=>setSearch(e.target.value)} placeholder="Search by batch name, code, subject or class…"/></label>
    <select aria-label="Batch status filter" value={status} onChange={e=>{setStatus(e.target.value);setOffset(0);}}><option value="">All statuses</option><option value="current">Open & running</option>{(Object.keys(BATCH_STATUS) as Status[]).map(s=><option key={s} value={s}>{BATCH_STATUS[s].label}</option>)}<option value="upcoming">Starting later</option></select>
    <select aria-label="Admission filter" value={admission} onChange={e=>{setAdmission(e.target.value);setOffset(0);}}><option value="">All admissions</option><option value="open">Admission open</option><option value="closed">Admission closed</option></select>
-   <select aria-label="Level filter" value={level} onChange={e=>{setLevel(e.target.value);setOffset(0);}}><option value="">All levels</option>{data?.levels.map(l=><option key={l}>{l}</option>)}</select>
+   <select aria-label="Class filter" value={level} onChange={e=>{setLevel(e.target.value);setOffset(0);}}><option value="">All classes</option>{[...(data?.levels??[])].sort(compareClasses).map(l=><option key={l}>{l}</option>)}</select>
    <button className="portal-primary" onClick={()=>void openEditor()}><PortalIcon name="plus" size={17}/>Create batch</button></div>
   {metrics&&<div className="premium-metrics"><PortalMetric icon="batches" label="Total batches" value={metrics.total} detail={`${metrics.draft} draft · ${metrics.completed} completed`}/><PortalMetric icon="clock" label="Running" value={metrics.running} detail={`${metrics.open} open for admission`}/><PortalMetric icon="students" label="Active enrollments" value={metrics.activeEnrollments} detail="Across open and running batches"/><PortalMetric icon="profile" label="Seats available" value={metrics.availableSeats} detail="In open and running batches"/></div>}
   {notice&&<div className="mgmt-notice" role="status">{notice}<button className="portal-text-button" onClick={()=>setNotice('')} aria-label="Dismiss">✕</button></div>}
@@ -56,26 +68,31 @@ export function TeacherBatchStudio({version=0,onNavigate}:{version?:number;onNav
   {loading&&!data?<div className="mgmt-skeleton-grid" aria-busy="true">{[0,1,2].map(i=><div key={i} className="mgmt-skeleton-card"/>)}</div>:data?.batches.length?<div className="mgmt-batch-grid" aria-busy={loading}>{data.batches.map(b=>{const fill=b.capacity?Math.min(100,Math.round(b.enrolled/b.capacity*100)):0;return <article key={b.id} className="mgmt-batch-card" data-status={b.status}>
     <div className="mgmt-batch-cover">{b.coverMediaId?<Image unoptimized src={cover(b.coverMediaId)!} alt="" width={640} height={260}/>:<span aria-hidden="true">{b.code.slice(0,3)}</span>}<div className="mgmt-batch-badges"><StatusBadge status={b.status}/><span className="premium-badge" data-status={b.admissionOpen?'active':'disabled'}>{b.admissionOpen?'Admission open':'Admission closed'}</span></div></div>
     <div className="mgmt-batch-body"><small className="mgmt-code">{b.code}</small><h3>{b.name}</h3><p>{[b.subject,b.academicLevel,b.academicSession].filter(Boolean).join(' · ')||'Subject and level not set'}</p>
-     <dl className="mgmt-facts"><div><dt>Schedule</dt><dd>{scheduleText(b.scheduleDays,b.classStartMinute,b.classEndMinute)}</dd></div><div><dt>Monthly fee</dt><dd>{b.monthlyFeeMinor?taka(b.monthlyFeeMinor):'Not set'}{b.admissionFeeMinor&&b.admissionFeeMinor!=='0'&&<small> · adm. {taka(b.admissionFeeMinor)}</small>}</dd></div><div><dt>Dates</dt><dd>{b.startsOn??'—'}{b.endsOn?` → ${b.endsOn}`:''}</dd></div></dl>
+     <dl className="mgmt-facts"><div><dt>Schedule</dt><dd>{scheduleText(b.scheduleDays,b.classStartMinute,b.classEndMinute)}</dd></div><div><dt>Monthly fee</dt><dd>{b.monthlyFeeMinor?taka(b.monthlyFeeMinor):'Not set'}{b.admissionFeeMinor&&b.admissionFeeMinor!=='0'&&<small> · adm. {taka(b.admissionFeeMinor)}</small>}</dd></div><div><dt>Term</dt><dd>{termLabel(b.startsOn,b.endsOn)||'—'}<TermNote status={b.status} endsOn={b.endsOn}/></dd></div></dl>
      <div className="mgmt-capacity" aria-label={b.capacity>=100000?`${b.enrolled} enrolled, unlimited seats`:`${b.enrolled} of ${b.capacity} seats filled`}><div><span style={{width:fill+'%'}}/></div><small>{b.enrolled}/{b.capacity>=100000?'∞':b.capacity} enrolled{b.pending?` · ${b.pending} pending`:''}</small></div></div>
     <div className="mgmt-batch-actions"><button className="portal-primary" onClick={()=>setDetail(b.id)}>Manage</button><button className="portal-secondary" onClick={()=>void openEditor(b)}>Edit</button><button className="portal-secondary" onClick={()=>onNavigate?.('dues',b.id)} title="Open dues for this batch">Dues</button></div>
    </article>;})}</div>:!error&&<PortalEmpty icon="batches" title={query||status||admission||level?'No matching batches':'No batches yet'} detail={query||status||admission||level?'Try a different search or filter.':'Create the first batch with its schedule, capacity and monthly fee.'}/>}
   {data&&data.total>data.limit&&<div className="premium-pagination"><span>Showing {data.offset+1}–{Math.min(data.offset+data.limit,data.total)} of {data.total}</span><div><button className="portal-secondary" disabled={offset===0} onClick={()=>setOffset(v=>Math.max(0,v-20))}>‹</button><button className="portal-secondary" disabled={offset+20>=data.total} onClick={()=>setOffset(v=>v+20)}>›</button></div></div>}
-  {editing&&<BatchEditor state={editing} onClose={()=>setEditing(null)} onSaved={message=>{setEditing(null);refresh(message);}}/>}
+  {editing&&<BatchEditor state={editing} levels={data?.levels??[]} onClose={()=>setEditing(null)} onSaved={message=>{setEditing(null);refresh(message);}}/>}
   {detail&&<BatchDetail batchId={detail} onClose={()=>setDetail(null)} onChanged={message=>refresh(message)} onEdit={b=>{setDetail(null);void openEditor(b);}} onNavigate={onNavigate}/>}
  </section>;
 }
 
-function BatchEditor({state,onClose,onSaved}:{state:{id:string|null;form:Form;locked:boolean};onClose:()=>void;onSaved:(message:string)=>void}){
+function BatchEditor({state,levels,onClose,onSaved}:{state:{id:string|null;form:Form;locked:boolean};levels:readonly string[];onClose:()=>void;onSaved:(message:string)=>void}){
  const [form,setForm]=useState(state.form),[busy,setBusy]=useState(false),[error,setError]=useState(''),[uploading,setUploading]=useState(false),[operation]=useState(()=>crypto.randomUUID());
  const set=<K extends keyof Form>(key:K,value:Form[K])=>setForm(f=>({...f,[key]:value}));
  const create=!state.id;
  async function submit(e:FormEvent){e.preventDefault();setError('');
   const start=minuteOf(form.start),end=minuteOf(form.end);
   if((form.start||form.end)&&(start===null||end===null||end<=start))return setError('Class end time must be after the start time.');
-  if(form.startsOn&&form.endsOn&&form.endsOn<form.startsOn)return setError('End date must be after the start date.');
-  const data:Record<string,unknown>={name:form.name.trim(),capacity:Number(form.capacity),subject:form.subject.trim(),academicLevel:form.academicLevel.trim(),academicSession:form.academicSession.trim(),
-   startsOn:form.startsOn,endsOn:form.endsOn,status:form.status,admissionOpen:form.admissionOpen,scheduleDays:form.scheduleDays,classStartMinute:start,classEndMinute:end,description:form.description,coverMediaId:form.coverMediaId};
+  const months=TERMS.includes(form.term)?Number(form.term):0;
+  if(months&&!form.startsOn)return setError('Choose a start date so the term end can be worked out.');
+  const endsOn=months?termEnd(form.startsOn,months):form.term==='custom'?form.endsOn:'';
+  if(form.term==='custom'&&!endsOn)return setError('Choose the end date, or pick a term length.');
+  if(form.startsOn&&endsOn&&endsOn<form.startsOn)return setError('End date must be after the start date.');
+  const academicLevel=normalizeClassName(form.academicLevel,classOptions(levels));
+  const data:Record<string,unknown>={name:form.name.trim(),capacity:Number(form.capacity),subject:form.subject.trim(),academicLevel,academicSession:form.academicSession.trim(),
+   startsOn:form.startsOn,endsOn,status:form.status,admissionOpen:form.admissionOpen,scheduleDays:form.scheduleDays,classStartMinute:start,classEndMinute:end,description:form.description,coverMediaId:form.coverMediaId};
   if(create||!state.locked)data.code=form.code.trim().toUpperCase();
   if(create){const fee=form.monthlyFee?toMinor(form.monthlyFee):null,adm=form.admissionFee?toMinor(form.admissionFee):0;
    if(form.monthlyFee&&fee===null||adm===null)return setError('Enter fees as amounts in BDT, e.g. 3000.');
@@ -92,11 +109,13 @@ function BatchEditor({state,onClose,onSaved}:{state:{id:string|null;form:Form;lo
    <label>Batch name<input required minLength={1} maxLength={160} value={form.name} onChange={e=>set('name',e.target.value)} placeholder="e.g. HSC 2027 Physics Batch A"/></label>
    <label>Batch code<input required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{1,31}" maxLength={32} value={form.code} disabled={!create&&state.locked} onChange={e=>set('code',e.target.value.toUpperCase())} placeholder="PHY-HSC27-A"/></label>
    <label>Subject<input maxLength={120} value={form.subject} onChange={e=>set('subject',e.target.value)} placeholder="Physics & Higher Mathematics"/></label>
-   <label>Class / level<input list="mgmt-levels" maxLength={80} value={form.academicLevel} onChange={e=>set('academicLevel',e.target.value)} placeholder="HSC 2027"/><datalist id="mgmt-levels">{LEVELS.map(l=><option key={l} value={l}/>)}</datalist></label>
+   <ClassField value={form.academicLevel} known={levels} onChange={v=>set('academicLevel',v)}/>
    <label>Academic session<input maxLength={80} value={form.academicSession} onChange={e=>set('academicSession',e.target.value)} placeholder="2026-27"/></label>
    <label>Maximum Students<input required type="number" min={1} max={100000} disabled={form.capacity==='100000'} value={form.capacity==='100000'?'':form.capacity} placeholder={form.capacity==='100000'?'Unlimited':undefined} onChange={e=>set('capacity',e.target.value)}/><span className="mgmt-inline-check"><input type="checkbox" checked={form.capacity==='100000'} onChange={e=>set('capacity',e.target.checked?'100000':'30')}/> Unlimited</span></label>
    <label>Start date<input type="date" value={form.startsOn} onChange={e=>set('startsOn',e.target.value)}/></label>
-   <label>End date (optional)<input type="date" value={form.endsOn} onChange={e=>set('endsOn',e.target.value)}/></label>
+   <div className="term-field"><label>Term (duration)<select value={form.term} onChange={e=>set('term',e.target.value)}>{TERMS.map(t=><option key={t} value={t}>{t} months{t==='12'?' (1 year)':''}</option>)}<option value="custom">Custom end date</option><option value="none">No end date</option></select></label>
+    {TERMS.includes(form.term)&&<small>{form.startsOn?`Ends on ${termEnd(form.startsOn,Number(form.term))} · then marked Completed automatically`:'Choose a start date'}</small>}
+    {form.term==='custom'&&<label>End date<input type="date" value={form.endsOn} min={form.startsOn||undefined} onChange={e=>set('endsOn',e.target.value)}/></label>}</div>
    <label>Status<select value={form.status} onChange={e=>set('status',e.target.value as Status)}>{(Object.keys(BATCH_STATUS) as Status[]).filter(s=>create||state.form.status==='draft'||s!=='draft').map(s=><option key={s} value={s}>{BATCH_STATUS[s].label}</option>)}</select></label>
    <label className="mgmt-check"><input type="checkbox" checked={form.admissionOpen} onChange={e=>set('admissionOpen',e.target.checked)}/>Admission open (accepting new Students)</label>
   </div>
@@ -137,6 +156,7 @@ function BatchDetail({batchId,onClose,onChanged,onEdit,onNavigate}:{batchId:stri
    {['archived','completed','cancelled'].includes(p.status)&&<button className="portal-secondary" onClick={()=>transition('running','Running')}>Reopen</button>}
    {!['cancelled','archived'].includes(p.status)&&<button className="portal-secondary mgmt-danger" onClick={()=>{if(confirm(`Cancel ${p.name}? Enrollments, payments and results are kept, but no new enrollments or billing will be allowed.`))transition('cancelled','Cancelled');}}>Cancel batch</button>}
   </div>
+  {p.endsOn&&!['archived','cancelled'].includes(p.status)&&<div className="term-extend" role="group" aria-label="Extend the batch term"><span>Term: {termLabel(p.startsOn,p.endsOn)}<TermNote status={p.status} endsOn={p.endsOn}/> · Extend by</span>{[1,3,6,12].map(n=><button key={n} type="button" className="portal-secondary" disabled={!!busy} onClick={()=>{const next=extendTerm(p.endsOn,n);void act('extend','batch-write',{action:'update',batchId,data:{endsOn:next,...(p.status==='completed'&&next>=dhakaToday()?{status:'running'}:{})}},`Term extended to ${termLabel(p.startsOn,next)}.${p.status==='completed'&&next>=dhakaToday()?' The batch is running again.':''}`);}}>+{n} month{n>1?'s':''}</button>)}</div>}
   <div className="mgmt-detail-grid">
    <AdmissionFeeBanner key={"af"+version} batchId={batchId}/>
    <BatchRoster key={version} batchId={batchId} fallback={active.map(s=>({id:s.id,fullName:s.fullName,admissionRoll:s.admissionRoll??null}))} onOpen={(id,name)=>setViewStudent({id,name})}/>

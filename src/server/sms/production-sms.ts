@@ -79,8 +79,11 @@ export async function smsAdminRoute(request:Request){
 export async function alertSmsCronRoute(request:Request){
  const secret=process.env.CRON_SECRET;
  if(!secret||request.headers.get('authorization')!==`Bearer ${secret}`)return deny(401,'UNAUTHORIZED');
+ // Daily housekeeping: batches past the last day of their term become Completed (a no-op until the migration is applied).
+ const term=await rpc<{completed:number}>('coaching_complete_ended_batches','',{},true).catch(()=>null);
+ const batchesCompleted=typeof term?.completed==='number'?term.completed:null;
  const smsOn=smsConfig(process.env).ready,waOn=whatsappConfig(process.env).ready;
- if(!smsOn&&!waOn)return send(200,{success:true,data:{sent:0,skipped:'SMS_NOT_CONFIGURED'}});
+ if(!smsOn&&!waOn)return send(200,{success:true,data:{sent:0,skipped:'SMS_NOT_CONFIGURED',batchesCompleted}});
  type Cand={studentId:string;name:string;alert:Record<string,unknown>&{kind:string};guardianMobile:string;studentMobile:string};
  const list=await rpc<Cand[]>('coaching_alert_sms_candidates','',{},true).catch(()=>null);if(!Array.isArray(list))return deny(503,'ALERTS_UNAVAILABLE');
  let sent=0,whatsapp=0,failed=0;
@@ -90,5 +93,5 @@ export async function alertSmsCronRoute(request:Request){
     await record('',{kind:'alert',studentId:c.studentId,alertKind:c.alert.kind,to,body:text,status:r.status,provider:r.provider,ref:r.ref,error:r.error},true);}
    const w=await whatsappToo('',{kind:'alert',studentId:c.studentId,alertKind:c.alert.kind,to,body:text,logBody:text},true);
    if(w?.status==='sent')whatsapp++;else if(w)failed++;}}
- return send(200,{success:true,data:{candidates:list.length,sent,whatsapp,failed}});
+ return send(200,{success:true,data:{candidates:list.length,sent,whatsapp,failed,batchesCompleted}});
 }

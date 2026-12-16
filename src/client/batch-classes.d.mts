@@ -1,0 +1,11 @@
+export const BUILTIN_CLASSES:readonly string[];
+export function classKey(value:unknown):string;
+export function normalizeClassName(value:unknown,known?:readonly string[]):string;
+export function compareClasses(a:string,b:string):number;
+export function classOptions(known?:readonly string[],options?:{builtin?:boolean}):string[];
+export function matchClasses(query:string,options:readonly string[]):string[];
+export function termEnd(startsOn:string|null|undefined,months?:number):string;
+export function termMonths(startsOn:string|null|undefined,endsOn:string|null|undefined):number|null;
+export function extendTerm(endsOn:string|null|undefined,months:number):string;
+export function termState(endsOn:string|null|undefined,today:string|null|undefined):{state:'none'|'running'|'ending'|'ended';daysLeft:number|null};
+export function termLabel(startsOn:string|null|undefined,endsOn:string|null|undefined):string;
