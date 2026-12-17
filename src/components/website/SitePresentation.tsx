@@ -1,4 +1,5 @@
-import {PageHero,HEADER_FIELD_KEYS} from './PageHero';
+import {PageHero,HEADER_FIELD_KEYS,type HeroFact} from './PageHero';
+import {BatchRoutine} from './BatchRoutine';
 import {PremiumMotion} from './PremiumMotion';
 import {SiteAppLayer} from './SiteAppLayer';
 import {PremiumAtmosphere} from './PremiumAtmosphere';
@@ -46,7 +47,7 @@ import './site-premium.css';
 // Loaded only on pages that show a calendar (it brings the motion library, ~165 KB).
 import {LazyAcademicCalendar as AcademicCalendar} from './LazyAcademicCalendar';
 import {MotionGate} from './MotionGate';
-import {dhakaToday,validEvents} from '@/client/academic-calendar.mjs';
+import {dhakaToday} from '@/client/academic-calendar.mjs';
 
 // Shifat's Tales public information architecture and homepage sequence, with independent Basic Math styling.
 // All site-specific claims, images and links below come from published CMS snapshots.
@@ -62,7 +63,7 @@ const KIND_EYEBROW:Record<string,[string,string]>={courses:['coursesEyebrow','LE
 const PAGE_EYEBROW:Record<string,[string,string]>={projects:['projectsEyebrow','INITIATIVES'],results:['storiesEyebrow','LEARNING STORIES'],about:['classroomEyebrow','IN THE CLASSROOM']};
 const eyebrowFor=(ui:InterfaceLabels,kind:string,page?:string)=>{const [key,fallback]=KIND_EYEBROW[kind]??(kind==='cards'&&page?PAGE_EYEBROW[page]:undefined)??['benefitsEyebrow','WHY LEARN WITH US'];return uiText(ui,key,fallback);};
 // Schedule-like items without verified details say so plainly instead of implying dates or downloads.
-const PENDING_STATUS:Record<string,string>={'academic-calendar':'Date to be confirmed',routine:'Day & time to be confirmed',materials:'Shared through the student portal'};
+const PENDING_STATUS:Record<string,string>={'academic-calendar':'Date to be confirmed',routine:'Day & time to be confirmed'};
 const href=(slug:string)=>slug==='home'?'/':`/site/${slug}`;
 const ordered=(page:SitePage|null)=>(page?.sections??[]).slice().sort((a,b)=>a.order-b.order);
 const visibleItems=(section?:SiteSection)=>section?.items.slice().sort((a,b)=>a.order-b.order)??[];
@@ -81,7 +82,8 @@ function Media({item,large=false}:{item:SiteItem;large?:boolean}){
 }
 function Card({item,index=0,kind='cards',section,ui={}}:{item:SiteItem;index?:number;kind?:string;section?:SiteSection;ui?:InterfaceLabels}){
  const video=youtubeVideoId(item.url),outgoing=item.url?.startsWith('https://')&&!video?item.url:null;
- const status=PENDING_STATUS[kind]&&!hasDetails(item)?PENDING_STATUS[kind]:null;
+ // A schedule chip appears only when the card itself says nothing; outside links are labelled as such (never as portal files).
+ const status=PENDING_STATUS[kind]&&!hasDetails(item)&&!item.description.trim()?PENDING_STATUS[kind]:kind==='materials'&&outgoing?uiText(ui,'externalResource','Free resource on another website'):null;
  return <CmsDesignScope design={item.design}><article id={`item-${item.id.toLowerCase()}`} className={`tale-card tale-card-${kind}`}>
   <span className="tale-card-index" aria-hidden="true">{String(index+1).padStart(2,'0')}</span>
   {kind==='gallery'||item.mediaId?<div className="tale-card-media"><Media item={item}/></div>:<span className="tale-card-symbol" aria-hidden="true">{['✦','◈','◇','✳','✧'][index%5]}</span>}
@@ -113,12 +115,14 @@ function ContactSection({section,ui,site}:{section:SiteSection;ui:InterfaceLabel
   </div>
  </section>;
 }
-function InfoSection({section,slug,ui={},site={}}:{section:SiteSection;slug:string;ui?:InterfaceLabels;site?:SiteFacts}){
- if(section.kind==='academic-calendar')return <section className="tale-block" id={`section-${section.id}`}><AcademicCalendar events={validEvents(section.content?.events)?section.content.events:[]} initialDate={dhakaToday()} heading={section.heading||'Academic calendar'} feedScope="public"/>{(section.body||section.items.length>0)&&<details className="ec-cal-legacy"><summary>Academic information &amp; notices</summary>{section.body&&<p>{section.body}</p>}{section.items.map(item=><article key={item.id}><h3>{item.title}</h3><p>{item.description}</p></article>)}</details>}</section>;
+function InfoSection({section,slug,ui={},site={},pageTitle,facts}:{section:SiteSection;slug:string;ui?:InterfaceLabels;site?:SiteFacts;pageTitle?:string;facts?:HeroFact[]}){
+ if(section.kind==='routine'&&section.content?.batchRoutine===true)return <BatchRoutine section={section} ui={ui}/>;
+ if(section.kind==='academic-calendar')return <section className="tale-block" id={`section-${section.id}`}><AcademicCalendar events={[]} initialDate={dhakaToday()} heading={section.heading||'Academic calendar'} feedScope="public" classesOnly/>{section.body&&<p className="ec-cal-note">{section.body}</p>}</section>;
  if(!section.sectionKey&&['rich-text','materials','routine','academic-calendar'].includes(section.kind)&&section.items.some(item=>item.mediaId))return <Cards section={section} kind={section.kind} ui={ui} page={slug}/>;
  if(!section.sectionKey&&section.kind==='contact')return <ContactSection section={section} ui={ui} site={site}/>;
- if(section.kind==='hero'){const heading=typeof section.content?.headline==='string'&&section.content.headline||typeof section.content?.title==='string'&&section.content.title||section.heading;const text=typeof section.content?.description==='string'&&section.content.description||section.body;
-  return <PageHero section={section} slug={slug} title={heading} body={text}>{section.sectionKey&&<TypedContent section={section} omit={['headline','title','description','eyebrow',...HEADER_FIELD_KEYS]}/>}</PageHero>;}
+ // The banner's Heading and Short text (Website Admin) win; older typed title/description fields are the fallback.
+ if(section.kind==='hero'){const heading=section.heading.trim()||typeof section.content?.headline==='string'&&section.content.headline||typeof section.content?.title==='string'&&section.content.title||pageTitle||'';const text=section.body.trim()||(typeof section.content?.description==='string'?section.content.description:'');
+  return <PageHero section={section} slug={slug} title={heading} body={text} pageTitle={pageTitle} facts={facts}>{section.sectionKey&&<TypedContent section={section} omit={['headline','title','description','eyebrow','subtitle','highlightedText',...HEADER_FIELD_KEYS]}/>}</PageHero>;}
  if(section.sectionKey==='REVIEWS_ITEMS')return <Cards section={section} kind="reviews" ui={ui} page={slug}/>;
  // Typed catalogues keep the same card designs as the classic sections.
  if(section.sectionKey==='RESULTS_STUDENTS'||section.sectionKey==='NEWS_EVENTS_ITEMS'||section.sectionKey==='GALLERY_ALBUMS')return <Cards section={section} kind={section.kind} ui={ui} page={slug}/>;
@@ -134,6 +138,30 @@ function InfoSection({section,slug,ui={},site={}}:{section:SiteSection;slug:stri
  }
  return <Cards section={section} kind={section.kind} ui={ui} page={slug}/>;
 }
+const LIST_KINDS=new Set(['cards','results','news','gallery','materials','faq','courses','routine']);
+/** A list section with no visible cards and no text of its own has nothing to show visitors. */
+function emptySection(section:SiteSection,preview=false){
+ if(preview||!LIST_KINDS.has(section.kind)||section.kind==='courses')return false;
+ if(section.kind==='routine'&&section.content?.batchRoutine===true)return false;
+ const typed=Boolean(section.sectionKey&&section.content&&Object.values(section.content).some(v=>Array.isArray(v)?v.length>0:typeof v==='string'?v.trim()!=='':v!==null&&v!==undefined&&typeof v!=='boolean'));
+ return visibleItems(section).length===0&&!section.body.trim()&&!typed;
+}
+const plural=(n:number,one:string,many:string)=>({value:String(n),label:n===1?one:many});
+/** Banner facts counted from what the page itself publishes. */
+function pageFacts(page:SitePage):HeroFact[]{
+ const items=(kind:string)=>ordered(page).filter(s=>s.kind===kind).flatMap(s=>visibleItems(s));
+ const facts:HeroFact[]=[];
+ const courses=items('courses').length;if(courses)facts.push(plural(courses,'course','courses'));
+ const albums=items('gallery');if(albums.length){facts.push(plural(albums.length,'album','albums'));const photos=albums.reduce((n,a)=>n+(Array.isArray(a.metadata?.images)?a.metadata.images.length:a.mediaId?1:0),0);if(photos)facts.push(plural(photos,'photo','photos'));}
+ const reviews=items('reviews');if(reviews.length){facts.push(plural(reviews.length,'review','reviews'));const rated=reviews.map(r=>Number(r.metadata?.rating)).filter(n=>n>=1&&n<=5);if(rated.length)facts.push({value:(rated.reduce((a,b)=>a+b,0)/rated.length).toFixed(1)+'★',label:'average rating'});}
+ const results=items('results').length;if(results)facts.push(plural(results,'achievement','achievements'));
+ const materials=items('materials').length;if(materials)facts.push(plural(materials,'resource','resources'));
+ const news=items('news').length;if(news)facts.push(plural(news,'update','updates'));
+ const routine=ordered(page).find(s=>s.kind==='routine'&&s.content?.batchRoutine===true);if(routine&&visibleItems(routine).length){const b=visibleItems(routine);facts.push(plural(b.length,'running batch','running batches'));const days=new Set(b.flatMap(i=>Array.isArray(i.metadata?.days)?i.metadata.days as number[]:[]));if(days.size)facts.push(plural(days.size,'class day a week','class days a week'));}
+ return facts;
+}
+/** Shown when a page has no published content yet, instead of a lone heading. */
+function EmptyPage({ui}:{ui:InterfaceLabels}){return <section className="tale-block bm-empty-page" role="status"><span aria-hidden="true">✦</span><h2>{uiText(ui,'emptyPageTitle','Coming soon')}</h2><p>{uiText(ui,'emptyPageBody','Nothing has been published on this page yet. Please check back soon.')}</p><Link className="tale-action" href="/">{uiText(ui,'emptyPageLink','Back to home')} <span aria-hidden="true">→</span></Link></section>;}
 const academic=[['academic-calendar','Academic calendar'],['class-routine','Class routine'],['courses','Courses'],['projects','Projects'],['materials','Materials'],['results','Results'],['reviews','All reviews']] as const;
 const topLinks=[['home','Home'],['about','About'],['gallery','Gallery'],['news-events','News & events'],['contact','Contact me']] as const;
 function Header({siteTitle,navigation,logoId,custom=[],ui={},current,monogram=false}:{siteTitle:string;navigation:NavItem[];logoId:string|null;custom:{label:string;url:string}[];ui?:InterfaceLabels;current?:string;monogram?:boolean}){
@@ -153,7 +181,9 @@ function Home({page,related,ui={},site={},look}:{page:SitePage;related:Record<st
  const mapped=(key:string)=>resolveHomeSection(key,page,related)?.section??undefined;
  const hero=mapped('HOME_HERO'); const heroFields=hero?.content??{};
  const heroText=(key:string)=>typeof heroFields[key]==='string'?heroFields[key] as string:''; const stats=mapped('HOME_STATS'); const featured=featuredSection(page,'HOME_FEATURED_COURSES','selectedCourseIds',related.courses,'courses')??ofKind(page,'courses');
- const why=mapped('HOME_WHY_CHOOSE'),teacher=mapped('HOME_TEACHER'),achievements=mapped('HOME_TOP_STUDENTS'),videoSection=mapped('HOME_YOUTUBE_CLASSES');
+ // The mentor block needs its own "Meet the mentor" section; it never borrows another page's text.
+ const mentorSection=mapped('HOME_TEACHER');
+ const why=mapped('HOME_WHY_CHOOSE'),teacher=mentorSection?.sectionKey==='HOME_TEACHER'?mentorSection:undefined,achievements=mapped('HOME_TOP_STUDENTS'),videoSection=mapped('HOME_YOUTUBE_CLASSES');
  const results=featuredSection(page,'HOME_STUDENT_SUCCESS','selectedStudentIds',related.results,'results'),reviews=featuredSection(page,'HOME_TESTIMONIALS','selectedTestimonialIds',related.reviews,'reviews'),gallery=featuredSection(page,'HOME_GALLERY','selectedAlbumIds',related.gallery,'gallery');
  const newsSelection=ordered(page).find(s=>s.sectionKey==='HOME_NEWS_EVENTS'),newsIds=newsSelection?.content;
  const news=newsSelection?featuredSection({...page,sections:page.sections.map(s=>s===newsSelection?{...s,content:{...s.content,selectedRightIds:[...(newsIds?.featuredId?[newsIds.featuredId]:[]),...(Array.isArray(newsIds?.selectedRightIds)?newsIds.selectedRightIds:[])]}}:s)},'HOME_NEWS_EVENTS','selectedRightIds',related['news-events'],'news'):ofKind(related['news-events'],'news');
@@ -180,12 +210,14 @@ function Home({page,related,ui={},site={},look}:{page:SitePage;related:Record<st
   HOME_TEACHER:(teacher&&<section className="tale-mentor" id="teacher"><div className="tale-mentor-portrait">{typeof mentorFields.teacherImage==='string'&&uuid.test(mentorFields.teacherImage)?<div className="tale-mentor-image"><Image unoptimized src={`/api/v1/public/media/${mentorFields.teacherImage}`} alt={typeof mentorFields.teacherName==='string'?mentorFields.teacherName:'Published mentor photograph'} width={640} height={640}/></div>:heroText('teacherImage')&&uuid.test(heroText('teacherImage'))?<div className="tale-mentor-image"><Image unoptimized src={`/api/v1/public/media/${heroText('teacherImage')}`} alt={heroText('teacherName').trim()||'Published mentor photograph'} width={640} height={640}/></div>:mentorMedia?<div className="tale-mentor-image"><Media item={mentorMedia} large/></div>:<span className="tale-mentor-orb" aria-hidden="true">✦</span>}<MathOrbit/><span className="tale-mentor-tag">THE MENTOR BEHIND THE JOURNEY</span></div><div><span className="tale-eyebrow">MEET THE MENTOR</span><h2>{teacher.heading}</h2><TypedContent section={teacher} omit={['teacherImage']}/>{!mentorFields.teacherBio&&teacher.body&&<p>{teacher.body}</p>}{visibleItems(teacher).slice(0,3).map(x=><div className="tale-mentor-point" key={x.id}><span>✓</span><div><strong>{plainTitle(x.title)}{isSampleTitle(x.title)&&<em className="tale-inline-sample">Sample</em>}</strong><p>{x.description}</p></div></div>)}<Link className="tale-text-link" href={href('about')}>Discover the story →</Link></div></section>),
   HOME_TOP_STUDENTS:(achievements&&famePeriods.some(p=>p.items.length)?<WallOfFame periods={famePeriods} heading={achievements.heading} intro={achievements.body||undefined}/>:achievements&&<div className="tale-top-students"><TypedContent section={achievements}/><div className="tale-compact-label">✦ STUDENT ACHIEVEMENT SPOTLIGHT</div><div className="tale-top-student-grid">{visibleItems(achievements).slice(0,3).map((item,i)=><div key={item.id}><span>#{String(i+1).padStart(2,'0')}</span><strong>{plainTitle(item.title)}</strong><small>{item.description}</small></div>)}</div></div>),
   HOME_STUDENT_SUCCESS:(results&&<Cards section={results} kind="results" limit={12} ui={ui} reviewMode="carousel"/>),
-  HOME_YOUTUBE_CLASSES:(<section id={videoSection?`section-${videoSection.id}`:"homepage-video-classes"} className="tale-block tale-video-showcase"><div className="tale-section-title"><span className="tale-eyebrow">{uiText(ui,'videoEyebrow','WATCH AND LEARN')}</span><h2>{videoSection?.heading||'Video classes'}</h2></div>{theaterClasses.length>0?<VideoTheater classes={theaterClasses} heading={videoSection?.heading||'Video classes'}/>:videoSection?.sectionKey==='HOME_YOUTUBE_CLASSES'&&Array.isArray(videoSection.content?.classes)&&videoSection.content.classes.length>0?<TypedContent section={videoSection}/>:videos.length>0?<div className="tale-cards tale-cards-videos">{videos.map(x=><Card item={x} kind="videos" ui={ui} key={x.id}/>)}</div>:<div className="tale-unpublished-note">{uiText(ui,'videoEmpty','Video lessons will appear here when available.')}</div>}</section>),
+  // No published video: the block stays hidden (owner rule: no empty sections).
+  HOME_YOUTUBE_CLASSES:(theaterClasses.length===0&&videos.length===0?null:<section id={videoSection?`section-${videoSection.id}`:"homepage-video-classes"} className="tale-block tale-video-showcase"><div className="tale-section-title"><span className="tale-eyebrow">{uiText(ui,'videoEyebrow','WATCH AND LEARN')}</span><h2>{videoSection?.heading||'Video classes'}</h2></div>{theaterClasses.length>0?<VideoTheater classes={theaterClasses} heading={videoSection?.heading||'Video classes'}/>:videoSection?.sectionKey==='HOME_YOUTUBE_CLASSES'&&Array.isArray(videoSection.content?.classes)&&videoSection.content.classes.length>0?<TypedContent section={videoSection}/>:videos.length>0?<div className="tale-cards tale-cards-videos">{videos.map(x=><Card item={x} kind="videos" ui={ui} key={x.id}/>)}</div>:<div className="tale-unpublished-note">{uiText(ui,'videoEmpty','Video lessons will appear here when available.')}</div>}</section>),
   HOME_TESTIMONIALS:(reviews&&<div className="tale-soft-panel"><Cards section={reviews} kind="reviews" limit={12} ui={ui} reviewMode="carousel" interval={Number(ordered(page).find(s=>s.sectionKey==='HOME_TESTIMONIALS')?.content?.autoplaySeconds)||6}/></div>),
   HOME_NEWS_EVENTS:(news&&visibleItems(news).length>0?<NewsSpotlight items={visibleItems(news).slice(0,5)} heading={news.heading||'News & events'} eyebrow={eyebrowFor(ui,'news')} link={id=>publicItemLink('news',id)} allHref={href('news-events')}/>:null),
   HOME_GALLERY:(gallery&&<div className="tale-soft-panel tale-last-gallery"><Cards section={gallery} kind="gallery" limit={4} ui={ui}/><div className="tale-centered-link"><Link href={href('gallery')}>{uiText(ui,'exploreGallery','Explore gallery')} →</Link></div></div>),
  };
- for(const section of ordered(page).filter(s=>s.sectionKey!=='HOME_LAYOUT'&&!renderedHomeIds.has(s.id)))blocks['section:'+section.id]=<InfoSection section={section} slug="home" ui={ui} site={site} key={section.id}/>;
+ // Home's own older course section repeats the featured courses block, so it is not drawn twice.
+ for(const section of ordered(page).filter(s=>s.sectionKey!=='HOME_LAYOUT'&&!renderedHomeIds.has(s.id)&&!(featured&&s.kind==='courses'&&s.id!==featured.id)&&!emptySection(s)))blocks['section:'+section.id]=<InfoSection section={section} slug="home" ui={ui} site={site} key={section.id}/>;
  // Each block is its own hydration boundary: React hydrates them in separate short tasks (phones stay responsive).
  return <>{orderHomeKeys(Object.keys(blocks),page,related).filter(key=>Boolean(blocks[key])).map((key,index)=><Suspense key={key} fallback={null}><Fragment><CmsDesignScope numeral={index+1} sectionId={(resolveHomeSection(key,page,related)?.section??page.sections.find(s=>'section:'+s.id===key))?.id} design={(resolveHomeSection(key,page,related)?.section??page.sections.find(s=>'section:'+s.id===key))?.design}>{blocks[key]}</CmsDesignScope></Fragment></Suspense>)}</>;
 }
@@ -195,6 +227,10 @@ export function SitePresentation({page:rawPage,settings:rawSettings,navigation,r
  const name=settings?.settings.siteTitle||'Basic Math';
  const rawLogo=settings?.settings.logoMediaId;const logoId=rawLogo&&uuid.test(rawLogo)?rawLogo:null;
  const sections=ordered(page);const isHome=page?.slug==='home';
+ // Sections with nothing to show stay hidden (owner rule: no empty headings); an empty page says so once.
+ const shown=sections.filter(s=>!emptySection(s,preview));
+ const pageTitle=page?(navigation.find(n=>n.slug===page.slug)?.title||page.title):'';
+ const facts=page&&!isHome?pageFacts(page):[];
  const footer=ordered(isHome?page:related.home??null).find(s=>s.sectionKey==='GLOBAL_FOOTER')?.content??{};
 
  const ui:InterfaceLabels=Object.fromEntries(Object.entries(footer.interfaceLabels&&typeof footer.interfaceLabels==='object'?footer.interfaceLabels:{}).filter((entry):entry is [string,string]=>typeof entry[1]==='string'));
@@ -211,7 +247,7 @@ export function SitePresentation({page:rawPage,settings:rawSettings,navigation,r
 
  return <div className={`tale-site ${siteFontVariables}`} data-page={page?.slug} data-visual-style={appearance.visualStyle==='classic'?'classic':'premium'} data-motion={appearance.enableMotion===false?'off':'on'} data-heading-font={look.headingFont} data-fx={cinematic?'cinematic':'gentle'} data-logo={look.logoStyle}>{!preview&&look.introStyle==='monogram'&&<BrandOpening words={look.introWords} title={name} tagline={openingTagline}/>}{!preview&&look.introStyle==='classic'&&<EduCentrePreloader/>}{cinematic&&<><div className="fx-progress" aria-hidden="true"><span/></div><CinematicMotion enabled smooth={look.smoothScroll}/></>}<PremiumAtmosphere enabled={appearance.enableMotion!==false}/><PremiumMotion enabled={appearance.enableMotion!==false&&!preview}/>{!preview&&<MotionGate/>}{!preview&&<SiteAppLayer motion={appearance.enableMotion!==false}/>}{!preview&&<InvitationRedirect/>}<a className="tale-skip" href="#tale-content">{uiText(ui,'skipContent','Skip to content')}</a>{settings?.settings.tagline&&<div className="tale-topline">{settings.settings.tagline}</div>}
   <Header monogram={look.logoStyle==='monogram'} siteTitle={name} navigation={navigation} logoId={logoId} custom={links.filter(x=>x.location!=='footer')} ui={ui} current={children?undefined:page?.slug}/>
-  <main id="tale-content">{children??(page?<>{isHome?<Home page={page} related={related} ui={ui} site={site} look={look}/>:<div className="tale-page-width" data-page={page.slug}><SiteDiscovery entries={buildPublishedDirectory(sections.filter(x=>x.kind!=='hero'))} labels={ui}/>{sections.map(section=><Suspense key={section.id} fallback={null}><CmsDesignScope design={section.design} sectionId={section.id}><InfoSection section={section} slug={page.slug} ui={ui} site={site}/></CmsDesignScope></Suspense>)}</div>}</>:<div className="tale-empty"><h1>Website content is being prepared</h1><p>Published information will appear here soon.</p></div>)}</main>
+  <main id="tale-content">{children??(page?<>{isHome?<Home page={page} related={related} ui={ui} site={site} look={look}/>:<div className="tale-page-width" data-page={page.slug}>{shown.map((section,index)=><Fragment key={section.id}>{index===shown.findIndex(x=>x.kind!=='hero')&&<SiteDiscovery entries={buildPublishedDirectory(shown.filter(x=>x.kind!=='hero'))} labels={ui}/>}<Suspense fallback={null}><CmsDesignScope design={section.design} sectionId={section.id}><InfoSection section={section} slug={page.slug} ui={ui} site={site} pageTitle={pageTitle} facts={facts}/></CmsDesignScope></Suspense></Fragment>)}{!shown.some(x=>x.kind!=='hero')&&<EmptyPage ui={ui}/>}</div>}</>:<div className="tale-empty"><h1>Website content is being prepared</h1><p>Published information will appear here soon.</p></div>)}</main>
   <Suspense fallback={null}><footer id="website-footer" className="tale-footer"><div className="tale-footer-columns"><div><Link href="/" className="tale-footer-brand">{look.logoStyle==='monogram'?<BrandMonogram size={44} tile className="tale-footer-mark"/>:<BrandSymbol size={44} className="tale-footer-mark"/>}{name} <span>✦</span></Link><p>{footerText('description')||settings?.settings.tagline||uiText(ui,'footerDescription','Academic care and student success: structured lessons, guided practice and clear, caring feedback.')}</p>{settings?.settings.footerText&&<small>{settings.settings.footerText}</small>}</div><div><h3>{uiText(ui,'footerExplore','Explore')}</h3>{links.some(x=>x.location!=='header')?links.filter(x=>x.location!=='header').map(x=><Link key={x.url+x.label} href={x.url}>{x.label}</Link>):<><Link href="/site/about">About</Link><Link href="/site/courses">Courses</Link><Link href="/site/results">Results</Link><Link href="/site/gallery">Gallery</Link></>}</div><div><h3>{uiText(ui,'footerAcademics','Academics')}</h3><Link href="/site/academic-calendar">Academic calendar</Link><Link href="/site/class-routine">Class routine</Link><Link href="/site/materials">Materials</Link><Link href="/site/news-events">News & events</Link></div><div><h3>{uiText(ui,'footerContact','Get in touch')}</h3>{settings?.settings.contactEmail&&<a href={`mailto:${settings.settings.contactEmail}`}>{settings.settings.contactEmail}</a>}{settings?.settings.contactPhone&&<a href={`tel:${settings.settings.contactPhone}`}>{settings.settings.contactPhone}</a>}{!site.email&&!site.phone&&site.pages?.includes('contact')&&<Link href="/site/contact">{uiText(ui,'footerContactPage','Contact page')}</Link>}<Link prefetch={false} href="/portal">{uiText(ui,'portalLink','Student / Teacher portal')} →</Link></div></div><div className="tale-footer-bottom">© {footerText('copyrightText')||`${new Date().getFullYear()} ${name}. All rights reserved.`} <a href="#tale-content">{uiText(ui,'backToTop','Back to top')} ↑</a></div></footer></Suspense>
  </div>;
 }

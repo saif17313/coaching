@@ -1,7 +1,7 @@
 'use client';
 import {useEffect} from 'react';
 
-const TARGETS='.tale-section-title,.tale-card,.tale-trust-strip,.tale-soft-panel,.tale-mentor,.tale-top-student-grid>*,.tale-block .tale-cards>*,.tale-interior-hero>*,.tale-footer>*';
+const TARGETS='.tale-section-title,.tale-card,.tale-trust-strip,.tale-soft-panel,.tale-mentor,.tale-top-student-grid>*,.tale-block .tale-cards>*,.tale-interior-hero>*,.bm-hero-copy>*,.tale-footer>*';
 
 /**
  * Scroll-reveal with staggered entrances and a gentle hero parallax. Content is visible by default;
@@ -34,7 +34,7 @@ export function PremiumMotion({enabled=true}:{enabled?:boolean}){
   // Published content can re-render (draft refresh, carousels); pick up new cards once per frame.
   let queued=0;const mutation=new MutationObserver(()=>{if(!queued)queued=requestAnimationFrame(()=>{queued=0;scan();});});
   mutation.observe(site,{childList:true,subtree:true});
-  const hero=site.querySelector<HTMLElement>('.tale-home-hero,.tale-interior-hero');let frame=0,heroHeight=0;
+  const hero=site.querySelector<HTMLElement>('.tale-home-hero,.tale-interior-hero,.bm-hero');let frame=0,heroHeight=0;
   const measure=()=>{heroHeight=hero?.offsetHeight??0;};
   const parallax=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;if(!hero||!heroHeight)return;const y=Math.min(window.scrollY,heroHeight);hero.style.setProperty('--hero-parallax',`${(y*0.12).toFixed(1)}px`);hero.style.setProperty('--hero-fade',(1-Math.min(.35,y/heroHeight*.45)).toFixed(3));});};
   const onResize=()=>{measure();parallax();};

@@ -4,7 +4,7 @@ import {loadCmsPreviewSources} from '@/client/cms-preview-sources';
 import type {SitePage,SiteSettings,NavItem} from '@/server/website/public-site';
 const DEVICES=[{label:'Desktop',width:1440},{label:'Tablet',width:820},{label:'Mobile',width:390}] as const;
 /** Live draft preview: the real public presentation in a scaled frame that fills the panel height. */
-export function CmsLivePreview({draft,settings,surface='page',focus,refreshKey=0}:{draft:unknown;settings:SiteSettings|null;surface?:'home'|'page';focus?:{sectionId:string;itemId?:string;path?:(string|number)[]};refreshKey?:number}){
+export function CmsLivePreview({draft,settings,surface='page',focus,refreshKey=0}:{draft:unknown;settings:SiteSettings|null;surface?:'home'|'page';focus?:{sectionId:string;itemId?:string;path?:(string|number)[];reveal?:'scroll'};refreshKey?:number}){
  const frame=useRef<HTMLIFrameElement>(null),box=useRef<HTMLDivElement>(null),[width,setWidth]=useState(1440),[size,setSize]=useState({width:360,height:640}),[ready,setReady]=useState(false),[reload,setReload]=useState(0),[context,setContext]=useState<{related:Record<string,SitePage|null>;navigation:NavItem[]}|null>(null),[error,setError]=useState('');
  useEffect(()=>{let active=true;void loadCmsPreviewSources().then(value=>{if(active){setContext(value);setError('');}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[reload]);
  useEffect(()=>{const observer=new ResizeObserver(entries=>{const rect=entries[0].contentRect;setSize({width:Math.max(1,rect.width),height:Math.max(1,rect.height)});});if(box.current)observer.observe(box.current);return()=>observer.disconnect();},[]);

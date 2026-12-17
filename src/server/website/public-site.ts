@@ -111,6 +111,6 @@ export async function publicCourses():Promise<PublicCourse[]|null>{
    admissionOpen:r.admissionOpen===true,status:str(r.status,20),featured:r.featured===true,order:num(r.order)??0,monthlyFeeMinor:num(r.monthlyFeeMinor),admissionFeeMinor:num(r.admissionFeeMinor),timeChange:timeChange(r.timeChange)}];});
 }
 async function withBatchCourses(page:SitePage):Promise<SitePage>{
- if(page.slug!=='courses'&&page.slug!=='home')return page;
+ if(page.slug!=='courses'&&page.slug!=='home'&&page.slug!=='class-routine')return page;
  return applyBatchCourses(page,await publicCourses());
 }

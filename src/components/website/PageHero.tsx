@@ -2,6 +2,7 @@ import type {CSSProperties,ReactNode} from 'react';
 import Link from '@/components/common/ProgressLink';
 import type {SiteSection} from '@/server/website/public-site';
 import './page-hero.css';
+import './bm-hero.css';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const str=(v:unknown)=>typeof v==='string'?v:'';
@@ -9,12 +10,15 @@ const num=(v:unknown,min:number,max:number,fallback:number)=>typeof v==='number'
 export const HEADER_FIELD_KEYS=['headerShowImage','headerImage','headerImageMobile','headerImageAlt','headerFocalX','headerFocalY','headerOverlay','headerTone','headerAlign','headerCredit'];
 const TONES:Record<string,string>={navy:'8,26,46',teal:'6,58,62',ink:'14,16,20',warm:'46,28,10'};
 
+/** A short fact the banner can show from published content (for example "3 courses"). */
+export type HeroFact={value:string;label:string};
 /**
- * Interior page header with an optional CMS-managed background photograph (desktop + mobile media, focal point,
- * overlay). The text always sits on an overlay so it stays readable; without an image the existing gradient is used.
- * The image is the page's likely LCP element, so it is requested eagerly with high priority (no lazy loading).
+ * Interior page banner (redesigned 2026-12-17). Every word comes from the page's own banner section in Website Admin:
+ * eyebrow, heading with an optional gold highlighted phrase, subtitle, short text and an optional background photograph
+ * (desktop + mobile, focal point, overlay). Without a photograph a page-themed illustration is drawn. Facts are counted
+ * from the page's published cards, so they never claim anything the page does not show.
  */
-export function PageHero({section,slug,title,body,children}:{section:SiteSection;slug:string;title:string;body:string;children?:ReactNode}){
+export function PageHero({section,slug,title,body,pageTitle,facts=[],children}:{section:SiteSection;slug:string;title:string;body:string;pageTitle?:string;facts?:HeroFact[];children?:ReactNode}){
  const c=section.content??{};
  const desktop=UUID.test(str(c.headerImage))?str(c.headerImage):'';
  const mobile=UUID.test(str(c.headerImageMobile))?str(c.headerImageMobile):'';
@@ -22,37 +26,47 @@ export function PageHero({section,slug,title,body,children}:{section:SiteSection
  const alt=str(c.headerImageAlt);
  const style={'--hero-focal':`${num(c.headerFocalX,0,100,50)}% ${num(c.headerFocalY,0,100,45)}%`,'--hero-overlay':String(num(c.headerOverlay,0,90,show?55:0)/100),
   '--hero-tone':TONES[str(c.headerTone)]??TONES.navy} as CSSProperties;
- const label=slug.replaceAll('-',' ');
- return <section data-scene={show?undefined:sceneOf(slug)} className={'tale-interior-hero v4-page-hero'+(show?' has-photo':' has-scene')+(str(c.headerAlign)==='center'?' is-center':'')} id={`section-${section.id}`} style={style}>
-  {show&&<picture className="v4-page-hero-media">
+ const name=(pageTitle||slug.replaceAll('-',' ')).trim();
+ const highlight=str(c.highlightedText).trim(),subtitle=str(c.subtitle).trim();
+ // The highlighted phrase is gilded where it appears in the heading, or added after it.
+ const at=highlight?title.toLowerCase().indexOf(highlight.toLowerCase()):-1;
+ const heading=highlight?at>=0?<>{title.slice(0,at)}<em>{title.slice(at,at+highlight.length)}</em>{title.slice(at+highlight.length)}</>:<>{title} <em>{highlight}</em></>:title;
+ return <section data-scene={sceneOf(slug)} className={'bm-hero'+(show?' has-photo':' has-scene')+(str(c.headerAlign)==='center'?' is-center':'')} id={`section-${section.id}`} style={style}>
+  {show&&<picture className="bm-hero-media">
    {mobile&&desktop&&<source media="(max-width:700px)" srcSet={`/api/v1/public/media/${mobile}`}/>}
    {/* eslint-disable-next-line @next/next/no-img-element -- CMS media route; responsive source per breakpoint */}
    <img src={`/api/v1/public/media/${desktop||mobile}`} alt={alt} aria-hidden={alt?undefined:true} fetchPriority="high" loading="eager" decoding="async"/>
   </picture>}
-  <div className="v4-page-hero-content">
-   <nav className="v4-breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{title||label}</span></nav>
-   <span className="tale-eyebrow">{str(c.eyebrow)||label.toUpperCase()}</span>
-   <h1>{title}</h1>
-   {body&&<p>{body}</p>}
-   {children}
+  <span className="bm-hero-grid" aria-hidden="true"/>
+  <div className="bm-hero-inner">
+   <div className="bm-hero-copy">
+    <nav className="bm-hero-crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">›</span><span aria-current="page">{name}</span></nav>
+    <span className="bm-hero-eyebrow"><i aria-hidden="true"/>{str(c.eyebrow)||name}</span>
+    <h1>{heading}</h1>
+    {subtitle&&<p className="bm-hero-subtitle">{subtitle}</p>}
+    {body&&<p className="bm-hero-body">{body}</p>}
+    {children}
+    {facts.length>0&&<ul className="bm-hero-facts" aria-label="At a glance">{facts.slice(0,3).map(f=><li key={f.label}><strong>{f.value}</strong><span>{f.label}</span></li>)}</ul>}
+   </div>
+   {!show&&<PageHeroScene slug={slug}/>}
   </div>
-  {show&&str(c.headerCredit)&&<small className="v4-page-hero-credit">{str(c.headerCredit)}</small>}
-  {!show&&<PageHeroScene slug={slug}/>}
+  {show&&str(c.headerCredit)&&<small className="bm-hero-credit">{str(c.headerCredit)}</small>}
  </section>;
 }
 
 type Scene='learn'|'formula'|'calendar'|'clock'|'gallery'|'star'|'book'|'news'|'quote'|'contact'|'idea';
 const SCENES:Record<string,Scene>={about:'learn',courses:'formula','academic-calendar':'calendar','class-routine':'clock',gallery:'gallery',results:'star',materials:'book','news-events':'news',reviews:'quote',contact:'contact',projects:'idea'};
 const sceneOf=(slug:string):Scene=>SCENES[slug]??'learn';
-const CHIPS:Record<Scene,[string,string,string]>={learn:['Learn','Practise','Reflect'],formula:['a² + b² = c²','F = ma','∫ f(x) dx'],calendar:['Holidays','Exams','Deadlines'],clock:['Sat → Thu','On time','Every class'],
+const CHIPS:Record<Scene,[string,string,string]>={learn:['Learn','Practise','Reflect'],formula:['a² + b² = c²','F = ma','∫ f(x) dx'],calendar:['Class days','Every batch','This month'],clock:['Sat → Thu','On time','Every class'],
  gallery:['Classroom','Events','Moments'],star:['Effort','Progress','Results'],book:['Notes','Sheets','Practice'],news:['Notices','Events','Updates'],quote:['Voices','Feedback','Stories'],contact:['Call','Visit','Message'],idea:['Build','Explore','Create']};
 /** Illustrated, page-themed header art (decorative SVG + floating glass chips). Used when no CMS photo is set. */
 function PageHeroScene({slug}:{slug:string}){
  const scene=sceneOf(slug),chips=CHIPS[scene];
- return <div className="phs" aria-hidden="true">
-  <span className="phs-orb"/><span className="phs-ring"/>
-  <span className="phs-core"><SceneIcon scene={scene}/></span>
-  {chips.map((c,i)=><span key={c} className={'phs-chip phs-chip-'+i}>{c}</span>)}
+ return <div className="bm-scene" aria-hidden="true">
+  <span className="bm-scene-halo"/><span className="bm-scene-ring bm-scene-ring-a"/><span className="bm-scene-ring bm-scene-ring-b"/>
+  <span className="bm-scene-glyph bm-glyph-1">π</span><span className="bm-scene-glyph bm-glyph-2">∑</span><span className="bm-scene-glyph bm-glyph-3">√x</span><span className="bm-scene-glyph bm-glyph-4">∞</span>
+  <span className="bm-scene-card"><span className="bm-scene-icon"><SceneIcon scene={scene}/></span><b>{chips[0]}</b><small>{chips[1]} · {chips[2]}</small></span>
+  {chips.map((c,i)=><span key={c} className={'bm-scene-chip bm-scene-chip-'+i}>{c}</span>)}
  </div>;
 }
 function SceneIcon({scene}:{scene:Scene}){
