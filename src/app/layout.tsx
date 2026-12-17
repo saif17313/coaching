@@ -12,7 +12,7 @@ import {InlineScript} from '@/components/common/InlineScript';
 const MotionWake=`(function(){var d=document.documentElement,e=['pointermove','pointerdown','touchstart','wheel','scroll','keydown'];function w(){d.classList.add('mg-awake');e.forEach(function(n){removeEventListener(n,w,true)})}e.forEach(function(n){addEventListener(n,w,{capture:true,passive:true})})})()`;
 
 export const metadata: Metadata = {
-  title: { default: 'Basic Math | Learning Studio', template: '%s | Basic Math' },
+  title: { default: 'Basic Math', template: '%s | Basic Math' },
   description: 'A thoughtful learning experience for every student.',
   // Added to the home screen, the site opens full screen like an app.
   appleWebApp: { capable: true, title: 'Basic Math', statusBarStyle: 'default' }

@@ -114,3 +114,9 @@
  .ec-cal-stats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}
  .ec-cal-stats::-webkit-scrollbar{display:none}.ec-cal-stats>span{flex:none}
 }
+/* Public calendar: a visible loading line while class days arrive (2026-12-17). */
+.ec-cal-loading{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#f3f8f6;color:#36515f;font-weight:700;font-size:.88rem}
+.ec-cal-loading span{width:16px;height:16px;border-radius:50%;border:2.5px solid #0f7a6c33;border-top-color:#0f7a6c;animation:ec-spin .8s linear infinite}
+@keyframes ec-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ec-cal-loading span{animation:none}}
+.ec-cal-note{margin:12px 0 0;color:#4f6577}

@@ -56,7 +56,7 @@ test('Part U CSS layouts are responsive, with motion fallback and private media 
 test('Part U published homepage SEO uses public snapshot metadata, not fixed markup',()=>{
  assert.match(homepage,/generateMetadata/);
  assert.match(homepage,/publicPage\('home'\)/);
- assert.match(homepage,/title:brandTitle\(publicText\(page\.seoTitle\)\)/,'published title, with the current brand name in the tab');
+ assert.match(homepage,/title:tabTitle\(publicText\(page\.seoTitle\)\)/,'published title, with the brand added once by the layout template');
  // V4: the published snapshot description comes first; the published tagline/footer text is only a fallback.
  assert.match(homepage,/publicText\(page\?\.seoDescription\?\?''\)\|\|publicText\(settings\?\.settings\.tagline/);
  assert.doesNotMatch(homepage,/description:'[^']+'/);

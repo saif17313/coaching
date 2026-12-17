@@ -30,7 +30,23 @@ export function courseItem(c:PublicCourse,order:number):SiteItem{
  * Website Admin earlier stay in the page data (hidden, not deleted). courses=null means the database could not say which
  * batches are chosen (for example the batch-website function is not installed yet): then the page is left as it was.
  */
+/** One running batch as a routine row: its class days and time come straight from the batch (Teacher portal). */
+export function routineItem(c:PublicCourse,order:number):SiteItem{
+ return {id:c.id,order,title:c.name,description:[c.subject,c.level].filter(Boolean).join(' · '),mediaId:null,url:null,
+  metadata:{days:[...c.scheduleDays].sort((a,b)=>((a+1)%7)-((b+1)%7)),start:c.classStartMinute,end:c.classEndMinute,change:c.timeChange?timeChangeText(c.timeChange):'',open:c.admissionOpen}};
+}
+/**
+ * The Class routine page is drawn from the same batches as the courses (owner, 2026-12-17): its first routine section
+ * becomes a live weekly timetable of the batches shown on the website. Typed routine cards stay in the data, unseen.
+ */
+function applyBatchRoutine(page:SitePage,courses:PublicCourse[]):SitePage{
+ const target=page.sections.slice().sort((a,b)=>a.order-b.order).find(s=>s.kind==='routine');
+ if(!target)return page;
+ const running=courses.filter(c=>c.status!=='completed'&&c.status!=='cancelled');
+ return {...page,sections:page.sections.map(s=>s===target?{...s,content:{...(s.content??{}),batchRoutine:true},items:running.map((c,i)=>routineItem(c,i))}:s)};
+}
 export function applyBatchCourses(page:SitePage,courses:PublicCourse[]|null):SitePage{
+ if(courses!==null&&page.slug==='class-routine')return applyBatchRoutine(page,courses);
  if(courses===null||(page.slug!=='courses'&&page.slug!=='home'))return page;
  const all=courses.map((c,i)=>courseItem(c,i));
  const featured=courses.some(c=>c.featured)?courses.filter(c=>c.featured).map(c=>c.id):all.map(c=>c.id);
