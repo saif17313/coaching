@@ -1,16 +1,26 @@
 import type {SiteItem,SitePage} from '@/server/website/public-site';
 
 /** Batches the Website Admin chose to show ("Courses on website"), as course cards. Presentation fields only. */
-export type PublicCourse={id:string;name:string;subject:string;level:string;session:string;description:string;coverMediaId:string|null;scheduleDays:number[];classStartMinute:number|null;classEndMinute:number|null;startsOn:string|null;endsOn:string|null;admissionOpen:boolean;status:string;featured:boolean;order:number;monthlyFeeMinor:number|null;admissionFeeMinor:number|null};
+export type PublicCourse={id:string;name:string;subject:string;level:string;session:string;description:string;coverMediaId:string|null;scheduleDays:number[];classStartMinute:number|null;classEndMinute:number|null;startsOn:string|null;endsOn:string|null;admissionOpen:boolean;status:string;featured:boolean;order:number;monthlyFeeMinor:number|null;admissionFeeMinor:number|null;timeChange?:TimeChange|null};
+/** A running or coming class time change of the batch (from the Teacher portal's time change for a date range). */
+export type TimeChange={from:string;to:string;startMinute:number;endMinute:number;scheduleDays:number[]|null};
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const clockText=(m:number)=>{const h=Math.floor(m/60),mm=m%60,ap=h>=12?'PM':'AM';return `${((h+11)%12)+1}:${String(mm).padStart(2,'0')} ${ap}`;};
 const monthText=(iso:string|null)=>{if(!iso||!/^\d{4}-\d{2}/.test(iso))return '';const [y,m]=iso.split('-').map(Number);return new Date(Date.UTC(y,m-1,1)).toLocaleString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});};
+const dayText=(iso:string)=>{const [y,m,d]=iso.split('-').map(Number);return new Date(Date.UTC(y,m-1,d)).toLocaleString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});};
+/** "1–31 Mar: 8:30 PM–10:00 PM" (or "28 Feb – 6 Mar: …"). */
+export function timeChangeText(t:TimeChange){
+ const same=t.from.slice(0,7)===t.to.slice(0,7);
+ const range=t.from===t.to?dayText(t.from):same?`${Number(t.from.slice(8))}–${dayText(t.to)}`:`${dayText(t.from)} – ${dayText(t.to)}`;
+ const days=t.scheduleDays?.length?' ('+[...t.scheduleDays].sort((a,b)=>((a+1)%7)-((b+1)%7)).map(d=>DAYS[d]).join(', ')+')':'';
+ return `New time ${range}: ${clockText(t.startMinute)}–${clockText(t.endMinute)}${days}`;
+}
 const taka=(minor:number|null)=>minor===null?'':'৳'+Math.round(minor/100).toLocaleString('en-IN');
 export function courseItem(c:PublicCourse,order:number):SiteItem{
  const days=[...c.scheduleDays].sort((a,b)=>((a+1)%7)-((b+1)%7)).map(d=>DAYS[d]).join(', ');
  const time=c.classStartMinute!==null&&c.classEndMinute!==null?`${clockText(c.classStartMinute)}–${clockText(c.classEndMinute)}`:'';
  const span=[monthText(c.startsOn),monthText(c.endsOn)].filter(Boolean).join(' – ');
- const features=[c.monthlyFeeMinor!==null?`Monthly fee ${taka(c.monthlyFeeMinor)}`:'',c.admissionFeeMinor?`Admission fee ${taka(c.admissionFeeMinor)}`:'',c.session?`Session ${c.session}`:'',c.admissionOpen?'Admission open':'Admission closed'].filter(Boolean);
+ const features=[c.timeChange?timeChangeText(c.timeChange):'',c.monthlyFeeMinor!==null?`Monthly fee ${taka(c.monthlyFeeMinor)}`:'',c.admissionFeeMinor?`Admission fee ${taka(c.admissionFeeMinor)}`:'',c.session?`Session ${c.session}`:'',c.admissionOpen?'Admission open':'Admission closed'].filter(Boolean);
  const description=c.description.trim()||[c.subject,c.level].filter(Boolean).join(' · ');
  return {id:c.id,order,title:c.name,description,mediaId:c.coverMediaId,url:null,metadata:{target:c.level,examType:c.subject,schedule:[days,time].filter(Boolean).join(' · '),duration:span,features}};
 }

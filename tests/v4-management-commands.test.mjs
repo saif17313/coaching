@@ -149,4 +149,7 @@ test('student break commands validate strictly',()=>{
  assert.deepEqual(parseCommand('notice-withdraw',{id},op).args,{p_id:id,p_operation_id:op});
  assert.deepEqual(parseRead(TEACHER_READS,'notice-deliveries',new URLSearchParams({noticeId:id})).args,{p_notice_id:id});
  assert.equal(parseRead(TEACHER_READS,'notices',new URLSearchParams({})).rpc,'coaching_notices');
+ assert.equal(parseRead(STUDENT_READS,'my-updates',new URLSearchParams({})).rpc,'coaching_student_my_updates');
+ assert.throws(()=>parseRead(STUDENT_READS,'my-updates',new URLSearchParams({studentId:id})),'a Student reads only their own updates');
+ assert.equal(TEACHER_READS['my-updates'],undefined);
 });

@@ -109,6 +109,7 @@ export const STUDENT_READS={
  'attendance-summary':{rpc:'coaching_attendance_summary',keys:[],args:()=>({p_student_id:null})},
  'id-card':{rpc:'coaching_student_id_card',keys:[],args:()=>({p_student_id:null})},
  'my-alerts':{rpc:'coaching_my_alerts',keys:[],args:()=>({})},
+ 'my-updates':{rpc:'coaching_student_my_updates',keys:[],args:()=>({})},
 };
 
 export function parseRead(table,action,query){

@@ -91,6 +91,14 @@ async function withSubmittedReviews(page:SitePage):Promise<SitePage>{
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const str=(v:unknown,max:number)=>typeof v==='string'?v.slice(0,max):'';
 const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?v:null;
+const DAY=/^\d{4}-\d{2}-\d{2}$/;
+function timeChange(v:unknown):PublicCourse['timeChange']{
+ if(!v||typeof v!=='object')return null;const t=v as Record<string,unknown>;
+ const s=num(t.startMinute),e=num(t.endMinute);
+ if(typeof t.from!=='string'||typeof t.to!=='string'||!DAY.test(t.from)||!DAY.test(t.to)||s===null||e===null||s<0||e>1440||e<=s)return null;
+ const days=Array.isArray(t.scheduleDays)?t.scheduleDays.filter((x):x is number=>Number.isInteger(x)&&x>=0&&x<=6):null;
+ return {from:t.from,to:t.to,startMinute:s,endMinute:e,scheduleDays:days&&days.length?days:null};
+}
 /** null when the database could not answer (then the page keeps its own cards); [] when no batch is chosen. */
 export async function publicCourses():Promise<PublicCourse[]|null>{
  const d=await rpc('coaching_public_courses',{});
@@ -100,7 +108,7 @@ export async function publicCourses():Promise<PublicCourse[]|null>{
   return [{id:r.id,name:str(r.name,160),subject:str(r.subject,120),level:str(r.level,80),session:str(r.session,80),description:str(r.description,2000),
    coverMediaId:typeof r.coverMediaId==='string'&&UUID.test(r.coverMediaId)?r.coverMediaId:null,scheduleDays:Array.isArray(r.scheduleDays)?r.scheduleDays.filter((x):x is number=>Number.isInteger(x)&&x>=0&&x<=6):[],
    classStartMinute:num(r.classStartMinute),classEndMinute:num(r.classEndMinute),startsOn:typeof r.startsOn==='string'?r.startsOn:null,endsOn:typeof r.endsOn==='string'?r.endsOn:null,
-   admissionOpen:r.admissionOpen===true,status:str(r.status,20),featured:r.featured===true,order:num(r.order)??0,monthlyFeeMinor:num(r.monthlyFeeMinor),admissionFeeMinor:num(r.admissionFeeMinor)}];});
+   admissionOpen:r.admissionOpen===true,status:str(r.status,20),featured:r.featured===true,order:num(r.order)??0,monthlyFeeMinor:num(r.monthlyFeeMinor),admissionFeeMinor:num(r.admissionFeeMinor),timeChange:timeChange(r.timeChange)}];});
 }
 async function withBatchCourses(page:SitePage):Promise<SitePage>{
  if(page.slug!=='courses'&&page.slug!=='home')return page;

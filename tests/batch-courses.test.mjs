@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyBatchCourses} from '../src/components/website/batch-courses.ts';
+import {applyBatchCourses,courseItem,timeChangeText} from '../src/components/website/batch-courses.ts';
 
 const manual={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',order:0,title:'Typed course card',description:'',mediaId:null,url:null};
 const page=slug=>({schemaVersion:1,slug,revision:1,title:slug,seoTitle:'',seoDescription:'',sections:[
@@ -26,4 +26,12 @@ test('chosen batches become the course cards; featured ones go on the homepage',
 test('when the database cannot say which batches are chosen, the page is left as it was',()=>{
  const p=page('courses');assert.equal(applyBatchCourses(p,null),p);
  const other=page('about');assert.equal(applyBatchCourses(other,[]),other);
+});
+
+test('a running or coming time change is the first line on the course card',()=>{
+ assert.equal(timeChangeText({from:'2027-03-01',to:'2027-03-31',startMinute:1230,endMinute:1320,scheduleDays:null}),'New time 1–31 Mar: 8:30 PM–10:00 PM');
+ assert.equal(timeChangeText({from:'2027-02-28',to:'2027-03-06',startMinute:540,endMinute:600,scheduleDays:[2,0]}),'New time 28 Feb – 6 Mar: 9:00 AM–10:00 AM (Sun, Tue)');
+ const b=batch('b2b2b2b2-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+ assert.match(courseItem({...b,timeChange:{from:'2027-03-01',to:'2027-03-31',startMinute:1230,endMinute:1320,scheduleDays:null}},0).metadata.features[0],/^New time 1–31 Mar/);
+ assert.equal(courseItem(b,0).metadata.features[0],'Monthly fee ৳1,500');
 });

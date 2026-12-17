@@ -1,0 +1,43 @@
+/* Phase 8: Student notices, breaks, changed classes and fee lines (teal / navy / gold on ivory). */
+.su-dash{display:grid;gap:8px;margin:0 0 14px}
+.su-notice{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:start;padding:11px 12px;border-radius:16px;border:1px solid #d6e9e6;background:linear-gradient(135deg,#fff,#f1faf8);box-shadow:0 10px 24px -22px #0b2a3a}
+.su-notice.is-class_off,.su-notice.is-batch_off{border-color:#f1dba8;background:linear-gradient(135deg,#fffdf7,#fff4dc)}
+.su-notice.is-break{border-color:#d9d2ef;background:linear-gradient(135deg,#fff,#f5f2fd)}
+.su-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;font-weight:900;font-size:17px;color:#fff;background:linear-gradient(135deg,#0a6f68,#0b4a5c)}
+.is-class_off .su-icon,.is-batch_off .su-icon{background:#b7791f}.is-break .su-icon{background:#5b4a99}
+.su-notice strong{display:block;font-size:14.5px;line-height:1.35;color:#0b2a3a}
+.su-notice small{display:block;font-size:12.5px;color:#4d6b7b;margin-top:1px}
+.su-notice p{margin:6px 0 0;font-size:13px;line-height:1.5;color:#26424f;white-space:pre-line}
+.su-notice button,.su-changes button{min-height:36px;border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:12.5px;background:#fff;color:#0a6f68;box-shadow:0 2px 0 #cfe5df;cursor:pointer;white-space:nowrap}
+.su-changes{padding:11px 12px;border-radius:16px;border:1px solid #dcebed;background:#fff}
+.su-changes h4{margin:0 0 6px;font-size:13.5px;color:#0b2a3a}
+.su-changes ul,.su-week ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.su-changes li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;color:#26424f}
+.su-changes li b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.su-changes li em,.su-week li em{font-style:normal;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;background:#e6f4f1;color:#0a6f68;white-space:nowrap}
+.su-changes li.is-off em,.su-week li.is-off em{background:#fde8e5;color:#b3392b}
+.su-changes button{margin-top:8px}
+.su-week{margin:0 0 14px;padding:12px;border-radius:16px;border:1px solid #dcebed;background:#fff}
+.su-week h3,.su-bills h3{margin:0 0 8px;font-size:15px;color:#0b2a3a}
+.su-week h3 small,.su-bills h3 small{font-size:11.5px;font-weight:600;color:#6b8592;margin-left:6px}
+.su-week li{display:grid;grid-template-columns:minmax(92px,auto) minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 9px;border-radius:11px;background:#f6fbfa;font-size:13px;color:#26424f}
+.su-week li.is-off .su-time{text-decoration:line-through;color:#9aa9b1}
+.su-week li.is-changed{background:#fff8e8}.su-week li.is-changed em{background:#fff0cc;color:#8a5a00}
+.su-week li.is-break{opacity:.6}
+.su-date{font-weight:700}
+.su-badge{display:inline-block;margin:0 0 8px;padding:4px 10px;border-radius:999px;background:#efeafc;color:#4a3a8a;font-weight:800;font-size:12.5px}
+.su-lock{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:center;margin:0 0 14px;padding:12px;border-radius:16px;border:1px solid #d9d2ef;background:linear-gradient(135deg,#fff,#f5f2fd)}
+.su-lock>span{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#5b4a99;font-size:17px}
+.su-lock strong{display:block;font-size:14px;color:#2d2457}.su-lock p{margin:2px 0 0;font-size:12.5px;color:#4d4478}
+.su-bills{display:grid;gap:8px;margin:0 0 14px}
+.su-bill{padding:11px 12px;border-radius:16px;border:1px solid #dcebed;background:#fff;box-shadow:0 10px 24px -22px #0b2a3a}
+.su-bill header{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px}
+.su-bill header strong{font-size:14px;color:#0b2a3a}.su-bill header span{font-size:12px;color:#6b8592}
+.su-bill dl{margin:0;display:grid;gap:3px}
+.su-bill dl>div{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#26424f}
+.su-bill dt{margin:0}.su-bill dd{margin:0;font-variant-numeric:tabular-nums;font-weight:700}
+.su-adj{color:#0a6f68!important}.su-adj.is-refund{color:#8a5a00!important}.su-adj.is-break,.su-adj.is-break_refund{color:#5b4a99!important}
+.su-total{border-top:1px dashed #cfe0e3;padding-top:4px;margin-top:2px;font-weight:800}
+.su-zero{margin:6px 0 0;font-size:12.5px;font-weight:800;color:#0a6f68}
+.student-inbox-count{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:5px;padding:0 5px;border-radius:999px;background:#c8932e;color:#fff;font-size:11px;font-weight:900;line-height:1}
+@media (max-width:520px){.su-notice{grid-template-columns:34px minmax(0,1fr)}.su-notice button{grid-column:2;justify-self:start}.su-icon{width:34px;height:34px}}
