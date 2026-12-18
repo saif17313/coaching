@@ -9,6 +9,7 @@ import {dhakaToday} from './TeacherAttendance';
 import './v4-workspace.css';
 import './office-finance.css';
 import {MonthPicker} from './MonthPicker';
+import {StudentFace} from './ProfileAvatar';
 
 type Method='cash'|'mobile_banking'|'bank';
 const METHODS:{id:Method;label:string;bn:string}[]=[{id:'cash',label:'Cash',bn:'নগদ'},{id:'mobile_banking',label:'bKash / Nagad',bn:'মোবাইল ব্যাংকিং'},{id:'bank',label:'Bank',bn:'ব্যাংক'}];
@@ -53,7 +54,7 @@ function StudentPicker({onPick}:{onPick:(id:string)=>void}){
   {busy&&<div className="v4-skeleton" aria-hidden="true"/>}
   {!busy&&q.trim().length>=2&&hits.length===0&&!error&&<p className="v4-empty">No Student found. Try the Student number or a phone number.</p>}
   <ul className="v4-rows" aria-label="Search results">{hits.map(h=><li key={h.studentId}><button type="button" className="v4-row v4-row-button of-hit" onClick={()=>onPick(h.studentId)}>
-   <span className="of-initial" aria-hidden="true">{h.name.slice(0,1)}</span>
+   <StudentFace studentId={h.studentId} name={h.name} size={40}/>
    <span className="v4-row-name"><strong>{h.name}</strong><small>{h.studentNumber||'No number'}{h.className?' · '+h.className:''}{h.accountStatus!=='active'?' · '+h.accountStatus:''}</small></span>
    <span className="of-due">{BigInt(h.outstandingMinor)>0n?<><b>{taka(h.outstandingMinor)}</b><small>due</small></>:<small>No dues</small>}{h.pendingClaims>0&&<small className="of-warn">{h.pendingClaims} report{h.pendingClaims>1?'s':''} waiting</small>}</span>
   </button></li>)}</ul>

@@ -1,0 +1,39 @@
+/* Payments → Paid / not paid by month. Mobile first, compact rows; teal / navy / gold on ivory. */
+.mfs{display:grid;gap:14px}
+.mfs-filters{flex-wrap:wrap}
+.mfs-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:900px){.mfs-summary{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mfs-big{display:grid;gap:2px;padding:12px 14px;border-radius:16px;background:#fff;border:1px solid #dcebe7;border-top:4px solid #0a5f5a;min-width:0}
+.mfs-big.is-good{border-top-color:#119a6b}.mfs-big.is-bad{border-top-color:#c2463b}
+.mfs-big small{color:#5a7682;font-weight:700;font-size:.78rem}
+.mfs-big strong{font-size:1.45rem;color:#0b2c40;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}
+.mfs-big span{color:#5a7682;font-size:.78rem}
+.mfs-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.mfs-bn{font-weight:600;opacity:.75;font-size:.78rem}
+.mfs-list{list-style:none;margin:0;padding:0;display:grid}
+.mfs-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"face who money" "face badge act";gap:4px 12px;align-items:center;padding:12px 6px;border-bottom:1px solid #e6efec;border-left:4px solid transparent}
+.mfs-row:last-child{border-bottom:0}
+.mfs-row.is-unpaid{border-left-color:#d9574b}.mfs-row.is-partial{border-left-color:#d89a2b}.mfs-row.is-paid{border-left-color:#18a172}
+.mfs-row>:first-child{grid-area:face}
+.mfs-who{grid-area:who;display:grid;min-width:0}
+.mfs-name{font-weight:800;color:#0b2c40;text-align:left;background:none;border:0;padding:0;font:inherit;font-weight:800;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+strong.mfs-name{cursor:default}
+button.mfs-name:hover{text-decoration:underline}
+.mfs-who small{color:#5a7682;font-size:.78rem}
+.mfs-batch{justify-self:start;margin-top:2px;padding:1px 8px;border-radius:99px;background:#eef6f4;color:#0a5f5a!important;font-weight:700;font-size:.72rem!important}
+.mfs-money{grid-area:money;display:grid;justify-items:end;text-align:right}
+.mfs-money strong{font-variant-numeric:tabular-nums;color:#0b2c40}
+.mfs-money small{color:#5a7682;font-size:.74rem}
+.mfs-badge{grid-area:badge;justify-self:start;padding:2px 10px;border-radius:99px;font-size:.74rem;font-weight:800;background:#eef2f4;color:#4e6474}
+.mfs-badge[data-tone=paid]{background:#e3f6ee;color:#0d7a54}.mfs-badge[data-tone=unpaid]{background:#fde9e6;color:#a8352b}.mfs-badge[data-tone=partial]{background:#fdf2dc;color:#8a5a06}
+.mfs-act{grid-area:act;justify-self:end}
+.mfs-act .portal-primary{min-height:36px;padding:4px 14px}
+@media(min-width:900px){
+ .mfs-row{grid-template-columns:44px minmax(0,1.6fr) minmax(0,1fr) 190px 96px;grid-template-areas:"face who money badge act";padding:10px 8px}
+ .mfs-badge{justify-self:center}
+}
+.mfs-page{display:grid;gap:14px}
+.mfs-switch{justify-self:start;max-width:100%;overflow-x:auto}
+.mfs-ledger-who{display:flex;gap:10px;align-items:center}.mfs-ledger-who>div{display:grid}
+.mfs-switch button{padding:0 16px}
+.mfs .mfs-who .mfs-name{font-weight:800;color:#0b2c40}

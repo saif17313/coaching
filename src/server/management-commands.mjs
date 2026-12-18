@@ -55,6 +55,11 @@ export const TEACHER_READS={
  'review-inbox':{rpc:'coaching_review_inbox',keys:['status','limit','offset'],args:q=>({p_status:filter(q,'status',v=>['pending','approved','rejected','hidden'].includes(v)),...page(q,50)})},
  'material-scope':{rpc:'coaching_material_scope_read',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
  'student-overview':{rpc:'coaching_student_overview',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
+ 'month-fee-status':{rpc:'coaching_month_fee_status',keys:['period','batchId','status','q','limit','offset'],args:q=>({
+  p_period:filter(q,'period',v=>PERIOD.test(v)),p_batch_id:optionalUuid(q,'batchId'),
+  p_status:filter(q,'status',v=>['','paid','due','partial','unpaid','not_billed','waived','break','off'].includes(v)),p_search:filter(q,'q',search).trim(),...page(q,200)})},
+ 'student-faces':{rpc:'coaching_student_faces',keys:['ids'],args:q=>{const ids=filter(q,'ids',v=>v.length<=200*37);const list=ids?ids.split(','):[];
+  if(!list.length||list.length>200||!list.every(isUuid))fail(400,'INVALID_FILTER');return {p_student_ids:[...new Set(list.map(v=>v.toLowerCase()))]};}},
  'payment-ledger':{rpc:'coaching_teacher_payment_ledger',keys:['period','batchId','status','method','q','studentId','limit','offset'],args:q=>({
   p_period:filter(q,'period',v=>v===''||/^\d{4}$/.test(v)||PERIOD.test(v)),p_batch_id:optionalUuid(q,'batchId'),
   p_status:filter(q,'status',v=>['','paid','partial','unpaid','waived','overdue','refunded'].includes(v)),
@@ -103,6 +108,7 @@ export const TEACHER_READS={
 
 export const STUDENT_READS={
  'exam-history':{rpc:'coaching_student_exam_history',keys:[],args:()=>({})},
+ 'my-face':{rpc:'coaching_student_faces',keys:[],args:()=>({p_student_ids:null})},
  sessions:sessionRange,
  syllabus:{rpc:'coaching_batch_syllabus_progress',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
  'batch-profile':{rpc:'coaching_batch_profile',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},

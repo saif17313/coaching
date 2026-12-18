@@ -131,3 +131,15 @@ test('class session reads are range-checked and commands validate exact data key
  assert.equal(parseCommand('session-generate',{batchId:id,from:'2026-11-01',to:'2026-11-30'},op).rpc,'coaching_generate_class_sessions');
  rejects(()=>parseCommand('session-generate',{batchId:id,from:'2026-11-01',to:'2027-02-01'},op),'INVALID_INPUT');
 });
+
+test('month fee status and Student faces reads',()=>{
+ const r=parseRead(TEACHER_READS,'month-fee-status',q({period:'2026-12',batchId:id,status:'due',q:' rah ',limit:'100',offset:'0'}));
+ assert.deepEqual(r,{rpc:'coaching_month_fee_status',args:{p_period:'2026-12',p_batch_id:id,p_status:'due',p_search:'rah',p_limit:100,p_offset:0}});
+ rejects(()=>parseRead(TEACHER_READS,'month-fee-status',q({period:''})),'INVALID_FILTER');
+ rejects(()=>parseRead(TEACHER_READS,'month-fee-status',q({period:'2026-12',status:'overdue'})),'INVALID_FILTER');
+ assert.deepEqual(parseRead(TEACHER_READS,'student-faces',q({ids:`${id},${op},${id}`})).args,{p_student_ids:[id,op]});
+ rejects(()=>parseRead(TEACHER_READS,'student-faces',q({ids:'x'})),'INVALID_FILTER');
+ rejects(()=>parseRead(TEACHER_READS,'student-faces',q({})),'INVALID_FILTER');
+ assert.deepEqual(parseRead(STUDENT_READS,'my-face',q({})),{rpc:'coaching_student_faces',args:{p_student_ids:null}});
+ rejects(()=>parseRead(STUDENT_READS,'month-fee-status',q({period:'2026-12'})),'UNKNOWN_ACTION');
+});

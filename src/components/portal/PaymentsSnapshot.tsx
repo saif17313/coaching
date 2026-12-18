@@ -24,6 +24,6 @@ export function PaymentsSnapshot({onOpen}:{onOpen:(id:string)=>void}){
   <div className="pay-snap-grid">{tiles.map(([label,value,hint,target,tone])=><button key={label} type="button" className={'pay-tile'+(tone?' is-'+tone:'')} onClick={()=>target&&onOpen(target)}>
    <small>{label}</small><strong>{value}</strong>{hint&&<span>{hint}</span>}</button>)}</div>
   {error&&<p className="studio-hint">{error}</p>}
-  <div className="pay-snap-actions"><button type="button" className="portal-primary" onClick={()=>onOpen('collect')}>৳ Collect a payment</button><button type="button" className="portal-secondary" onClick={()=>onOpen('ledger')}>See all payments & receipts</button></div>
+  <div className="pay-snap-actions"><button type="button" className="portal-primary" onClick={()=>onOpen('collect')}>৳ Collect a payment</button><button type="button" className="portal-secondary" onClick={()=>onOpen('ledger')}>Who paid this month · কে দিয়েছে / বাকি</button></div>
  </section>;
 }

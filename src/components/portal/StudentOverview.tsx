@@ -7,6 +7,7 @@ import {teacherCommand} from '@/client/teacher-management.mjs';
 import {StudentFeeGrid} from './StudentFeeGrid';
 import {StudentBreaks,breakText} from './StudentBreaks';
 import './student-overview.css';
+import {StudentFace} from './ProfileAvatar';
 
 type Counts={present:number;late:number;absent:number;excused:number};
 type BatchRow=Counts&{batchId:string;enrollmentId?:string;studentNumber?:string|null;name:string;code:string;batchStatus:string;enrollmentStatus:string;requestedAt:string;decidedAt:string|null;outstandingMinor:string};
@@ -101,7 +102,7 @@ export function BatchRoster({batchId,onOpen,fallback=[]}:{batchId:string;onOpen:
    {rows.length>6&&<label className="so-search"><span className="sr-only">Search Students in this batch</span><PortalIcon name="search" size={16}/><input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Name or Student ID"/></label>}
    <div className="so-chips" role="group" aria-label="Enrollment status">{(['active','pending','all'] as const).map(k=><button key={k} type="button" aria-pressed={show===k} onClick={()=>setShow(k)}>{k==='all'?'All':ENROLL[k]} <small>{counts[k]}</small></button>)}</div>
    {shown.length?<ul className="so-roster-list">{shown.map(r=>{const p=rate(r);return <li key={r.studentId}><button type="button" onClick={()=>onOpen(r.studentId,r.fullName)}>
-    <span className="so-avatar" aria-hidden="true">{r.fullName.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase()}</span>
+    <StudentFace studentId={r.studentId} name={r.fullName} size={36}/>
     <span className="so-main"><strong>{r.fullName}</strong><small>{r.admissionRoll??'ID pending'}{r.enrollmentStatus!=='active'?' · '+(ENROLL[r.enrollmentStatus]??r.enrollmentStatus):''}{r.onBreak&&<span className="so-break" title={breakText(currentPeriod(),r.breakUntil??null)}>On break</span>}</small></span>
     {!limited&&<span className="so-roster-stats"><b data-tone={p===null?'none':p>=80?'good':p>=60?'mid':'low'}>{p===null?'—':p+'%'}</b>{due(r.outstandingMinor)?<small className="so-due">{minorToBDT(r.outstandingMinor)}</small>:<small>Clear</small>}</span>}
     <span className="so-chev" aria-hidden="true">›</span></button></li>;})}</ul>

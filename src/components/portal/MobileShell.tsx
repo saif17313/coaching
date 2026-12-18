@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {managementRead} from '@/client/management-api';
 import {PortalIcon} from './PortalPrimitives';
-import {ProfileAvatar} from './ProfileAvatar';
+import {StudentFace} from './ProfileAvatar';
 import './mobile-shell.css';
 import './portal-app.css';
 import './portal-mobile.css';
@@ -54,7 +54,7 @@ export function MoreSheet({role,pages,groupOf,tab,onNavigate,onWebsite,onLogout,
   <label className="msheet-search"><span className="sr-only">Search pages{role==='teacher'?' and Students':''}</span>
    <input ref={input} type="search" inputMode="search" placeholder={role==='teacher'?'Search pages, Student name, ID or phone':'Search pages'} value={q} onChange={e=>setQ(e.target.value)}/></label>
   {hits.length>0&&<section aria-label="Students"><h4 className="msheet-h">Students</h4><ul className="msheet-list">{hits.map(h=><li key={h.id}><button type="button" onClick={()=>{onOpenStudent?.(h.id);onClose();}}>
-   <ProfileAvatar src={h.photo} name={h.name} size={32}/><span><b>{h.name||'Student'}</b><small>{h.roll}</small></span></button></li>)}</ul></section>}
+   <StudentFace studentId={h.id} name={h.name} size={32}/><span><b>{h.name||'Student'}</b><small>{h.roll}</small></span></button></li>)}</ul></section>}
   {groups.map(g=><section key={g} aria-label={g}><h4 className="msheet-h">{g}</h4><ul className="msheet-grid">{shown.filter(p=>groupOf(p)===g).map(p=><li key={p.id}>
    <button type="button" className={tab===p.id?'is-on':''} aria-current={tab===p.id?'page':undefined} onClick={()=>{onNavigate(p.id);onClose();}}><PortalIcon name={p.id} size={20}/><span>{p.label}</span></button></li>)}</ul></section>)}
   {!shown.length&&!hits.length&&<p className="studio-hint">Nothing matches “{q}”.</p>}

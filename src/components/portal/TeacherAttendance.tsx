@@ -3,7 +3,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {clock,friendlyError,managementCommand,managementRead} from '@/client/management-api';
 import {cameraErrorText,scanFeedback,startScanner,studentTokenFrom,type ScannerError,type ScannerHandle} from '@/client/qr-scanner';
 import {PortalScreen} from './PortalScreen';
-import {ProfileAvatar} from './ProfileAvatar';
+import {StudentFace} from './ProfileAvatar';
 import './v4-workspace.css';
 
 type Status='present'|'late'|'absent'|'excused';
@@ -22,7 +22,6 @@ const ORDER:Status[]=['present','late','absent','excused'];
 export const dhakaToday=()=>new Date(Date.now()+6*3600000).toISOString().slice(0,10);
 const dayLabel=(iso:string)=>new Date(iso+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
 const shiftDay=(iso:string,d:number)=>new Date(Date.parse(iso+'T00:00:00Z')+d*86400000).toISOString().slice(0,10);
-const photo=(r:{studentId:string;photoMediaId:string|null})=>r.photoMediaId?`/api/v1/teacher/students/${r.studentId}/photo`:null;
 const sessionTitle=(s:SessionRow)=>`${s.batch}${s.subject?' · '+s.subject:''}`;
 const timeRange=(s:SessionRow)=>`${clock(s.startMinute)}–${clock(s.endMinute)}`;
 const OUTCOME:Record<string,string>={recorded:'Recorded',duplicate:'Already recorded — no change',finalized:'This class is finalized — use the roster to correct',not_eligible:'Not eligible for this class',outside_window:'Outside the check-in time for this class',no_session:'No class today for this Student',choose_session:'Choose the class'};
@@ -112,7 +111,7 @@ function RosterPanel({roster,onChanged}:{roster:Roster;onChanged:()=>void}){
   {rows.length===0&&<div className="portal-empty"><h3>No eligible Students</h3><p>Only Students actively enrolled in this batch on the class date appear here.</p></div>}
   <ul className="v4-rows">{shown.map(r=>{const st=effective(r);const changed=pending[r.studentId]!==undefined&&pending[r.studentId]!==r.status;
    return <li key={r.studentId} className={'v4-row'+(changed?' is-changed':'')+(st?' has-'+st:'')}>
-    <ProfileAvatar src={photo(r)} name={r.name} size={40}/>
+    <StudentFace studentId={r.studentId} name={r.name} size={40}/>
     <div className="v4-row-name"><strong>{r.name}</strong><small>{r.studentNumber||'—'}{r.onLeave&&<em className="v4-tag">On leave</em>}{r.source==='qr'&&r.status&&<em className="v4-tag">QR</em>}{!r.eligible&&<em className="v4-tag">Not currently enrolled</em>}</small></div>
     <div className="v4-pal" role="radiogroup" aria-label={`Attendance for ${r.name}`}>{ORDER.map(o=><button key={o} type="button" role="radio" aria-checked={st===o} aria-label={`${STATUS_META[o].label} (${STATUS_META[o].bn})`} title={STATUS_META[o].label}
      className={'v4-pal-btn is-'+o+(st===o?' is-on':'')} onClick={()=>set(r.studentId,o)}>{STATUS_META[o].short}</button>)}</div>
@@ -172,7 +171,7 @@ function ScanPanel({sessionId,settings,session,onSession}:{sessionId:string|null
    <label>Camera not available? Paste the card link<input value={manual} onChange={e=>setManual(e.target.value)} placeholder="https://…/verify/student/…" autoComplete="off"/></label><button className="portal-secondary">Check</button></form>
   {error&&<div className="portal-alert" role="alert">{error}</div>}
   <ol className="v4-results" aria-live="polite" aria-label="Recent scans">{results.map(r=><li key={r.id} className={'v4-result is-'+r.outcome}>
-   <ProfileAvatar src={photo(r.student)} name={r.student.name} size={44}/>
+   <StudentFace studentId={r.student.studentId} name={r.student.name} size={44}/>
    <div><strong>{r.student.name}</strong><small>{r.student.studentNumber}{r.session?' · '+sessionTitle(r.session):''}</small>
     <span className="v4-result-text">{OUTCOME[r.outcome]}{r.status?` — ${STATUS_META[r.status].label} (${STATUS_META[r.status].bn})`:''}{r.reason&&REASON[r.reason]?` ${REASON[r.reason]}`:''}</span></div></li>)}</ol>
   {choice&&<div className="v4-sheet-backdrop"><div className="v4-sheet" role="dialog" aria-modal="true" aria-labelledby="choose-title">

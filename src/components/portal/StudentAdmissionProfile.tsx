@@ -6,6 +6,7 @@ import {MAX_UPLOAD_BYTES,readApiJson} from '@/client/api-response.mjs';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import Image from 'next/image';
 import {ProfileAvatar} from './ProfileAvatar';
+import {useMyFace,useStudentFace} from '@/client/student-faces';
 import {RoundPhotoPreview} from './RoundPhotoPreview';
 import {StudentWorkflowPanel} from './StudentWorkflowPanel';
 import {StudentLifecyclePanel} from './StudentLifecyclePanel';
@@ -49,13 +50,14 @@ export function StudentAdmissionProfile({role,studentId,onClose,onAssignBatch,on
   pending.current=true;setBusy(true);setError('');
   try{const response=await fetch('/api/v1/teacher/website/media/upload',{method:'POST',headers:{'Content-Type':file.type,'x-musa-ui':'1','Idempotency-Key':crypto.randomUUID(),'x-media-id':crypto.randomUUID(),'x-media-alt':'Student profile photograph'},body:file});const body=await readApiJson(response);if(!response.ok||!body.success||typeof body.data?.id!=='string')throw Error(body.error?.code??'PHOTO_UPLOAD_FAILED');setFields(previous=>({...previous,photoMediaId:body.data.id}));setNotice('Photo uploaded privately. Save the profile to assign it to this Student.');}catch(e){setError((e as Error).message);}finally{pending.current=false;setBusy(false);}
  }
+ const face=useStudentFace(role==='teacher'?profile?.id:null),ownFace=useMyFace(role==='student'),gender=(role==='teacher'?face:ownFace)?.gender;
  const photo=fields.photoMediaId,photoUrl=photo?(role==='teacher'?`/api/v1/teacher/website/media/${photo}/preview`:'/api/v1/student/profile-photo'):null;
  return <section className="portal-panel admission-profile" aria-label={role==='teacher'?'Student admission and full profile':'Your admission and profile'}>
   <div className="studio-editor-head student-profile-header-premium">
    <div className="student-profile-identity">
     {previewFile&&<RoundPhotoPreview file={previewFile} name={profile?.fullName} onUse={file=>{setPreviewFile(null);void upload(file);}} onCancel={()=>setPreviewFile(null)}/>}
     <div className="student-avatar-large">
-     <ProfileAvatar key={(photo??'none')+':'+(profile?.id??'student')} src={photoUrl} name={profile?.fullName??'Student'} size={96} zoomable caption={profile?.admissionRoll??undefined}/>
+     <ProfileAvatar key={(photo??'none')+':'+(profile?.id??'student')} src={photoUrl} name={profile?.fullName??'Student'} size={96} zoomable caption={profile?.admissionRoll??undefined} gender={gender}/>
      {role==='teacher'&&<label className="student-avatar-edit-badge" title="Upload student photograph"><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={event=>{const file=event.target.files?.[0];if(file)setPreviewFile(file);event.target.value='';}}/><span aria-hidden="true">📷</span></label>}
     </div>
     <div>
