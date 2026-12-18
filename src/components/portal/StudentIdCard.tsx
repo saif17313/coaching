@@ -2,22 +2,25 @@
 import {useEffect,useMemo,useState} from 'react';
 import {friendlyError,managementCommand,managementRead} from '@/client/management-api';
 import {qrSvg} from '@/shared/qr.mjs';
+import {placeholderFor,useMyFace,useStudentFace,type Face} from '@/client/student-faces';
 import './v4-workspace.css';
 
-type Card={studentId:string;name:string;studentNumber:string;className:string;token:string;photoMediaId?:string|null;issuedAt:string|null;institution:string;lifecycle?:string;accountStatus?:string;
+type Card={gender?:string;hasPhoto?:boolean;studentId:string;name:string;studentNumber:string;className:string;token:string;photoMediaId?:string|null;issuedAt:string|null;institution:string;lifecycle?:string;accountStatus?:string;
  batches:{id:string;name:string;code:string;level:string}[];settings:{cardTitle:string;validityNote:string;publicVerification:boolean}};
 
 export const verifyUrl=(token:string)=>`${window.location.origin}/verify/student/${token}`;
 export const PHOTO_PLACEHOLDER='/brand/student-placeholder.svg';
-/** Staff see the stored photo; a Student sees their own; without a photo the card shows the placeholder. */
-export const cardPhoto=(card:{photoMediaId?:string|null},role:'teacher'|'student')=>role==='student'?'/api/v1/student/profile-photo':card.photoMediaId?`/api/v1/teacher/website/media/${card.photoMediaId}/preview`:PHOTO_PLACEHOLDER;
+/** Staff see the stored photo; a Student sees their own; without a photo the card shows the male / female / neutral
+ * placeholder by the gender on the admission form. */
+export const cardPhoto=(card:{photoMediaId?:string|null;hasPhoto?:boolean;gender?:string},role:'teacher'|'student')=>role==='student'?(card.hasPhoto===false?placeholderFor(card.gender):'/api/v1/student/profile-photo'):card.photoMediaId?`/api/v1/teacher/website/media/${card.photoMediaId}/preview`:placeholderFor(card.gender);
 
-export function IdCardFace({card,photo=PHOTO_PLACEHOLDER}:{card:Pick<Card,'name'|'studentNumber'|'className'|'token'|'institution'|'batches'|'settings'>;photo?:string}){
+export function IdCardFace({card,photo=PHOTO_PLACEHOLDER}:{card:Pick<Card,'name'|'studentNumber'|'className'|'token'|'institution'|'batches'|'settings'|'gender'>;photo?:string}){
+ const fallback=placeholderFor(card.gender);
  const svg=useMemo(()=>typeof window==='undefined'?'':qrSvg(verifyUrl(card.token),{label:`Verification QR for ${card.name}`}),[card.token,card.name]);
  return <div className="v4-idcard" role="group" aria-label={`Student ID card for ${card.name}`}>
   <div className="v4-idcard-main">
    <div><div className="v4-idcard-inst">{card.institution||'Student ID'}</div><div className="v4-idcard-title">{card.settings.cardTitle||'Student ID Card'}</div></div>
-   <div className="v4-idcard-person">{/* eslint-disable-next-line @next/next/no-img-element */}<img className="v4-idcard-photo" src={photo} alt={`${card.name||'Student'} photo`} onError={e=>{if(!e.currentTarget.src.endsWith(PHOTO_PLACEHOLDER))e.currentTarget.src=PHOTO_PLACEHOLDER;}}/>
+   <div className="v4-idcard-person">{/* eslint-disable-next-line @next/next/no-img-element */}<img className="v4-idcard-photo" src={photo} alt={`${card.name||'Student'} photo`} onError={e=>{if(!e.currentTarget.src.endsWith(fallback))e.currentTarget.src=fallback;}}/>
     <div><div className="v4-idcard-name">{card.name||'Student'}</div><div className="v4-idcard-id">{card.studentNumber||'—'}</div>
     <div className="v4-idcard-meta">{[card.className,card.batches.map(b=>b.name).join(', ')].filter(Boolean).join(' · ')}</div></div></div>
    {card.settings.validityNote&&<div className="v4-idcard-meta">{card.settings.validityNote}</div>}
@@ -27,8 +30,8 @@ export function IdCardFace({card,photo=PHOTO_PLACEHOLDER}:{card:Pick<Card,'name'
 }
 
 /** Renders the card to a PNG (canvas) for download/sharing on phones. */
-async function loadPhoto(src:string):Promise<CanvasImageSource|null>{
- for(const url of [src,PHOTO_PLACEHOLDER]){try{const r=await fetch(url,{credentials:'same-origin',cache:'no-store'});if(!r.ok)continue;const b=await r.blob();
+async function loadPhoto(src:string,fallback=PHOTO_PLACEHOLDER):Promise<CanvasImageSource|null>{
+ for(const url of [src,fallback]){try{const r=await fetch(url,{credentials:'same-origin',cache:'no-store'});if(!r.ok)continue;const b=await r.blob();
   if(b.type==='image/svg+xml'){const img=new Image();img.src=URL.createObjectURL(b);await img.decode();return img;}return await createImageBitmap(b);}catch{}}
  return null;
 }
@@ -39,7 +42,7 @@ async function cardPng(card:Card,photo:string):Promise<Blob>{
  const font=(px:number,weight=600)=>`${weight} ${px*scale}px "Noto Sans Bengali", system-ui, sans-serif`;
  g.fillStyle='#f3e3b8';g.font=font(10,700);g.fillText((card.institution||'Student ID').toUpperCase().slice(0,40),14*scale,24*scale);
  g.fillStyle='#ffffffcc';g.font=font(9);g.fillText(card.settings.cardTitle||'Student ID Card',14*scale,38*scale);
- const pic=await loadPhoto(photo),px=14*scale,py=86*scale,ps=62*scale;
+ const pic=await loadPhoto(photo,placeholderFor(card.gender)),px=14*scale,py=86*scale,ps=62*scale;
  g.save();g.beginPath();g.arc(px+ps/2,py+ps/2,ps/2,0,Math.PI*2);g.clip();if(pic){const iw=(pic as {width:number}).width,ih=(pic as {height:number}).height,k=Math.max(ps/iw,ps/ih);g.drawImage(pic,px+(ps-iw*k)/2,py+(ps-ih*k)*.28,iw*k,ih*k);}else{g.fillStyle='#cfe7e2';g.fillRect(px,py,ps,ps);}g.restore();
  const tx=84*scale;g.fillStyle='#fff';g.font=font(15,800);g.fillText(card.name.slice(0,24),tx,108*scale);
  g.font=font(13,700);g.fillText(card.studentNumber,tx,128*scale);
@@ -54,7 +57,7 @@ export function printCards(cards:Card[],role:'teacher'|'student'='teacher'){
  const abs=(u:string)=>u.startsWith('http')?u:window.location.origin+u;
  const win=window.open('','_blank');if(!win)return;
  const html=cards.map(card=>`<div class="card"><div class="main"><div><div class="inst">${esc(card.institution||'Student ID')}</div><div class="title">${esc(card.settings.cardTitle||'Student ID Card')}</div></div>
-  <div class="person"><img class="photo" src="${esc(abs(cardPhoto(card,role)))}" alt="" onerror="this.onerror=null;this.src='${esc(abs(PHOTO_PLACEHOLDER))}'"><div><div class="name">${esc(card.name)}</div><div class="id">${esc(card.studentNumber)}</div><div class="meta">${esc([card.className,card.batches.map(b=>typeof b==='string'?b:b.name).join(', ')].filter(Boolean).join(' · '))}</div></div></div>
+  <div class="person"><img class="photo" src="${esc(abs(cardPhoto(card,role)))}" alt="" onerror="this.onerror=null;this.src='${esc(abs(placeholderFor(card.gender)))}'"><div><div class="name">${esc(card.name)}</div><div class="id">${esc(card.studentNumber)}</div><div class="meta">${esc([card.className,card.batches.map(b=>typeof b==='string'?b:b.name).join(', ')].filter(Boolean).join(' · '))}</div></div></div>
   ${card.settings.validityNote?`<div class="meta">${esc(card.settings.validityNote)}</div>`:''}</div><div class="qr">${qrSvg(verifyUrl(card.token))}</div></div>`).join('');
  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Student ID cards</title><style>
  @page{size:A4;margin:10mm}body{margin:0;font-family:"Noto Sans Bengali",system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -68,7 +71,9 @@ const esc=(s:string)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 
 /** Student ID card with print/download. Teachers can also revoke or reissue the QR. */
 export function StudentIdCardPanel({studentId,role}:{studentId?:string;role:'teacher'|'student'}){
- const [card,setCard]=useState<Card|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[version,setVersion]=useState(0),[busy,setBusy]=useState(false),[reason,setReason]=useState('');
+ const [loaded,setCard]=useState<Card|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[version,setVersion]=useState(0),[busy,setBusy]=useState(false),[reason,setReason]=useState('');
+ const staffFace=useStudentFace(role==='teacher'?studentId:null),myFace=useMyFace(role==='student'),face=role==='teacher'?staffFace:myFace;
+ const card=useMemo(()=>loaded&&{...loaded,gender:face?.gender??'',hasPhoto:face?.hasPhoto},[loaded,face]);
  useEffect(()=>{const c=new AbortController();managementRead<Card>('id-card',role==='teacher'?{studentId}:{},role,c.signal).then(d=>{if(!c.signal.aborted){setCard(d);setError('');}}).catch(e=>{if(!c.signal.aborted)setError(friendlyError((e as Error).message));});return()=>c.abort();},[studentId,role,version]);
  async function download(){if(!card)return;try{const blob=await cardPng(card,cardPhoto(card,role));const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`student-id-${card.studentNumber||'card'}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}catch{setError('The card image could not be created on this device. Use Print instead.');}}
  async function token(action:'revoke'|'reissue'){if(!card)return;if(reason.trim().length<3){setError('Add a short reason (for example: card lost).');return;}
@@ -95,7 +100,8 @@ export function StudentIdCardPanel({studentId,role}:{studentId?:string;role:'tea
 export function BulkIdCards({batches}:{batches:{id:string;name:string}[]}){
  const [batchId,setBatchId]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[count,setCount]=useState<number|null>(null);
  async function run(){setBusy(true);setError('');try{const d=await managementRead<{institution:string;settings:Card['settings'];cards:{studentId:string;name:string;studentNumber:string;className:string;token:string;photoMediaId?:string|null;batches:string[]}[]}>('id-cards',{batchId,limit:200,offset:0});
-  setCount(d.cards.length);if(d.cards.length)printCards(d.cards.map(c=>({...c,issuedAt:null,institution:d.institution,settings:d.settings,batches:c.batches.map(n=>({id:'',name:n,code:'',level:''}))})));}
+  const faces:Record<string,Face>=d.cards.length?await managementRead<Record<string,Face>>('student-faces',{ids:d.cards.map(c=>c.studentId).join(',')}).catch(()=>({})):{};
+  setCount(d.cards.length);if(d.cards.length)printCards(d.cards.map(c=>({...c,gender:faces[c.studentId]?.gender??'',issuedAt:null,institution:d.institution,settings:d.settings,batches:c.batches.map(n=>({id:'',name:n,code:'',level:''}))})));}
   catch(e){setError(friendlyError((e as Error).message));}finally{setBusy(false);}}
  return <div className="v4-manual"><label>Print ID cards for<select value={batchId} onChange={e=>setBatchId(e.target.value)}><option value="">All active Students</option>{batches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
   <button type="button" className="portal-primary" disabled={busy} onClick={()=>void run()}>{busy?'Preparing…':'Print A4 sheet'}</button>

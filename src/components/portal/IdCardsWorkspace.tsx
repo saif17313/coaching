@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {friendlyError,managementRead} from '@/client/management-api';
-import {ProfileAvatar} from './ProfileAvatar';
+import {StudentFace} from './ProfileAvatar';
 import {BulkIdCards,StudentIdCardPanel} from './StudentIdCard';
 import {STATUS_META} from './TeacherAttendance';
 import {GuardianSharePanel} from './GuardianAlerts';
@@ -31,7 +31,7 @@ export function IdCardsWorkspace({batches}:{batches:{id:string;name:string}[]}){
   {selected?<><button type="button" className="portal-secondary" onClick={()=>setSelected(null)}>← All Students</button><StudentIdCardPanel studentId={selected} role="teacher"/><StudentAttendanceSummary studentId={selected}/><GuardianSharePanel studentId={selected} studentName={list.find(s=>s.id===selected)?.fullName??'Student'}/><AccessCodePanel studentId={selected} studentName={list.find(s=>s.id===selected)?.fullName??'Student'}/><StudentAdmissionForm key={selected} studentId={selected}/></>
    :<><label className="v4-search"><span className="sr-only">Search Students</span><input type="search" placeholder="Search name, Student ID or phone" value={q} onChange={e=>setQ(e.target.value)}/></label>
     <ul className="v4-rows">{list.map(s=><li key={s.id}><button type="button" className="v4-row v4-row-button" onClick={()=>setSelected(s.id)}>
-     <ProfileAvatar src={s.photoMediaId?`/api/v1/teacher/students/${s.id}/photo`:null} name={s.fullName} size={40}/>
+     <StudentFace studentId={s.id} name={s.fullName} size={40}/>
      <span className="v4-row-name"><strong>{s.fullName||'Unnamed Student'}</strong><small>{s.admissionRoll} · {s.className||'Class not set'}{s.lifecycleStatus!=='active'&&<em className="v4-tag">{s.lifecycleStatus}</em>}</small></span></button></li>)}</ul></>}
  </div>;
 }

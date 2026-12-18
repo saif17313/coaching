@@ -6,6 +6,8 @@ import {currentPeriod,managementRead,periodLabel,taka} from '@/client/management
 import {PortalScreen} from './PortalScreen';
 import {CollectionCounter} from './OfficeFinance';
 import {MonthPicker} from './MonthPicker';
+import {MonthFeeStatus} from './MonthFeeStatus';
+import {StudentFace} from './ProfileAvatar';
 
 type Payment={id:string;amountMinor:string;method:'cash'|'bank'|'mobile_banking';reference:string;createdAt:string;receiptNumber:string|null};
 type Row={dueId:string;period:string;dueOn:string;label:string;batchId:string;batchName:string;batchCode:string;studentId:string;studentName:string;admissionRoll:string|null;amountMinor:string;paidMinor:string;waivedMinor:string;refundedMinor:string;correctedMinor:string;outstandingMinor:string;status:'paid'|'partial'|'unpaid'|'waived';overdue:boolean;payments:Payment[]};
@@ -22,8 +24,23 @@ export async function openReceipt(paymentId:string){
  const url=URL.createObjectURL(await response.blob());window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 
+type LedgerProps={studentId?:string;batchId?:string;initialBatch?:string;batches?:{id:string;name:string}[];compact?:boolean;onOpenStudent?:(id:string)=>void};
+/** Payments page: "Paid / not paid" for a month (every Student, all batches or one) and the full payment history.
+ * One Student's or one batch's embedded ledger shows the history only. */
+export function TeacherPaymentLedger(props:LedgerProps){
+ const [view,setView]=useState<'month'|'history'>('month');
+ if(props.studentId||props.batchId||props.compact)return <PaymentHistory {...props}/>;
+ return <div className="mfs-page">
+  <div className="v4-segment mfs-switch" role="tablist" aria-label="Payments view">
+   <button type="button" role="tab" aria-selected={view==='month'} className={view==='month'?'is-on':''} onClick={()=>setView('month')}>Paid / not paid by month · মাসিক</button>
+   <button type="button" role="tab" aria-selected={view==='history'} className={view==='history'?'is-on':''} onClick={()=>setView('history')}>Payment history & receipts</button>
+  </div>
+  {view==='month'?<MonthFeeStatus batches={props.batches??[]} initialBatch={props.initialBatch} onOpenStudent={props.onOpenStudent}/>:<PaymentHistory {...props}/>}
+ </div>;
+}
+
 /** Teacher-wide (or one Student's) tuition ledger: every monthly due with its separate payments and receipts. */
-export function TeacherPaymentLedger({studentId,batchId:fixedBatch,initialBatch,batches=[],compact=false}:{studentId?:string;batchId?:string;initialBatch?:string;batches?:{id:string;name:string}[];compact?:boolean}){
+function PaymentHistory({studentId,batchId:fixedBatch,initialBatch,batches=[],compact=false}:LedgerProps){
  const [period,setPeriod]=useState(studentId?'':currentPeriod()),[batchId,setBatchId]=useState(fixedBatch??initialBatch??''),[status,setStatus]=useState(''),[method,setMethod]=useState(''),[search,setSearch]=useState(''),[query,setQuery]=useState(''),[offset,setOffset]=useState(0);
  const [data,setData]=useState<Ledger|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[reload,setReload]=useState(0),[open,setOpen]=useState(''),[paying,setPaying]=useState<Row|null>(null),[notice,setNotice]=useState('');
  const limit=compact?20:50;
@@ -48,7 +65,7 @@ export function TeacherPaymentLedger({studentId,batchId:fixedBatch,initialBatch,
   {error&&<div className="premium-error" role="alert">{error} <button className="portal-secondary" onClick={()=>setReload(v=>v+1)}>Retry</button></div>}
   <div className="premium-surface premium-directory-surface" aria-busy={loading}>
    {loading&&!data?<div className="portal-loading" role="status"><span className="portal-spinner"/>Loading payment history…</div>:data?.rows.length?<div className="premium-table-wrap" tabIndex={0} role="region" aria-label="Payment records"><table className="premium-table mgmt-ledger-table"><thead><tr>{!studentId&&<th>Student</th>}<th>Month / batch</th><th>Total fees</th><th>Paid</th><th>Remaining due</th><th>Status</th><th>Actions</th></tr></thead>
-    <tbody>{data.rows.map(r=><Fragment key={r.dueId}><tr>{!studentId&&<td><strong>{r.studentName}</strong><small>{r.admissionRoll??'Student ID unavailable'}</small></td>}<td>{periodLabel(r.period)}<small>{r.batchName} · due {r.dueOn}</small></td><td>{taka(r.amountMinor)}{r.waivedMinor!=='0'&&<small>waived {taka(r.waivedMinor)}</small>}</td><td>{taka(r.paidMinor)}<small>{r.payments.length} payment(s)</small></td><td><strong>{taka(r.outstandingMinor)}</strong></td>
+    <tbody>{data.rows.map(r=><Fragment key={r.dueId}><tr>{!studentId&&<td><div className="mfs-ledger-who"><StudentFace studentId={r.studentId} name={r.studentName} size={34}/><div><strong>{r.studentName}</strong><small>{r.admissionRoll??'Student ID unavailable'}</small></div></div></td>}<td>{periodLabel(r.period)}<small>{r.batchName} · due {r.dueOn}</small></td><td>{taka(r.amountMinor)}{r.waivedMinor!=='0'&&<small>waived {taka(r.waivedMinor)}</small>}</td><td>{taka(r.paidMinor)}<small>{r.payments.length} payment(s)</small></td><td><strong>{taka(r.outstandingMinor)}</strong></td>
      <td><span className="premium-badge" data-status={STATUS[r.status].tone}>{STATUS[r.status].label}</span>{r.overdue&&<small className="mgmt-overdue">Overdue</small>}</td>
      <td><div className="premium-table-actions">{r.status!=='paid'&&r.status!=='waived'&&<button className="portal-primary" onClick={()=>setPaying(r)}>Record payment</button>}<button className="portal-secondary" aria-expanded={open===r.dueId} onClick={()=>setOpen(open===r.dueId?'':r.dueId)}>{open===r.dueId?'Hide':'Payments'}</button></div></td></tr>
      {open===r.dueId&&<tr className="mgmt-ledger-detail"><td colSpan={studentId?6:7}>{r.payments.length?<ol>{r.payments.map((p,i)=><li key={p.id}><span>#{i+1} · {new Date(p.createdAt).toLocaleDateString('en-GB')} · {METHOD[p.method]}{p.reference?` · ${p.reference}`:''}</span><strong>{taka(p.amountMinor)}</strong><button className="portal-text-button" onClick={()=>void receipt(p.id)}>{p.receiptNumber?`Receipt ${p.receiptNumber}`:'Issue receipt'} ↗</button></li>)}</ol>:<p className="portal-muted">No payments yet for this month.</p>}{r.refundedMinor!=='0'&&<p className="mgmt-hint">Refunded {taka(r.refundedMinor)}</p>}</td></tr>}</Fragment>)}</tbody></table></div>
