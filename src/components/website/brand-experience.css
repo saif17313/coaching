@@ -138,8 +138,9 @@
 .tale-site[data-visual-style=premium] .tale-block-routine .tale-card-copy{padding:22px 26px;align-self:center}
 
 /* ── Materials: resource tiles with a folded corner ─────── */
+/* The card glow (premium-experience.css) sets inset:0 on the same ::after; the explicit inset keeps the fold top-right instead of over the label. */
 .tale-site[data-visual-style=premium] .tale-block-materials .tale-card{border-top:3px solid var(--ec-teal)}
-.tale-site[data-visual-style=premium] .tale-block-materials .tale-card:after{content:'';position:absolute;top:-3px;right:-1px;width:38px;height:38px;border-radius:0 20px 0 12px;background:linear-gradient(225deg,var(--ec-ivory) 50%,#e3dccb 50%);box-shadow:-3px 3px 8px -4px #0f274740;opacity:1;z-index:2}
+.tale-site[data-visual-style=premium] .tale-block-materials .tale-card:after{content:'';position:absolute;inset:-3px -1px auto auto;width:38px;height:38px;border-radius:0 20px 0 12px;background:linear-gradient(225deg,var(--ec-ivory) 50%,#e3dccb 50%);box-shadow:-3px 3px 8px -4px #0f274740;opacity:1;z-index:2}
 .tale-site[data-visual-style=premium] .tale-block-materials .tale-card-media{aspect-ratio:16/8;height:auto}
 .tale-site[data-visual-style=premium] .tale-block-materials .tale-card-media img{height:100%;object-fit:cover}
 .tale-site[data-visual-style=premium] .tale-block-materials .tale-card-index{display:inline-flex;position:absolute;top:14px;left:14px;z-index:2;padding:5px 10px;border-radius:8px;background:#fffffff0;color:var(--ec-navy);font:800 10px/1 var(--ec-sans);letter-spacing:.16em;box-shadow:0 6px 14px -8px #0f274780}
