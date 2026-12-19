@@ -57,3 +57,6 @@
 @media(prefers-reduced-motion:reduce){.wof-card,.wof-card *{animation:none!important;transition:none!important}.wof-card:hover{transform:none}}
 .tale-site[data-motion=off] .wof-card{animation:none}
 @media(max-width:640px){.wof{padding:60px 16px 64px}.wof-head p{font-size:15px}.wof-grid{margin-top:28px}.wof-card{padding:34px 20px 24px;border-radius:26px}.wof-photo{width:148px;height:148px}}
+
+/* Teacher-marked DEMO records always carry a visible label. */
+.wof-demo{margin-left:8px;padding:2px 8px;border-radius:999px;background:#fff4d6;color:#8a5a00;font-style:normal;font-size:.72em;font-weight:700;letter-spacing:.04em;text-transform:uppercase}

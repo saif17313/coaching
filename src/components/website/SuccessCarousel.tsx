@@ -13,7 +13,7 @@ const initials=(n:string)=>n.split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]
 function storyOf(item:SiteItem){
  const m=item.metadata??{};
  return {id:item.id,name:item.title.replace(/^\[SAMPLE\] /,''),highlight:text(m.achievement)||item.description.split('\n')[0],detail:text(m.achievement)?item.description:'',
-  institution:text(m.institution),exam:text(m.examType),year:text(m.year),verified:m.verified===true,sample:isPublishedSample(item)||m.demo===true,
+  institution:text(m.institution),exam:text(m.examType),year:text(m.year),verified:m.verified===true,sample:(isPublishedSample(item)?'sample':m.demo===true?'demo':false) as false|'sample'|'demo',
   photo:item.mediaId&&MEDIA_ID.test(item.mediaId)?item.mediaId:null};
 }
 
@@ -39,7 +39,7 @@ export function SuccessCarousel({items,intervalSeconds=5,motion=true}:{items:Sit
      <h3>{s.name}</h3>{s.institution&&<p className="sc-inst">{s.institution}</p>}
      <p className="sc-highlight"><span>{s.highlight}</span></p>
      {s.detail&&<p className="sc-detail">{s.detail}</p>}
-     <div className="sc-foot">{s.verified&&<span className="sc-verified">✓ Verified result</span>}{s.sample&&<span className="sc-sample">Sample · illustrative</span>}</div>
+     <div className="sc-foot">{s.verified&&<span className="sc-verified">✓ Verified result</span>}{s.sample&&<span className="sc-sample">{s.sample==='demo'?'Demo':'Sample · illustrative'}</span>}</div>
     </article>;})}
   </div>
   <div className="sc-controls"><button type="button" aria-label="Previous story" onClick={()=>go(-1)}>‹</button>
