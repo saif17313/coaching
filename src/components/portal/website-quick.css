@@ -45,3 +45,6 @@
 .context-cms.is-overview{height:auto}
 .context-cms.is-overview>*{flex-shrink:0}
 .context-cms.is-overview .cms-context-grid{min-height:560px}
+/* "Publish now" after a quick update that was saved into a page with other unpublished edits. */
+.wq-held{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:10px;padding:12px 14px;border-radius:14px;background:#fff8e6;border:1px solid #f1d58a}
+.wq-held p{margin:0;flex:1 1 240px;font-size:13.5px;color:#5b4a12}

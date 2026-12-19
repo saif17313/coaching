@@ -1,28 +1,59 @@
-/* Wall of Fame (monthly champions). Our navy + gold; 3D tilt on hover; transform/opacity only. */
-.wof{--wof-ink:var(--tale-ink,#102f41);--wof-gold:var(--ec-teal,#0e7c74);--wof-gold2:#9fd9cf;position:relative;padding:72px 20px 80px;text-align:center}
-.wof-head h2{margin:6px 0 8px;font:900 clamp(28px,4vw,44px)/1.1 var(--font-site-sans,Arial),sans-serif;color:var(--wof-ink)}
-.wof-head p{margin:0 auto;max-width:620px;color:#5b6b78}
-.wof-select{display:inline-block;margin-top:18px}
-.wof-select select{appearance:none;padding:10px 40px 10px 18px;border-radius:999px;border:1px solid var(--ec-line,#e6e0d2);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23102f41' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;font-weight:800;color:var(--wof-ink);box-shadow:0 8px 20px -14px #0b5f5a;cursor:pointer}
-.wof-period{display:flex;align-items:center;justify-content:center;gap:14px;margin:30px 0 6px}
-.wof-period span{width:60px;height:2px;background:linear-gradient(90deg,transparent,var(--wof-gold))}.wof-period span:last-child{transform:scaleX(-1)}
-.wof-period h3{margin:0;font:800 22px/1.2 var(--font-site-sans,Arial),sans-serif;color:var(--wof-ink)}
-.wof-context{margin:0 auto 6px;max-width:640px;color:#5b6b78;font-size:14px}
-.wof-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,320px));justify-content:center;gap:26px;margin-top:26px;perspective:1200px}
-.wof-card{--rx:0deg;--ry:0deg;position:relative;overflow:hidden;padding:30px 22px 22px;border-radius:26px;background:linear-gradient(170deg,#fff,var(--ec-ivory,#faf8f2));border:1px solid var(--ec-line,#e6e0d2);
- box-shadow:0 1px 0 #fff inset,0 26px 50px -32px #6b4a1366;transform:rotateX(var(--rx)) rotateY(var(--ry));transform-style:preserve-3d;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s;
- animation:wof-in .6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i) * 90ms)}
-.wof-card:hover{box-shadow:0 1px 0 #fff inset,0 36px 70px -34px #6b4a1399,0 0 0 1px #9fd9cf}
-.wof-trophy{position:absolute;right:16px;top:14px;width:64px;height:64px;color:#e6f4f1;transform:translateZ(10px)}
-.wof-photo{position:relative;width:118px;height:118px;margin:0 auto 14px;border-radius:50%;padding:4px;background:linear-gradient(145deg,#9fd9cf,var(--ec-teal,#0e7c74) 45%,var(--ec-teal-deep,#0b5f5a) 75%,#9fd9cf);box-shadow:0 12px 24px -12px #0b5f5a88;transform:translateZ(30px)}
-.wof-photo img,.wof-photo>span{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#fff7e6;font:800 36px/1 Georgia,serif;color:var(--wof-ink)}
-.wof-badge{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;color:#fff;background:var(--ec-teal-deep,#0b5f5a);box-shadow:0 6px 12px -6px #0b5f5a}
-.wof-level{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:800;color:#5b6b78}
-.wof-card h4{margin:6px 0 2px;font:800 20px/1.25 var(--font-site-sans,Arial),sans-serif;color:var(--wof-ink);transition:color .2s;transform:translateZ(20px)}
-.wof-card:hover h4{color:var(--wof-gold)}
-.wof-inst{margin:0;font-size:13px;color:#6b7b86}
-.wof-feat{display:grid;gap:3px;justify-items:center;margin-top:16px;padding:14px 12px;border-radius:16px;background:#e6f4f1;border:1px solid #cfe9e4;transform:translateZ(16px)}
-.wof-feat span{font-size:16px}.wof-feat strong{font-size:14px;color:var(--wof-ink)}.wof-feat small{font-size:12.5px;font-weight:800;color:var(--wof-gold)}
-@keyframes wof-in{from{opacity:0;transform:translateY(18px) rotateX(8deg)}}
-@media(prefers-reduced-motion:reduce){.wof-card{animation:none;transition:none;transform:none}}
-@media(max-width:640px){.wof{padding:52px 14px 56px}.wof-grid{gap:18px}}
+/* Wall of Fame (monthly champions), modelled on the reference site's "Wall Of Fame" (owner, 2026-12-19):
+   white rounded cards, a large round photo with a gold halo, a navy "Top Achiever" pill, a short achievement box.
+   Photo first, little text. Motion: staggered rise-in, lift + gold glow, photo zoom, trophy swing. transform/opacity only. */
+.wof{--wof-ink:var(--ec-navy,#0f2747);--wof-gold:var(--ec-gold,#c6a15b);--wof-gold-text:var(--ec-gold-text,#87652a);--wof-wash:#fffaf0;
+ position:relative;isolation:isolate;overflow:hidden;padding:88px 20px 96px;text-align:center;background:linear-gradient(180deg,#fffdf7,var(--wof-wash))}
+.wof:before{content:'';position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--wof-gold) 45%,transparent),transparent)}
+.wof-glow{position:absolute;z-index:-1;width:560px;height:560px;border-radius:50%;filter:blur(110px);pointer-events:none}
+.wof-glow-a{top:-12%;left:-12%;background:color-mix(in srgb,var(--wof-gold) 14%,transparent)}
+.wof-glow-b{bottom:-14%;right:-12%;background:color-mix(in srgb,var(--wof-ink) 7%,transparent)}
+.wof-head{max-width:760px;margin:0 auto}
+.wof-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;background:#fff;border:1px solid color-mix(in srgb,var(--wof-gold) 35%,transparent);
+ box-shadow:0 6px 18px -12px #87652a66;color:var(--wof-ink);font:800 12.5px/1 var(--ec-sans,system-ui),sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.wof-eyebrow svg{width:18px;height:18px;color:var(--wof-gold)}
+.wof-head h2{margin:18px 0 12px;font:800 clamp(34px,5.2vw,60px)/1.05 var(--ec-sans,system-ui),sans-serif;letter-spacing:-.025em;color:var(--wof-ink)}
+.wof-gold{background:linear-gradient(90deg,var(--wof-ink),var(--wof-gold) 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wof-head p{margin:0 auto;max-width:620px;font-size:17px;line-height:1.6;color:var(--ec-slate,#4b5a70)}
+.wof-select{position:relative;display:inline-block;margin-top:28px}
+.wof-select select{appearance:none;min-width:200px;padding:13px 56px 13px 30px;border-radius:999px;border:2px solid #eadfc4;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%230f2747' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 22px center;
+ font:800 17px/1.2 var(--ec-sans,system-ui),sans-serif;color:var(--wof-ink);box-shadow:0 6px 16px -12px #0f274740;cursor:pointer;transition:border-color .25s,box-shadow .25s}
+.wof-select select:hover{border-color:var(--wof-gold)}
+.wof-select select:focus-visible{outline:none;border-color:var(--wof-gold);box-shadow:0 0 0 5px color-mix(in srgb,var(--wof-gold) 22%,transparent)}
+.wof-period{display:flex;align-items:center;justify-content:center;gap:16px;margin:46px 0 4px}
+.wof-period span{width:64px;height:2px;background:linear-gradient(90deg,transparent,var(--wof-gold))}.wof-period span:last-child{transform:scaleX(-1)}
+.wof-period h3{margin:0;font:800 clamp(22px,2.6vw,30px)/1.2 var(--ec-sans,system-ui),sans-serif;color:var(--wof-ink)}
+.wof-context{margin:6px auto 0;max-width:640px;color:var(--ec-slate,#4b5a70);font-size:14.5px}
+.wof-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),360px));justify-content:center;gap:clamp(22px,3.4vw,48px);max-width:1180px;margin:40px auto 0}
+.wof-card{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:40px 26px 28px;border-radius:32px;background:#fff;
+ border:1px solid #efe6d0;box-shadow:0 8px 30px #0000000a;transition:transform .5s var(--ec-ease,cubic-bezier(.22,1,.36,1)),box-shadow .5s ease;
+ animation:wof-in .7s var(--ec-ease,cubic-bezier(.22,1,.36,1)) both;animation-delay:calc(var(--i) * 110ms)}
+.wof-card:hover{transform:translateY(-6px);box-shadow:0 22px 44px -10px color-mix(in srgb,var(--wof-gold) 30%,transparent)}
+.wof-corner{position:absolute;z-index:-1;top:0;right:0;width:190px;height:190px;border-bottom-left-radius:100%;background:linear-gradient(225deg,color-mix(in srgb,var(--wof-gold) 16%,transparent),transparent 70%);
+ transform-origin:top right;transition:transform .7s ease}
+.wof-card:hover .wof-corner{transform:scale(1.12)}
+.wof-trophy{position:absolute;z-index:-1;top:22px;right:22px;width:84px;height:84px;color:var(--wof-ink);opacity:.06;transition:transform .7s ease}
+.wof-card:hover .wof-trophy{transform:rotate(12deg)}
+.wof-photo{position:relative;flex:none;width:clamp(150px,15vw,176px);height:clamp(150px,15vw,176px);margin:0 0 30px}
+.wof-halo{position:absolute;inset:-6px;border-radius:50%;background:var(--wof-gold);filter:blur(20px);opacity:.22;transition:opacity .5s ease}
+.wof-card:hover .wof-halo{opacity:.45}
+.wof-frame{position:absolute;inset:0;border-radius:50%;overflow:hidden;border:6px solid #fff;background:#fffaf0;box-shadow:0 0 0 2px color-mix(in srgb,var(--wof-gold) 40%,transparent),0 18px 30px -18px #0f274780}
+.wof-frame img{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover;object-position:top;transition:transform .7s var(--ec-ease,cubic-bezier(.22,1,.36,1))}
+.wof-card:hover .wof-frame img{transform:scale(1.1)}
+.wof-frame>span{display:grid;place-items:center;width:100%;height:100%;font:700 46px/1 var(--ec-serif,Georgia),serif;color:var(--wof-ink);background:linear-gradient(140deg,#fff7e6,#f3ead3)}
+.wof-badge{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:7px 16px;border-radius:999px;
+ font:800 12px/1 var(--ec-sans,system-ui),sans-serif;color:#fff;background:var(--wof-ink);box-shadow:0 6px 14px -4px #0f27474d}
+.wof-badge span{color:#f3c55a}
+.wof-level{display:inline-block;padding:6px 14px;border-radius:12px;background:#fff8e6;border:1px solid color-mix(in srgb,var(--wof-gold) 25%,transparent);font:800 12px/1.2 var(--ec-sans,system-ui),sans-serif;color:var(--wof-ink)}
+.wof-card h4{margin:14px 0 4px;font:800 clamp(21px,2vw,26px)/1.2 var(--ec-sans,system-ui),sans-serif;letter-spacing:-.015em;color:var(--wof-ink);transition:color .3s;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wof-card:hover h4{color:var(--wof-gold-text)}
+.wof-inst{margin:0;font-size:14.5px;color:var(--ec-slate,#4b5a70);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.wof-feat{display:grid;gap:6px;justify-items:center;width:100%;margin-top:22px;padding:16px 14px;border-radius:18px;background:#fffdf8;border:1px solid #f0e6cf;box-shadow:0 1px 0 #fff inset}
+.wof-feat svg{width:22px;height:22px;color:var(--wof-gold)}
+.wof-feat strong{font:800 15px/1.35 var(--ec-sans,system-ui),sans-serif;color:var(--wof-ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wof-feat small{font-size:13.5px;font-weight:800;color:var(--wof-gold-text)}
+.wof .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@keyframes wof-in{from{opacity:0;transform:translateY(26px) scale(.97)}}
+@media(prefers-reduced-motion:reduce){.wof-card,.wof-card *{animation:none!important;transition:none!important}.wof-card:hover{transform:none}}
+.tale-site[data-motion=off] .wof-card{animation:none}
+@media(max-width:640px){.wof{padding:60px 16px 64px}.wof-head p{font-size:15px}.wof-grid{margin-top:28px}.wof-card{padding:34px 20px 24px;border-radius:26px}.wof-photo{width:148px;height:148px}}

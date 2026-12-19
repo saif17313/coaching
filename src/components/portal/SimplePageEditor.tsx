@@ -42,6 +42,9 @@ const ADDABLE:[string,string][]=[['rich-text','Text'],['cards','Cards'],['faq','
 // Every interior page banner has its own header form; the heading and short text above already cover its title and description.
 const PAGE_HERO_KEY:Record<string,string>={about:'ABOUT_HERO',courses:'COURSES_HERO',gallery:'GALLERY_HERO',results:'RESULTS_HERO',materials:'MATERIALS_HERO','academic-calendar':'CALENDAR_HERO','class-routine':'ROUTINE_HERO','news-events':'NEWS_EVENTS_HERO',reviews:'REVIEWS_HERO',contact:'CONTACT_HERO'};
 const HERO_DUPLICATES=new Set(['title','description','headline','name','role','organization','summary','email','phone','location','imageUrl','greeting','quote','heroStats','socialLinks']);
+// Typed fields that repeat the Heading / Short text inputs above. The website shows the Heading and Short text, so these are
+// hidden to keep one place to edit each line (owner, 2026-12-19: home banner edits did not show because a hidden twin won).
+const TEXT_DUPLICATES:Record<string,Set<string>>={HOME_HERO:new Set(['headline','description']),HOME_WHY_CHOOSE:new Set(['heading','description'])};
 function simpleSchema(schema:FieldSchema,also?:Set<string>):FieldSchema{
  if(schema.type==='object'&&schema.properties)return {...schema,properties:Object.fromEntries(Object.entries(schema.properties).filter(([key,field])=>!HIDDEN.has(key)&&!also?.has(key)&&!(field as {relation?:boolean}).relation).map(([key,field])=>[key,simpleSchema(field)]))};
  if(schema.type==='array'&&schema.items)return {...schema,items:simpleSchema(schema.items)};
@@ -170,7 +173,7 @@ function SimpleSection({page,section,media,busy,save,isHome,onUp,onDown,focused=
  const formKey=section.sectionKey??(section.kind==='hero'?PAGE_HERO_KEY[page.slug]:undefined);
  const form=formKey?CMS_FORMS[formKey]:undefined;
  const shared=HOME_SECTIONS.find((x:{key:string;selection?:string})=>x.key===section.sectionKey&&x.selection) as {source:string;label:string}|undefined;
- const fields=form?simpleSchema(form.section as FieldSchema,section.kind==='hero'&&formKey!=='HOME_HERO'?HERO_DUPLICATES:undefined):undefined,itemFields=form?simpleSchema(form.item as FieldSchema):undefined;
+ const fields=form?simpleSchema(form.section as FieldSchema,section.kind==='hero'&&formKey!=='HOME_HERO'?HERO_DUPLICATES:formKey?TEXT_DUPLICATES[formKey]:undefined):undefined,itemFields=form?simpleSchema(form.item as FieldSchema):undefined;
  const label=form?.label??KIND_LABEL[section.kind]??section.kind;
  const [open,setOpen]=useState(focused),[heading,setHeading]=useState(section.heading),[body,setBody]=useState(section.body),[content,setContent]=useState<Record<string,unknown>>(section.content??{});
  const [editing,setEditing]=useState<string|null>(null),[shown,setShown]=useState(section.visible);
