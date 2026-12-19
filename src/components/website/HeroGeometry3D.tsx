@@ -4,14 +4,16 @@ import {Canvas,useFrame} from '@react-three/fiber';
 import {Float,Sparkles} from '@react-three/drei';
 import {AdditiveBlending,BufferGeometry,Float32BufferAttribute,Line,LineBasicMaterial,type Group,type Mesh} from 'three';
 
-/** "Mathematics studio" hero scene: a slow trefoil knot halo behind the mentor portrait, Platonic solids drifting on
+/** "Mathematics studio" hero scene: a thin gilded ring behind the mentor portrait, Platonic solids drifting on
  * their own orbits, a unit circle with tick marks and a sine curve of light. Procedural geometry only, no assets. */
 const TEAL='#0d8a7d',DEEP='#0d5f63',NAVY='#163a5c',GOLD='#d8b06a';
 
 function Halo(){
- const knot=useRef<Mesh>(null);
- useFrame((_,delta)=>{if(knot.current){knot.current.rotation.z+=delta*.08;knot.current.rotation.y+=delta*.05;}});
- return <mesh ref={knot} position={[0,0,-1.6]} scale={1.05}><torusKnotGeometry args={[1.9,.075,260,14,2,3]}/><meshPhysicalMaterial color={TEAL} metalness={.55} roughness={.22} clearcoat={1} clearcoatRoughness={.15} emissive={DEEP} emissiveIntensity={.25}/></mesh>;
+ // A thin gilded ring that stays behind the portrait. (Owner 2026-12-19: the earlier thick teal knot looped across
+ // the photo and read as a green smear beside the mentor's picture.)
+ const ring=useRef<Mesh>(null);
+ useFrame((_,delta)=>{if(ring.current)ring.current.rotation.z+=delta*.05;});
+ return <mesh ref={ring} position={[0,0,-2.2]} rotation={[.18,-.12,0]}><torusGeometry args={[2.25,.022,16,220]}/><meshPhysicalMaterial color={GOLD} metalness={.85} roughness={.25} clearcoat={1} transparent opacity={.6}/></mesh>;
 }
 
 function UnitCircle(){
@@ -27,7 +29,7 @@ function UnitCircle(){
 function SineWave({lite}:{lite:boolean}){
  // A THREE.Line object (the JSX <line> tag clashes with the SVG element type).
  const wave=useMemo(()=>{const g=new BufferGeometry(),pts:number[]=[];const n=lite?90:180;for(let i=0;i<=n;i++){const x=-4.2+i/n*8.4;pts.push(x,Math.sin(x*1.6)*.45,0);}g.setAttribute('position',new Float32BufferAttribute(pts,3));
-  const l=new Line(g,new LineBasicMaterial({color:TEAL,transparent:true,opacity:.85,blending:AdditiveBlending}));l.position.set(0,-2.15,.4);l.rotation.z=-.06;return l;},[lite]);
+  const l=new Line(g,new LineBasicMaterial({color:GOLD,transparent:true,opacity:.45,blending:AdditiveBlending}));l.position.set(0,-2.75,-.6);l.rotation.z=-.06;return l;},[lite]);
  const ref=useRef<Line>(null);
  useFrame(state=>{if(ref.current)ref.current.position.x=Math.sin(state.clock.elapsedTime*.25)*.4;});
  return <primitive ref={ref} object={wave}/>;
@@ -58,7 +60,7 @@ export default function HeroGeometry3D({active,lite,pointer}:{active:boolean;lit
   <ambientLight intensity={.65}/>
   <hemisphereLight args={['#ffffff','#0d3b4a',1.3]}/>
   <directionalLight position={[3,4,5]} intensity={2.4} color="#fff1dc"/>
-  <pointLight position={[-4,-2,3]} intensity={16} color={TEAL}/>
+  <pointLight position={[-4,-2,3]} intensity={8} color="#fff1dc"/>
   <Rig pointer={pointer}><Halo/><UnitCircle/><SineWave lite={lite}/><Solids lite={lite}/></Rig>
   {!lite&&<Sparkles count={50} scale={[7,5,3]} size={2.2} speed={.3} color={GOLD} opacity={.6}/>}
  </Canvas>;

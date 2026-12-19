@@ -44,6 +44,7 @@ import './studio-effects.css';
 import './brand-experience.css';
 import './reference-polish.css';
 import './site-premium.css';
+import './center-align.css';
 // Loaded only on pages that show a calendar (it brings the motion library, ~165 KB).
 import {LazyAcademicCalendar as AcademicCalendar} from './LazyAcademicCalendar';
 import {MotionGate} from './MotionGate';

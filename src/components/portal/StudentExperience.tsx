@@ -2,7 +2,7 @@
 import {OnlinePayPanel} from './OnlinePayPanel';
 import {StudentAlerts} from './StudentAlerts';
 import {StudentUpdates} from './StudentUpdates';
-import {ClassSessionsPanel} from './ClassSessions';
+import {StudentRoutineHub} from './StudentRoutineHub';
 import {StudentProgressPanel} from './StudentPerformanceCharts';
 import {PortalScreen} from './PortalScreen';
 import {StudentExamHistory} from './StudentAcademicRecord';
@@ -15,12 +15,12 @@ import {studentRead,studentCommand,type StudentItem} from '@/client/student-expe
 
 type Mode='dashboard'|'batches'|'subjects'|'routine'|'assignments'|'exams'|'materials'|'announcements'|'results'|'progress'|'notifications'|'billing'|'dues'|'payments'|'profile'|'calendar';
 type RecordData=Record<string,unknown>;
-const batchesModes=new Set<Mode>(['subjects','routine','assignments','exams','materials','announcements']);
+const batchesModes=new Set<Mode>(['subjects','assignments','exams','materials','announcements']);
 const sections:{id:Mode;name:string;hint:string;symbol:string}[]=[
  {id:'dashboard',name:'Overview',hint:'Your next steps at a glance',symbol:'✦'},
  {id:'batches',name:'My batches',hint:'Your enrolled learning spaces',symbol:'▦'},
  {id:'subjects',name:'Subjects',hint:'Courses and syllabus units',symbol:'◇'},
- {id:'routine',name:'Routine',hint:'Your weekly class schedule',symbol:'◷'},
+ {id:'routine',name:'Routine',hint:'Every class by batch and month, with dues, alerts and materials',symbol:'◷'},
  {id:'assignments',name:'Assignments',hint:'Read, submit and follow feedback',symbol:'↗'},
  {id:'exams',name:'Examinations',hint:'Published examination schedules',symbol:'✎'},
  {id:'materials',name:'Resources',hint:'Published learning materials',symbol:'▤'},
@@ -34,14 +34,12 @@ const sections:{id:Mode;name:string;hint:string;symbol:string}[]=[
  {id:'profile',name:'My full profile',hint:'Admission, guardian, academic and contact details',symbol:'☺'},
  {id:'calendar',name:'Calendar',hint:'Assignments and exams by date',symbol:'▦'}
 ];
-const weekdays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const str=(v:unknown)=>typeof v==='string'?v:'';
 const asObject=(v:unknown):RecordData=>v&&typeof v==='object'&&!Array.isArray(v)?v as RecordData:{};
 const list=(v:unknown):StudentItem[]=>Array.isArray(v)?v as StudentItem[]:Array.isArray(asObject(v).items)?asObject(v).items as StudentItem[]:[];
 const short=(v:string)=>v.slice(0,8);
 function showTime(v:unknown){return typeof v==='string'&&!Number.isNaN(Date.parse(v))?new Date(v).toLocaleString('en-BD',{dateStyle:'medium',timeStyle:'short'}):'—';}
 function minorMoney(v:unknown){if(typeof v!=='string'&&!Number.isSafeInteger(v))return '—';try{const n=BigInt(String(v));return `৳${(n<0n?'-':'')}${((n<0n?-n:n)/100n).toLocaleString('en-BD')}.${String((n<0n?-n:n)%100n).padStart(2,'0')}`;}catch{return '—';}}
-function clock(v:unknown){return Number.isSafeInteger(v)?`${String(Math.floor(Number(v)/60)).padStart(2,'0')}:${String(Number(v)%60).padStart(2,'0')}`:'—';}
 function Empty({title,detail}:{title:string;detail:string}){return <div className="student-zero"><span aria-hidden="true">✧</span><h3>{title}</h3><p>{detail}</p></div>;}
 function Loading(){return <div className="student-loading"><div className="portal-spinner"/> Loading your secure records…</div>;}
 function Tag({children}:{children:ReactNode}){return <span className="student-tag">{children}</span>;}
@@ -54,10 +52,10 @@ export function StudentExperience({mode,batchId,batchName,billPeriod,onNavigate,
  useEffect(()=>{if(mode!=='materials'||!batchId)return;let live=true;chapterIndex(batchId,'student').then(m=>{if(live)setChapters(m);}).catch(()=>{});return()=>{live=false;};},[mode,batchId]);
  const today=new Date();const [from,setFrom]=useState(()=>today.toISOString().slice(0,10)),[to,setTo]=useState(()=>new Date(today.getTime()+14*86400000).toISOString().slice(0,10));
  const spec=sections.find(x=>x.id===mode)||sections[0],requiresBatch=batchesModes.has(mode),hasBatch=!requiresBatch||!!batchId;
- const paged=['batches','subjects','routine','assignments','exams','materials','announcements','results','notifications'].includes(mode);
+ const paged=['batches','subjects','assignments','exams','materials','announcements','results','notifications'].includes(mode);
  useEffect(()=>{let cancelled=false;Promise.resolve().then(()=>{if(!cancelled){setLoading(true);setError('');setData(null);}});
   // The admission/profile view owns its verified reader and lifecycle. Never block it on the legacy profile endpoint.
-  if(['profile','billing','dues','payments'].includes(mode)){Promise.resolve().then(()=>{if(!cancelled){setData({});setLoading(false);}});return()=>{cancelled=true;};}
+  if(['profile','billing','dues','payments','routine'].includes(mode)){Promise.resolve().then(()=>{if(!cancelled){setData({});setLoading(false);}});return()=>{cancelled=true;};}
   if(!hasBatch){Promise.resolve().then(()=>{if(!cancelled)setLoading(false);});return()=>{cancelled=true;};}
   studentRead(mode,requiresBatch?batchId:'',{offset,limit:20,billPeriod,from,to}).then(value=>{if(!cancelled){setData(value);}}).catch(err=>{if(!cancelled)setError((err as Error).message);}).finally(()=>{if(!cancelled)setLoading(false);});
   return()=>{cancelled=true;};
@@ -88,9 +86,7 @@ export function StudentExperience({mode,batchId,batchName,billPeriod,onNavigate,
    {mode==='dashboard'&&<><StudentAlerts onNavigate={t=>onNavigate(t as Mode)}/><StudentUpdates mode="dashboard" onNavigate={t=>onNavigate(t as Mode)}/><div className="student-metric-grid">{Object.entries(asObject(record.counts)).map(([key,value])=><div key={key} className="student-metric"><span>{key.replace(/([A-Z])/g,' $1')}</span><strong>{String(value)}</strong></div>)}<div className="student-metric featured"><span>Outstanding balance</span><strong>{minorMoney(record.outstandingMinor)}</strong></div></div><StudentProgressPanel/><h3 className="student-subhead">Coming up</h3>{Array.isArray(record.upcoming)&&record.upcoming.length?<div className="student-items">{(record.upcoming as StudentItem[]).map(x=><article className="student-item" key={x.id}><Tag>{str(x.kind)}</Tag><div><h4>{str(x.title)}</h4><p>{showTime(x.at)}</p></div><button className="portal-secondary" onClick={()=>onNavigate(x.kind==='assignment'?'assignments':'exams')}>View ↗</button></article>)}</div>:<Empty title="Nothing scheduled" detail="Assignments and examinations will appear after your teacher publishes them."/>}</>}
    {mode==='batches'&&<div className="student-grid">{items.map(x=><article className="student-course" key={x.id}><span className="student-course-icon">▦</span><Tag>{str(x.code)}</Tag><h4>{str(x.name)}</h4><p>Active enrollment · Batch {short(x.id)}</p><button className="portal-primary" onClick={()=>{onSelectBatch(x.id);onNavigate('subjects');}}>Open learning space ↗</button></article>)}</div>}
    {mode==='subjects'&&<>{batchId&&<SyllabusPlanner key={batchId} batchId={batchId} readOnly role="student"/>}<div className="student-grid">{items.map(x=><article className="student-course" key={x.id}><Tag>{str(x.code)}</Tag><h4>{str(x.title)}</h4><p>Subject materials and syllabus</p><button className="portal-secondary" onClick={()=>{setSubject(x.id);setSyllabus([]);}}>View syllabus ↗</button></article>)}</div>{subject&&<div className="student-panel"><div className="student-panel-heading"><h3>Learning path</h3><button className="portal-secondary" onClick={()=>setSubject('')}>Close ×</button></div>{syllabusLoading?<Loading/>:syllabus.length?syllabus.map(x=><div className="student-syllabus-row" key={x.id}><span>{String(x.position).padStart(2,'0')}</span><strong>{str(x.title)}</strong></div>):<Empty title="No syllabus units" detail="Your teacher hasn't published a unit in this subject yet."/>}</div>}</>}
-   {mode==='routine'&&batchId&&<StudentUpdates mode="routine" batchId={batchId}/>}{mode==='materials'&&batchId&&<StudentUpdates mode="materials" batchId={batchId}/>}
-   {mode==='routine'&&batchId&&<ClassSessionsPanel key={batchId} batchId={batchId} role="student"/>}
-   {mode==='routine'&&<div className="student-grid">{items.map(x=><article className="student-record" key={x.id}><Tag>{weekdays[Number(x.dayOfWeek)]||'Class'}</Tag><h4>{clock(x.startMinute)} – {clock(x.endMinute)}</h4><p>{str(x.room)||'Room to be confirmed'}</p><small>Subject · {short(str(x.subjectId))}</small></article>)}</div>}
+   {mode==='routine'&&<StudentRoutineHub initialBatch={batchId} onNavigate={p=>onNavigate(p as Mode)}/>}{mode==='materials'&&batchId&&<StudentUpdates mode="materials" batchId={batchId}/>}
    {mode==='assignments'&&<div className="student-grid">{items.map(x=><article className="student-record" key={x.id}><Tag>{str(x.status)}</Tag><h4>{str(x.title)}</h4><p>Deadline: {showTime(x.dueAt)}</p><small>Maximum {String(x.maxPoints)} points</small><button className="portal-secondary" onClick={()=>void detail(x.id)}>Open assignment ↗</button></article>)}</div>}
    {mode==='exams'&&<StudentExamHistory batchId={batchId}/>}
    {mode==='materials'&&<div className="student-grid">{items.map(x=><article className="student-record" key={x.id}><Tag>{str(x.status)}</Tag><h4>{str(x.title)}</h4>{(()=>{const c=chapters.get(str(x.syllabusUnitId));return c?<span className="mat-chapter" data-done={c.completed||undefined}>📘 {c.subject} · {c.label}{c.completed?' · ✓ completed':''}</span>:null;})()}<p>{str(x.description)||'Course study material'}</p><small>{x.releaseAt?`Released ${showTime(x.releaseAt)}`:'Available now'}</small><p><a className="portal-secondary" download href={`/api/v1/student/materials/${x.id}/file`}>Download PDF</a></p></article>)}</div>}

@@ -1,9 +1,12 @@
 'use client';
 import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import {readApiJson} from '@/client/api-response.mjs';
 import {ProfileAvatar} from './ProfileAvatar';
 import {BrandSymbol} from '@/components/common/BrandSymbol';
 import {BrandMonogram} from '@/components/common/BrandMonogram';
+import {siteEditorial,siteSans} from '@/components/website/site-fonts';
+import './portal-login.css';
 import './portal-accessibility.css';
 import './premium-portal.css';
 import './management-parity.css';
@@ -99,7 +102,7 @@ const studentPages:PageDescriptor[]=[
  {id:'subjects',label:'Subjects & syllabus',category:'Learning',batch:true},
  {id:'assignments',label:'Assignments',category:'Learning',path:'/api/v1/student/batches/{batch}/assignments',batch:true},
  {id:'exams',label:'Exams',category:'Learning',path:'/api/v1/student/batches/{batch}/exams',batch:true},
- {id:'routine',label:'Routine',category:'Learning',path:'/api/v1/student/batches/{batch}/routine',batch:true},
+ {id:'routine',label:'My routine',category:'Learning'},
  {id:'calendar',label:'Calendar',category:'Learning'},
  {id:'materials',label:'Materials',category:'Learning',path:'/api/v1/student/batches/{batch}/materials',batch:true},
  {id:'announcements',label:'Announcements',category:'Learning',path:'/api/v1/student/batches/{batch}/announcements',batch:true},
@@ -162,9 +165,30 @@ function DataTable({data}:{data:unknown}){
  return <div className="portal-metric-grid">{Object.entries(obj(data)).slice(0,18).map(([key,value])=><div className="portal-metric" key={key}><small>{label(key)}</small>{typeof value==='object'&&value!==null?<div className="portal-metric-nested">{Object.entries(obj(value)).slice(0,10).map(([k,v])=><div key={k}><span>{label(k)}</span><b>{printable(v)}</b></div>)}</div>:<strong>{printable(value)}</strong>}</div>)}</div>;
 }
 function SignIn({onLogin}:{onLogin:(user:User)=>void}){
- const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[show,setShow]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError('');try{const x=obj(await api('/api/portal/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim(),password})}));if((x.role!=='teacher'&&x.role!=='student')||typeof x.userId!=='string')throw Error('Invalid session response');setPassword('');onLogin({role:x.role,userId:x.userId,mustChangePassword:x.mustChangePassword===true});}catch(err){setError((err as Error).message);}finally{setBusy(false);}}
- return <div className="portal-login-screen"><div className="portal-login-wrap"><div className="portal-login-aside"><Link href="/" className="portal-brand"><span className="portal-brand-mark"><BrandMonogram size={50} tile/></span><span>Basic Math<small>ACADEMIC CARE · STUDENT SUCCESS</small></span></Link><div className="portal-login-aside-content"><span className="portal-kicker">YOUR LEARNING SPACE</span><h1>Everything you need to move forward.</h1><p>One thoughtful workspace for teaching, learning and staying connected.</p><div className="portal-login-art"><span>✦</span><strong>Make room for progress.</strong><small>Learn · Grow · Achieve</small></div></div><small>Secure access. Real information. One connected experience.</small></div><div className="portal-login-form-panel"><div className="portal-login-mobile-brand"><BrandMonogram size={28} tile/> Basic Math</div><span className="portal-kicker">WELCOME BACK</span><h2>Sign in to your portal</h2><p>Students sign in with their Student ID (e.g. 1003) or email address and password. Teachers use their email address.</p><form onSubmit={submit} className="portal-form"><label htmlFor="musa-email">Email address or Student ID</label><input id="musa-email" type="text" autoCapitalize="none" spellCheck={false} autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required maxLength={254} placeholder="Student ID (e.g. 1003) or email"/><label htmlFor="musa-password">Password</label><input id="musa-password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Your password"/><Link href="/portal/recover" className="portal-forgot">First time or forgot password?</Link>{error&&<div className="portal-alert" role="alert">{error}</div>}<button type="submit" className="portal-primary" disabled={busy}>{busy?'Verifying account…':'Sign in securely'} <span>↗</span></button></form><p className="portal-form-note">Only active teacher and student accounts can sign in. We do not store your password in the browser.</p><Link href="/" className="portal-back">← Back to website</Link></div></div></div>;
+ return <div className={`portal-login-screen lx ${siteEditorial.variable} ${siteSans.variable}`}>
+  <aside className="lx-art" aria-label="Basic Math">
+   <Image className="lx-art-img" src="/portal/login-3d-1600.webp" alt="" fill sizes="(max-width: 900px) 100vw, 50vw" preload fetchPriority="high"/>
+   <Link href="/" className="lx-brand"><BrandMonogram size={44} tile/><span>Basic Math<small>Academic care · Student success</small></span></Link>
+   <div className="lx-art-copy"><span className="lx-eyebrow">Your learning space</span><p className="lx-quote">Make room for <em>progress.</em></p><small>Learn · Grow · Achieve</small></div>
+  </aside>
+  <main className="lx-panel"><div className="lx-form-wrap">
+   <Link href="/" className="lx-mobile-brand"><BrandMonogram size={32} tile/><span>Basic Math</span></Link>
+   <span className="lx-eyebrow">Welcome back</span>
+   <h1 className="lx-title">Sign in to your <em>portal</em></h1>
+   <p className="lx-lede">Students use their Student ID (e.g. 1003) or email. Teachers use their email address.</p>
+   <form onSubmit={submit} className="lx-form">
+    <div className="lx-field"><input id="musa-email" type="text" autoCapitalize="none" spellCheck={false} autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required maxLength={254} placeholder=" "/><label htmlFor="musa-email">Email address or Student ID</label></div>
+    <div className="lx-field"><input id="musa-password" type={show?'text':'password'} autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder=" "/><label htmlFor="musa-password">Password</label><button type="button" className="lx-eye" onClick={()=>setShow(v=>!v)} aria-label={show?'Hide password':'Show password'} aria-pressed={show}>{show?'Hide':'Show'}</button></div>
+    <Link href="/portal/recover" className="lx-forgot">First time or forgot password?</Link>
+    {error&&<div className="portal-alert" role="alert">{error}</div>}
+    <button type="submit" className="lx-submit" disabled={busy}>{busy?'Verifying account…':'Sign in securely'}<span aria-hidden="true">→</span></button>
+   </form>
+   <p className="lx-note">Only active teacher and Student accounts can sign in. Your password is never stored in the browser.</p>
+   <Link href="/" className="lx-back">← Back to website</Link>
+  </div></main>
+ </div>;
 }
 export function PortalClient(){
  const [user,setUser]=useState<User|null>(null),[checking,setChecking]=useState(true),[tab,setTab]=useState(''),[batch,setBatch]=useState(''),[batches,setBatches]=useState<{id:string;name:string}[]>([]),[period,setPeriod]=useState(()=>new Date().toISOString().slice(0,7)),[offset,setOffset]=useState(0),[data,setData]=useState<unknown>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[menu,setMenu]=useState(false),[refresh,setRefresh]=useState(0),[name,setName]=useState(''),[saved,setSaved]=useState(''),[cmsTarget,setCmsTarget]=useState<{id?:string;schemaKey?:string|null;sectionId?:string;surface?:'home'|'page';slug:string|null;kind:string|null;match:string|null;label:string;tab:'content'|'media'|'settings';requestId:number}>({slug:'home',kind:null,match:null,label:'Website Overview',tab:'content',requestId:0});
