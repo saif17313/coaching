@@ -22,8 +22,8 @@ function reviewOf(item:SiteItem){
 type Review=ReturnType<typeof reviewOf>;
 const initials=(name:string)=>name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase()||'G';
 
-function ReviewCard({review,position,total}:{review:Review;position?:number;total?:number}){
- return <figure className="gr-card" id={`item-${review.id.toLowerCase()}`}>
+function ReviewCard({review,position,total,compact=false}:{review:Review;position?:number;total?:number;compact?:boolean}){
+ return <figure className={'gr-card'+(compact?' is-compact':'')} id={compact?undefined:`item-${review.id.toLowerCase()}`}>
   <div className="gr-card-top"><svg className="gr-quote" viewBox="0 0 48 36" aria-hidden="true"><path d="M0 36V22C0 9.6 6.4 2.3 19.2 0l2 5.2C14.4 7 10.9 10.9 10.6 17H20v19H0Zm28 0V22C28 9.6 34.4 2.3 47.2 0l2 5.2C42.4 7 38.9 10.9 38.6 17H48v19H28Z"/></svg>
    {review.rating&&<span className="gr-stars" role="img" aria-label={`${review.rating} out of 5 stars`}>{[1,2,3,4,5].map(n=><span key={n} aria-hidden="true" className={n<=review.rating!?'on':''}>★</span>)}</span>}</div>
   {review.sample&&<span className="gr-sample">Sample · illustrative content</span>}
@@ -49,12 +49,15 @@ export function GuardianReviews({items,mode='carousel',intervalSeconds=6,motion=
  const playing=mode==='carousel'&&total>1&&motion&&!reduced&&!stopped&&!hovered&&!focused&&visible;
  useEffect(()=>{if(!playing)return;const seconds=Math.min(20,Math.max(3,intervalSeconds||6));const timer=window.setInterval(()=>{if(!document.hidden)go(1);},seconds*1000);return()=>window.clearInterval(timer);},[playing,intervalSeconds,go]);
  if(!total)return null;
- if(mode==='wall'&&total>=3){
-  // Review wall: columns of cards drifting slowly (alternate directions). Hover/focus pauses; reduced motion shows a static grid.
-  const cols=Array.from({length:colCount},(_,c)=>reviews.filter((_,i)=>i%colCount===c));
-  return <div ref={root} className={'gr-wall'+(reduced||!motion||stopped?' is-still':'')} role="region" aria-label="Guardian reviews">
+ if(mode==='wall'&&total>=2){
+  // Review wall (reference: "Stories Behind the Results"): columns of cards drifting slowly, alternate directions, faded edges.
+  // With only a few reviews they repeat so every column is full. Hover/focus pauses; reduced motion shows a static grid.
+  const columns=Math.min(colCount,total),pool=Array.from({length:Math.max(total,columns*2)},(_,i)=>reviews[i%total]);
+  const cols=Array.from({length:columns},(_,c)=>pool.filter((_,i)=>i%columns===c));
+  return <div ref={root} className={'gr-wall'+(reduced||!motion||stopped?' is-still':'')} style={{gridTemplateColumns:`repeat(${columns},minmax(0,1fr))`,maxWidth:columns<3?columns*400:undefined,marginInline:'auto'}} role="region" aria-label="Guardian reviews">
    {cols.map((col,ci)=><div key={ci} className={'gr-wall-col'+(ci===1?' is-down':'')} style={{'--dur':`${Math.max(24,col.length*14)}s`} as CSSProperties}>
-    <div className="gr-wall-track">{[...col,...col].map((review,i)=><div key={review.id+':'+i} aria-hidden={i>=col.length||undefined} inert={i>=col.length||undefined}><ReviewCard review={review}/></div>)}</div></div>)}
+    <div className="gr-wall-track">{[...col,...col].map((review,i)=>{const repeat=i>=col.length||i*columns+ci>=total;
+     return <div key={review.id+':'+i} aria-hidden={repeat||undefined} inert={repeat||undefined}><ReviewCard review={review} compact/></div>;})}</div></div>)}
    {motion&&!reduced&&<button type="button" className="gr-toggle gr-wall-toggle" onClick={()=>setStopped(value=>!value)} aria-pressed={stopped}>{stopped?'Play':'Pause'}</button>}
   </div>;
  }

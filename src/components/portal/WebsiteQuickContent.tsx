@@ -26,7 +26,11 @@ async function step(page:Page,kind:Parameters<typeof cmsFetch>[0],params:Record<
  return validateCmsPage(await cmsFetch('page',{pageId:page.id})) as Page;
 }
 /** Publishes only when the page had no other unpublished draft edits, so nobody's half-finished work goes live by accident. */
-async function finish(page:Page,clean:boolean){if(clean)await cmsFetch('publish',{pageId:page.id,payload:{expectedRevision:page.draftRevision}});return clean;}
+// Pages a quick update saved as a draft only (they already had other unpublished edits). The form then offers "Publish now",
+// so a quick update never silently stays off the website (owner, 2026-12-19: "content does not change").
+const held=new Set<string>();
+async function finish(page:Page,clean:boolean){if(clean)await cmsFetch('publish',{pageId:page.id,payload:{expectedRevision:page.draftRevision}});else held.add(page.slug);return clean;}
+async function publishHeld(){for(const slug of [...held]){const page=await freshPage(slug);if(page.publishedRevision!==page.draftRevision)await cmsFetch('publish',{pageId:page.id,payload:{expectedRevision:page.draftRevision}});held.delete(slug);}}
 async function addCard(slug:string,key:string,kind:string,card:{title:string;description:string},metadata:Record<string,unknown>,mediaId:string|null){
  let page=await freshPage(slug);const clean=page.publishedRevision===page.draftRevision;
  const section=page.sections.find(s=>s.sectionKey===key)??page.sections.find(s=>s.kind===kind);
@@ -86,8 +90,15 @@ export function WebsiteQuickContent({blocked,onChanged}:{blocked:boolean;onChang
 }
 
 function Shell({title,children,onSubmit,busy,error,notice,submit}:{title:string;children:ReactNode;onSubmit:()=>Promise<void>;busy:boolean;error:string;notice:string;submit:string}){
+ // Both remember which notice they belong to, so a new quick update starts clean.
+ const [publishing,setPublishing]=useState(false),[publishedFor,setPublishedFor]=useState(''),[failure,setFailure]=useState({notice:'',text:''});
+ const published=Boolean(notice)&&publishedFor===notice?'Published — the website now shows it ✓':'',publishError=failure.notice===notice?failure.text:'';
+ const waiting=Boolean(notice)&&!published&&held.size>0;
+ const publishNow=async()=>{setPublishing(true);setFailure({notice:'',text:''});try{await publishHeld();setPublishedFor(notice);}catch(e){setFailure({notice,text:friendlyError((e as Error).message)});}finally{setPublishing(false);}};
  return <form className="wq-form" onSubmit={(e:FormEvent)=>{e.preventDefault();void onSubmit();}}><h3>{title}</h3><fieldset disabled={busy}>{children}</fieldset>
-  {error&&<p className="portal-alert" role="alert">{error}</p>}{notice&&<p className="portal-success" role="status">{notice}</p>}
+  {error&&<p className="portal-alert" role="alert">{error}</p>}{notice&&<p className="portal-success" role="status">{published||notice}</p>}
+  {waiting&&<div className="wq-held"><p>This page also has earlier saved edits. Publish it now to show everything on the website.</p><button type="button" className="portal-primary" disabled={publishing} onClick={()=>void publishNow()}>{publishing?'Publishing…':'🚀 Publish now'}</button></div>}
+  {publishError&&<p className="portal-alert" role="alert">{publishError}</p>}
   <div className="wq-actions"><button className="portal-primary" disabled={busy}>{busy?'Publishing…':submit}</button></div></form>;
 }
 const Photo=({onFile}:{onFile:(f:File|null)=>void})=><label className="wq-field">Photo (optional)<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>onFile(e.target.files?.[0]??null)}/><small>Only with the person’s (or guardian’s) permission.</small></label>;

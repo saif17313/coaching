@@ -57,3 +57,20 @@
 @media(max-width:900px){.gr-wall{grid-template-columns:repeat(2,minmax(0,1fr));height:560px}}
 @media(max-width:560px){.gr-wall{grid-template-columns:minmax(0,1fr);height:520px}}
 @media(prefers-reduced-motion:reduce){.gr-wall-track{animation:none}.gr-wall{height:auto;-webkit-mask-image:none;mask-image:none}}
+/* Wall cards modelled on the reference's "Stories Behind the Results" (2026-12-19): stars first, a short italic quote
+   (clamped so the person, not a wall of text, is the focus), then a photo or initials with name and class. */
+.gr-card.is-compact{gap:12px;padding:24px 24px 20px;border-radius:20px;background:#fff;box-shadow:0 0 0 1px var(--ec-line,#e6e0d2),0 10px 26px -20px #0f274766}
+.gr-card.is-compact:before,.gr-card.is-compact .gr-quote{display:none}
+.gr-card.is-compact .gr-card-top{order:-1}
+.gr-card.is-compact .gr-stars{font-size:15px}
+.gr-card.is-compact .gr-stars .on{color:var(--ec-gold,#c6a15b);text-shadow:none}
+.gr-card.is-compact .gr-headline{font-size:16.5px}
+.gr-card.is-compact .gr-text p{font-size:14.5px;line-height:1.7;font-style:italic;font-weight:500;color:var(--ec-slate,#4b5a70);-webkit-line-clamp:6}
+.gr-card.is-compact .gr-text p:before{content:'“'}.gr-card.is-compact .gr-text p:after{content:'”'}
+.gr-card.is-compact .gr-person{padding-top:14px;border-top-color:var(--ec-line,#e6e0d2)}
+.gr-card.is-compact .gr-avatar{width:48px;height:48px;font-size:14px;color:var(--ec-navy,#0f2747);background:#fff6e2;box-shadow:0 0 0 3px #fff,0 0 0 4px #f0e2bf}
+.gr-card.is-compact .gr-person strong{color:var(--ec-navy,#0f2747);font-size:14.5px}
+.gr-card.is-compact .gr-person small{font-size:11.5px}
+.gr-wall .gr-card.is-compact:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--ec-gold,#c6a15b) 45%,transparent),0 18px 36px -22px #0f274780}
+@media(max-width:900px){.gr-wall{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-width:none!important}}
+@media(max-width:560px){.gr-wall{grid-template-columns:minmax(0,1fr)!important}}
