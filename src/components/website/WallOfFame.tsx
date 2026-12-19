@@ -2,6 +2,7 @@
 import {useMemo,useState,type CSSProperties} from 'react';
 import Image from './SiteImage';
 import type {SiteItem} from '@/server/website/public-site';
+import {isLabelledDemo} from '@/client/public-content-policy.mjs';
 import './wall-of-fame.css';
 
 const MEDIA=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -33,7 +34,7 @@ export function WallOfFame({periods,heading,intro}:{periods:FamePeriod[];heading
    return <article key={item.id} className="wof-card" style={{'--i':i} as CSSProperties}>
     <span className="wof-corner" aria-hidden="true"/><Trophy/>
     <div className="wof-photo"><span className="wof-halo" aria-hidden="true"/><div className="wof-frame">{photo?<Image unoptimized src={`/api/v1/public/media/${photo}`} alt={name} width={320} height={320}/>:<span>{initials(name)}</span>}</div><b className="wof-badge"><span aria-hidden="true">★</span> Top Achiever</b></div>
-    {level&&<span className="wof-level">{level}</span>}
+    {(level||isLabelledDemo(item))&&<span className="wof-level">{level}{isLabelledDemo(item)&&<em className="wof-demo">Demo</em>}</span>}
     <h4>{name}</h4>{text(m.institution)&&<p className="wof-inst">{text(m.institution)}</p>}
     {feat&&<div className="wof-feat"><Medal/><strong>{feat}</strong>{score&&<small>{score}</small>}</div>}
    </article>;})}</div>

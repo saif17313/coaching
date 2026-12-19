@@ -12,7 +12,7 @@ const text=(value:unknown)=>typeof value==='string'?value.trim():'';
 
 /** A guardian review as displayed. Legacy (unstructured) cards have no person fields, so the headline stands in. */
 function reviewOf(item:SiteItem){
- const meta=item.metadata??{},sample=isPublishedSample(item)||meta.demo===true,author=text(meta.author);
+ const meta=item.metadata??{},sample:false|'sample'|'demo'=isPublishedSample(item)?'sample':meta.demo===true?'demo':false,author=text(meta.author);
  const title=item.title.replace(/^\[SAMPLE\] /,'');
  const rating=Number.isInteger(meta.rating)&&Number(meta.rating)>=1&&Number(meta.rating)<=5?Number(meta.rating):null;
  const date=/^\d{4}-\d{2}-\d{2}$/.test(text(meta.reviewDate))?new Date(text(meta.reviewDate)+'T00:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}):'';
@@ -26,7 +26,7 @@ function ReviewCard({review,position,total,compact=false}:{review:Review;positio
  return <figure className={'gr-card'+(compact?' is-compact':'')} id={compact?undefined:`item-${review.id.toLowerCase()}`}>
   <div className="gr-card-top"><svg className="gr-quote" viewBox="0 0 48 36" aria-hidden="true"><path d="M0 36V22C0 9.6 6.4 2.3 19.2 0l2 5.2C14.4 7 10.9 10.9 10.6 17H20v19H0Zm28 0V22C28 9.6 34.4 2.3 47.2 0l2 5.2C42.4 7 38.9 10.9 38.6 17H48v19H28Z"/></svg>
    {review.rating&&<span className="gr-stars" role="img" aria-label={`${review.rating} out of 5 stars`}>{[1,2,3,4,5].map(n=><span key={n} aria-hidden="true" className={n<=review.rating!?'on':''}>★</span>)}</span>}</div>
-  {review.sample&&<span className="gr-sample">Sample · illustrative content</span>}
+  {review.sample&&<span className="gr-sample">{review.sample==='demo'?'Demo':'Sample · illustrative content'}</span>}
   {review.headline&&<p className="gr-headline">{review.headline}</p>}
   <blockquote className="gr-text"><p>{review.quote}</p></blockquote>
   <figcaption className="gr-person">

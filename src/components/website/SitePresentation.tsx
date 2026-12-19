@@ -4,7 +4,7 @@ import {PremiumMotion} from './PremiumMotion';
 import {SiteAppLayer} from './SiteAppLayer';
 import {PremiumAtmosphere} from './PremiumAtmosphere';
 import {BrandSymbol} from '@/components/common/BrandSymbol';
-import {publicPageContent,publicText,publicContactEmail,isPublishedSample} from '@/client/public-content-policy.mjs';
+import {publicPageContent,publicText,publicContactEmail,isPublishedSample,isLabelledDemo} from '@/client/public-content-policy.mjs';
 import './premium-public.css';
 import './premium-experience.css';
 import './premium-depth.css';
@@ -89,7 +89,7 @@ function Card({item,index=0,kind='cards',section,ui={}}:{item:SiteItem;index?:nu
  return <CmsDesignScope design={item.design}><article id={`item-${item.id.toLowerCase()}`} className={`tale-card tale-card-${kind}`}>
   <span className="tale-card-index" aria-hidden="true">{String(index+1).padStart(2,'0')}</span>
   {kind==='gallery'||item.mediaId?<div className="tale-card-media"><Media item={item}/></div>:<span className="tale-card-symbol" aria-hidden="true">{['✦','◈','◇','✳','✧'][index%5]}</span>}
-  <div className="tale-card-copy">{(isPublishedSample(item)||status)&&<div className="tale-card-chips">{isPublishedSample(item)&&<span className="tale-sample-label">Sample · illustrative content</span>}{status&&<span className="tale-status-chip">{status}</span>}</div>}{item.title&&<h3>{plainTitle(item.title)}</h3>}{item.description&&<p>{item.description}</p>}{section&&item.metadata&&<ItemDetails section={section} value={item.metadata}/>}{['news','gallery'].includes(kind)&&publicItemLink(kind,item.id)&&<Link href={publicItemLink(kind,item.id)!}>{uiText(ui,'viewCard','View on page')} →</Link>}
+  <div className="tale-card-copy">{(isPublishedSample(item)||isLabelledDemo(item)||status)&&<div className="tale-card-chips">{(isPublishedSample(item)||isLabelledDemo(item))&&<span className="tale-sample-label">{isPublishedSample(item)?'Sample · illustrative content':'Demo'}</span>}{status&&<span className="tale-status-chip">{status}</span>}</div>}{item.title&&<h3>{plainTitle(item.title)}</h3>}{item.description&&<p>{item.description}</p>}{section&&item.metadata&&<ItemDetails section={section} value={item.metadata}/>}{['news','gallery'].includes(kind)&&publicItemLink(kind,item.id)&&<Link href={publicItemLink(kind,item.id)!}>{uiText(ui,'viewCard','View on page')} →</Link>}
   {video?<PublishedVideo videoId={video} title={item.title||'Published class video'}/>:outgoing?<a href={outgoing} target="_blank" rel="noopener noreferrer">{uiText(ui,'exploreMore','Explore more')} <span aria-hidden="true">↗</span></a>:null}</div>
  </article></CmsDesignScope>;
 }
