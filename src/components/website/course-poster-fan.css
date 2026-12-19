@@ -44,3 +44,7 @@
 .cpf-dots button::before{content:'';position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:999px;background:#cfe0dc;transform:translate(-50%,-50%);transition:width .3s,background .3s}
 .cpf-dots button.is-on{width:34px}.cpf-dots button.is-on::before{width:26px;background:var(--ec-teal,#0e7c74)}
 @media(prefers-reduced-motion:reduce){.cpf-dots button::before{transition:none}}
+/* One to three courses: posters side by side in the middle of the page, all facing the viewer (owner, 2026-12-19). */
+.cpf.is-few .cpf-stage{height:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(18px,3vw,36px);perspective:none;padding:6px 0 10px}
+.cpf.is-few .cpf-card{position:relative;left:auto;margin:0;transform:none;opacity:1;will-change:auto}
+.cpf.is-few .cpf-card .cpf-label{opacity:1}

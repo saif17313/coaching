@@ -1,0 +1,14 @@
+/* Owner request 2026-12-19: "everything stays in the middle". When a section has fewer cards than columns (for
+   example 2 courses in a 3-column row), the cards sit centred instead of hugging the left edge, and a short last
+   row is centred too. Layouts that are designed as one column or as a mosaic keep their own design. */
+@media(min-width:601px){
+ .tale-site .tale-block:not(.tale-block-news,.tale-block-routine,.tale-block-academic-calendar,[data-page=results],[data-page=projects],[data-page=about],.tale-block-gallery[data-count="3"],.tale-block-gallery[data-count="4"])>.tale-cards{
+  --cols:3;--gap:24px;display:flex!important;flex-wrap:wrap;justify-content:center;gap:var(--gap)}
+ .tale-site .tale-block:not(.tale-block-news,.tale-block-routine,.tale-block-academic-calendar,[data-page=results],[data-page=projects],[data-page=about],.tale-block-gallery[data-count="3"],.tale-block-gallery[data-count="4"])>.tale-cards>*{
+  flex:0 1 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));min-width:0;max-width:calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols))}
+ .tale-site .tale-block-gallery>.tale-cards{--cols:4}
+}
+@media(min-width:601px) and (max-width:850px){.tale-site .tale-block>.tale-cards{--cols:2}}
+/* Grids that fill the row with "auto-fill" leave empty tracks on the right; "auto-fit" with a capped track centres them. */
+.ga-grid{grid-template-columns:repeat(auto-fit,minmax(230px,300px))!important;justify-content:center}
+.bm-routine-cards{grid-template-columns:repeat(auto-fit,minmax(280px,380px))!important;justify-content:center}

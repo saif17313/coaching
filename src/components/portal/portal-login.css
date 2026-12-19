@@ -1,0 +1,52 @@
+/* Sign-in page (owner request 2026-12-19): split screen. Left half: full-height 3D artwork; right half: a calm,
+   minimal sign-in. Cormorant Garamond headings, Manrope text. Navy / teal / gold on ivory. */
+.portal-login-screen.lx{--lx-ink:#0f2747;--lx-muted:#5d6f7c;--lx-gold:#b48a3c;--lx-teal:#0c7d72;--lx-line:#d9d3c4;
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);place-items:stretch;padding:0;min-height:100vh;min-height:100dvh;
+ background:#faf7f0;font-family:var(--font-site-sans),Inter,system-ui,sans-serif;color:var(--lx-ink)}
+.lx-art{position:relative;overflow:hidden;background:#0c2240;min-height:100vh;min-height:100dvh;color:#fff}
+.lx-art-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;animation:lx-drift 18s ease-in-out infinite alternate}
+.lx-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a1c3899 0%,#0a1c3800 26%,#0a1c3800 58%,#06142bcc 100%);pointer-events:none}
+.lx-brand{position:absolute;z-index:1;top:clamp(22px,4vh,40px);left:clamp(22px,4vw,48px);display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.lx-brand span{display:grid;line-height:1.2}
+.lx-brand small{font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#d9c79f}
+.lx-art-copy{position:absolute;z-index:1;left:clamp(22px,4vw,48px);right:clamp(22px,4vw,48px);bottom:clamp(26px,6vh,56px);display:grid;gap:10px}
+.lx-art-copy .lx-eyebrow{color:#e2c98f}
+.lx-quote{margin:0;font-family:var(--font-site-editorial),'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(38px,4.2vw,64px);line-height:1.02;letter-spacing:-.02em;color:#fff;text-wrap:balance}
+.lx-quote em,.lx-title em{font-style:italic;color:var(--lx-gold)}
+.lx-quote em{color:#e8cf95}
+.lx-art-copy small{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#c4d3df}
+.lx-panel{display:grid;place-items:center;padding:clamp(28px,6vw,80px) clamp(22px,5vw,72px);background:radial-gradient(60% 50% at 100% 0%,#efe6d2 0%,#efe6d200 70%),#faf7f0}
+.lx-form-wrap{width:100%;max-width:400px;display:grid;gap:0}
+.lx-mobile-brand{display:none}
+.lx-eyebrow{display:block;font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--lx-gold)}
+.lx-title{margin:14px 0 10px;font-family:var(--font-site-editorial),'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(40px,3.6vw,54px);line-height:1.02;letter-spacing:-.02em;color:var(--lx-ink)}
+.lx-lede{margin:0 0 30px;font-size:14px;line-height:1.7;color:var(--lx-muted)}
+.lx-form{display:grid;gap:18px}
+.lx-field{position:relative}
+.portal-login-screen.lx .lx-field input{width:100%;height:58px;padding:22px 64px 6px 16px;border:1px solid var(--lx-line);border-radius:14px;background:#fffdf8;font:500 15.5px/1 var(--font-site-sans),Inter,system-ui,sans-serif;color:var(--lx-ink);transition:border-color .2s,box-shadow .2s}
+.portal-login-screen.lx .lx-field input:focus{border-color:var(--lx-gold);box-shadow:0 0 0 4px #b48a3c1f;outline:0}
+.portal-login-screen.lx .lx-field label{position:absolute;left:17px;top:19px;display:block;font-size:14.5px;font-weight:500;color:#7d8b95;pointer-events:none;transform-origin:left top;transition:transform .18s ease,color .18s ease}
+.lx-field input:focus+label,.lx-field input:not(:placeholder-shown)+label{transform:translateY(-11px) scale(.76);color:var(--lx-gold)!important;font-weight:700!important;letter-spacing:.04em}
+.portal-login-screen.lx .lx-eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:none;padding:8px 10px;border-radius:9px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--lx-teal)}
+.lx-eye:hover{background:#0c7d7210}
+.lx-forgot{justify-self:end;margin-top:-6px;font-size:13px;font-weight:600;color:var(--lx-teal);text-decoration:none}
+.lx-forgot:hover{text-decoration:underline}
+.portal-login-screen.lx .lx-submit{display:flex;align-items:center;justify-content:center;gap:12px;height:56px;margin-top:6px;border:0;border-radius:14px;background:linear-gradient(135deg,#1d3a66,#0f2747);color:#fff;font:700 15px/1 var(--font-site-sans),Inter,system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 18px 34px -18px #0f2747cc;transition:transform .15s,box-shadow .2s}
+.lx-submit span{color:#e7cf9c;font-size:18px;transition:transform .2s}
+.lx-submit:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 22px 38px -18px #0f2747}
+.lx-submit:hover:not(:disabled) span{transform:translateX(4px)}
+.lx-note{margin:26px 0 10px;font-size:12px;line-height:1.7;color:#8a969f}
+.lx-back{font-size:13px;font-weight:600;color:var(--lx-ink);text-decoration:none;opacity:.8}
+.lx-back:hover{opacity:1}
+@keyframes lx-drift{from{transform:scale(1.02) translateY(0)}to{transform:scale(1.06) translateY(-1.2%)}}
+@media(max-width:900px){
+ .portal-login-screen.lx{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+ .lx-art{min-height:0;height:min(42vh,340px)}
+ .lx-art-img{object-position:50% 45%}
+ .lx-quote{font-size:34px}
+ .lx-art-copy small{display:none}
+ .lx-panel{place-items:start center;padding:30px 22px 40px;border-radius:24px 24px 0 0;margin-top:-24px;position:relative;z-index:1;box-shadow:0 -12px 30px -20px #0a1c3866}
+ .lx-title{font-size:40px}
+}
+@media(max-width:420px){.lx-brand small{display:none}.lx-art{height:min(36vh,280px)}.lx-art-copy .lx-eyebrow{display:none}}
+@media(prefers-reduced-motion:reduce){.lx-art-img{animation:none}}
