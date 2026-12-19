@@ -1,0 +1,63 @@
+/* FAQ (2026-12-19): editorial intro beside a numbered accordion, in the navy, teal and gold theme. */
+.tale-site section.fq{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr);gap:clamp(24px,4.5vw,72px);align-items:start;max-width:1180px;margin-inline:auto;text-align:left}
+.tale-site .fq-intro{position:sticky;top:110px;display:grid;gap:14px;justify-items:start}
+.tale-site .fq-intro .tale-eyebrow{margin:0}
+.tale-site .fq-intro h2{margin:0;font-size:clamp(30px,3.4vw,46px);line-height:1.06;letter-spacing:-.025em;color:#0f2747;text-align:left;text-wrap:balance}
+.tale-site .fq-intro h2::after{content:"";display:block;width:64px;height:2px;margin-top:16px;background:linear-gradient(90deg,#c6a15b,rgba(198,161,91,0))}
+.tale-site .fq-intro>p{margin:0;color:#4b5a70;font-size:16px;line-height:1.65;max-width:42ch;text-align:left}
+.tale-site .fq-intro .fq-count{display:inline-flex;align-items:baseline;gap:8px;font-size:13px;font-weight:700;letter-spacing:.04em;color:#4b5a70}
+.fq-count b{font:600 30px/1 var(--font-site-editorial,var(--font-site-serif,Georgia)),Georgia,serif;color:#0e7c74}
+/* "Still have a question?" card */
+.fq-help{position:relative;overflow:hidden;isolation:isolate;display:grid;grid-template-columns:auto 1fr;gap:12px 14px;align-items:center;width:100%;margin-top:6px;padding:20px;border-radius:22px;color:#fff;
+ background:radial-gradient(70% 90% at 100% 0%,rgba(20,144,127,.55),transparent 60%),radial-gradient(60% 80% at 0% 100%,rgba(198,161,91,.3),transparent 65%),linear-gradient(135deg,#0a1c38,#0f2d4f 60%,#0b4a52);
+ box-shadow:0 28px 50px -30px rgba(10,28,56,.8)}
+.fq-help::after{content:"?";position:absolute;right:-6px;bottom:-34px;z-index:-1;font:italic 600 150px/1 var(--font-site-editorial,Georgia),Georgia,serif;color:rgba(231,207,156,.1)}
+.fq-help-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;font:600 22px/1 var(--font-site-editorial,Georgia),Georgia,serif;color:#0a1c38;background:linear-gradient(135deg,#f3dfae,#c6a15b)}
+.fq-help strong{display:block;font-size:16px;color:#fff}
+.fq-help small{display:block;margin-top:2px;font-size:13px;color:rgba(232,240,246,.78)}
+.fq-help-links{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.tale-site .fq-help-links a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;font-size:13px;font-weight:800;text-decoration:none;color:#0a1c38;background:#fff;transition:transform .25s,background .25s}
+.tale-site .fq-help-links a+a{color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22)}
+.tale-site .fq-help-links a:hover{transform:translateY(-2px)}
+.tale-site .fq-help-links a:focus-visible{outline:3px solid #e7cf9c;outline-offset:2px}
+/* Accordion */
+.fq-list{display:grid;gap:12px;counter-reset:fq}
+.tale-site .fq-list details{position:relative;margin:0;padding:0;border-radius:20px;background:#fff;border:1px solid rgba(15,39,71,.08);box-shadow:0 1px 2px rgba(15,39,71,.04),0 18px 36px -30px rgba(15,39,71,.45);
+ transition:border-color .35s,box-shadow .35s,background .35s;overflow:hidden}
+.tale-site .fq-list details::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(#c6a15b,#0e7c74);transform:scaleY(0);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.tale-site .fq-list details:hover{border-color:rgba(14,124,116,.25)}
+.tale-site .fq-list details[open]{border-color:rgba(198,161,91,.45);background:linear-gradient(180deg,#fff,#fdfbf6);box-shadow:0 2px 4px rgba(15,39,71,.04),0 30px 50px -34px rgba(15,39,71,.55)}
+.tale-site .fq-list details[open]::before{transform:scaleY(1)}
+.tale-site .fq-list summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;padding:20px 22px;cursor:pointer;list-style:none;color:#0f2747;font-weight:600}
+.tale-site .fq-list summary::-webkit-details-marker{display:none}
+.tale-site .fq-list summary:focus-visible{outline:3px solid #c6a15b;outline-offset:-3px;border-radius:20px}
+.fq-num{font:600 15px/1 var(--font-site-editorial,var(--font-site-serif,Georgia)),Georgia,serif;letter-spacing:.04em;color:#c6a15b;min-width:24px}
+.tale-site .fq-q{font:600 clamp(17px,1.35vw,19px)/1.35 var(--font-site-editorial,var(--ec-serif,Georgia)),Georgia,serif;color:#0f2747;text-align:left}
+.tale-site .fq-list summary .fq-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:#0f2747;background:#eef4f3;border:1px solid rgba(14,124,116,.16);transform:none;
+ transition:transform .4s cubic-bezier(.2,.8,.2,1),background .3s,color .3s}
+.fq-icon svg{width:16px;height:16px}
+.tale-site .fq-list details:hover summary .fq-icon{background:#e1eeeb}
+.tale-site .fq-list details[open] summary .fq-icon{transform:rotate(135deg);color:#0a1c38;background:linear-gradient(135deg,#f3dfae,#c6a15b);border-color:transparent}
+.fq-a{padding:0 22px 22px 62px}
+.tale-site .fq-a p{margin:0;padding-top:14px;border-top:1px dashed rgba(15,39,71,.12);color:#4b5a70;font-size:15px;line-height:1.75;text-align:left;white-space:pre-line}
+/* Smooth open where the browser supports animating details content. */
+@supports (interpolate-size:allow-keywords){
+ .tale-site .fq-list{interpolate-size:allow-keywords}
+ .tale-site .fq-list details::details-content{height:0;overflow:clip;transition:height .4s cubic-bezier(.2,.8,.2,1),content-visibility .4s allow-discrete}
+ .tale-site .fq-list details[open]::details-content{height:auto}
+}
+@media(max-width:900px){
+ .tale-site section.fq{grid-template-columns:1fr}
+ .tale-site section.fq{gap:14px}
+ /* The intro's items join the section grid so the help card can follow the questions. */
+ .tale-site .fq-intro{display:contents}
+ .tale-site .fq-list{order:5;margin-top:8px}
+ .fq-help{order:9;margin-top:8px}
+}
+@media(max-width:600px){
+ .tale-site .fq-list summary{gap:12px;padding:16px}
+ .fq-a{padding:0 16px 18px 16px}
+ .tale-site .fq-list summary .fq-icon{width:34px;height:34px}
+}
+@media(prefers-reduced-motion:reduce){.tale-site .fq-list details,.tale-site .fq-list details::before,.tale-site .fq-list summary .fq-icon,.tale-site .fq-help-links a{transition:none}
+ .tale-site .fq-list details::details-content{transition:none}}

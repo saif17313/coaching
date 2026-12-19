@@ -7,7 +7,7 @@ const MEDIA=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 const SAMPLE=/^\[SAMPLE\]\s*/;
 const text=(v:unknown)=>typeof v==='string'?v.trim():'';
 /** "2026-07-18" → {day:'18',mon:'JUL'}; free text is shown as it is. */
-function dateBadge(m:Record<string,unknown>){const d=text(m.date);const iso=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+export function dateBadge(m:Record<string,unknown>){const d=text(m.date);const iso=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
  if(iso)return {day:iso[3],mon:new Date(d+'T00:00:00Z').toLocaleString('en-GB',{month:'short',timeZone:'UTC'}).toUpperCase()};
  return d?{day:d.split(/\s+/)[0]??'',mon:(text(m.month)||d.split(/\s+/).slice(1).join(' ')).slice(0,3).toUpperCase()}:null;}
 const Pin=()=><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z" fill="none" stroke="currentColor" strokeWidth="1.8"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/></svg>;
