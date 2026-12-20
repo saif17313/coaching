@@ -25,6 +25,7 @@ export default defineConfig([
       "src/features/**/*.{ts,tsx}",
       "src/lib/{audit,auth-guards,qr,r2,rate-limit,roles,utils}.ts",
       "src/lib/{edu,exams,omr,practice,question-bank,question-sets,results,supabase}/**/*.{ts,tsx}",
+      "tests/exam-stack/**/*.ts",
     ],
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
