@@ -78,7 +78,7 @@ export default async function ExamStudioExamPage({ params }: { params: Promise<{
       <Notice tone={published ? "success" : "info"}>
         {published
           ? "এই পরীক্ষার ফল প্রকাশ হয়ে গেছে। নতুন স্ক্যান আর নম্বর বদলাবে না; বদলাতে হলে পোর্টালে ফল আগে অপ্রকাশ করুন।"
-          : "অ্যাপে স্ক্যান করা নম্বর এখানে খসড়া হিসেবে বসে। মিলিয়ে দেখে পোর্টালের Results অংশ থেকে ফল প্রকাশ করুন।"}
+          : "অ্যাপে স্ক্যান করা নম্বর এখানে খসড়া হিসেবে বসে। বাকি নম্বর পোর্টালের Results অংশে লিখুন, মিলিয়ে দেখে সেখানে Publish results চাপুন।"}
       </Notice>
 
       {students.length === 0 ? (
