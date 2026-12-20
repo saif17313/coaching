@@ -10,6 +10,7 @@ const TEACHER_LINKS=[
  {href:'/portal/exam-studio/exams',title:'পরীক্ষা ও OMR',hint:'পরীক্ষায় OMR শিট আর CQ স্ট্রিপ বসান, প্রিন্ট করুন, স্ক্যানের নম্বর দেখুন।',icon:'◎'},
  {href:'/portal/exam-studio/scanner',title:'স্ক্যানার অ্যাপ',hint:'ফোনের OMR Scanner অ্যাপ যুক্ত করুন, যে শিট মেলেনি তা দেখুন।',icon:'⌁'},
  {href:'/portal/exam-studio?tab=practice',title:'প্র্যাকটিস ও সেলফ পরীক্ষা',hint:'ব্যাচে প্র্যাকটিস PDF বা সেলফ পরীক্ষা পাঠান, কে কত পেল দেখুন।',icon:'☰'},
+ {href:'/portal/exam-studio/guide',title:'পুরো সিস্টেম কীভাবে চলে',hint:'প্রশ্ন তোলা থেকে ছাত্রের নম্বর পর্যন্ত ধাপে ধাপে গাইড।',icon:'?'},
 ];
 const STUDENT_LINKS=[
  {href:'/student/self-exams',title:'সেলফ পরীক্ষা',hint:'স্যারের পাঠানো পরীক্ষা দাও, শিট স্ক্যান করে সাথে সাথে নম্বর দেখো।',icon:'✎'},

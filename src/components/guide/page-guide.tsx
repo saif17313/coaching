@@ -16,7 +16,7 @@ import { cx, useModal } from "@/features/question-sets/components/ui";
 
 const SEEN_KEY = "st-guide-seen:v1:";
 const AUTO_KEY = "st-guide-auto:v1";
-export const SYSTEM_GUIDE_HREF = "/teacher/guide";
+export const SYSTEM_GUIDE_HREF = "/portal/exam-studio/guide";
 
 function readStore(key: string): string | null {
   try {
@@ -48,8 +48,8 @@ const GuideContext = createContext<GuideState | null>(null);
 function isAvailable(role: GuideRole, pathname: string, guide: PageGuide | null): boolean {
   if (guide) return true;
   if (role !== "TEACHER") return false;
-  // the website editor is a separate area with its own way of working
-  return !pathname.startsWith("/teacher/website") && pathname !== SYSTEM_GUIDE_HREF;
+  // teachers get a pointer to the system guide on every exam-stack page
+  return pathname.startsWith("/portal/exam-studio") && pathname !== SYSTEM_GUIDE_HREF;
 }
 
 export function GuideProvider({ role, children }: { role: GuideRole; children: React.ReactNode }) {

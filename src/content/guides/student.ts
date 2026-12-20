@@ -3,29 +3,6 @@ import type { GuideRule, PageGuide } from "./types";
 /* Student pages speak to the student as "তুমি", the way those pages already do. */
 
 export const studentGuides = {
-  results: {
-    id: "s-results",
-    title: "আমার ফলাফল",
-    summary: "প্রকাশিত সব পরীক্ষার নম্বর, MCQ আর CQ আলাদা, আর কোন অধ্যায়ে কেমন করছ।",
-    steps: [
-      "শিক্ষক ফল প্রকাশ করলে তবেই এখানে পরীক্ষা আসে।",
-      "ব্যাচ, পরীক্ষার ধরন বা তারিখ বেছে তালিকা ছোট করতে পারো।",
-      "**পরীক্ষাগুলো** তালিকায় একটায় চাপলে সেই পরীক্ষার প্রশ্ন ধরে উত্তর দেখবে।",
-    ],
-    autoOpen: false,
-  },
-  exam: {
-    id: "s-exam",
-    title: "এক পরীক্ষার ফল",
-    summary: "এই পরীক্ষায় তোমার নম্বর, মেধাক্রম, আর কোন প্রশ্নে কী দাগিয়েছিলে।",
-    steps: [
-      "উপরে তোমার নম্বর, গ্রেড, মেধাক্রম আর ব্যাচের গড় থাকে।",
-      "**অধ্যায় ধরে** অংশে যে অধ্যায়ে সবচেয়ে কম ঠিক, সেটা সবার উপরে। ৫০% এর নিচে মানে ওই অধ্যায় আবার পড়া দরকার।",
-      "**প্রশ্ন ধরে উত্তর** অংশে দেখো তুমি কোনটা দাগিয়েছ আর সঠিক উত্তর কোনটা।",
-    ],
-    after: { label: "আমার ফলাফল", href: "/student/results" },
-    autoOpen: false,
-  },
   practice: {
     id: "s-practice",
     title: "প্র্যাকটিস",
@@ -45,7 +22,7 @@ export const studentGuides = {
       "সবচেয়ে সহজ: **এখানেই উত্তর দাও** চাপো। প্রশ্ন পড়ে ক/খ/গ/ঘ চাপো, শেষে **জমা দাও**। প্রিন্ট বা অ্যাপ লাগে না।",
       "শিটে দিতে চাইলে **PDF নামাও** চাপো। প্রশ্নগুলো ফোনে পড়তে পারো, শুধু শেষ পাতার OMR শিট প্রিন্ট করলেই চলে।",
       "ঘড়ি ধরে প্রশ্ন পড়ে শিটে বৃত্ত পুরো ভরাট করো। রোল লেখা লাগবে না।",
-      "OMR স্ক্যানার অ্যাপে **আমি ছাত্র** বেছে সাইটের ইমেইল আর পাসওয়ার্ড দিয়ে লগইন করো।",
+      "OMR স্ক্যানার অ্যাপে **আমি ছাত্র** বেছে সাইটের ঠিকানা দাও, তারপর ইমেইলের ঘরে তোমার Student ID আর পোর্টালের পাসওয়ার্ড দিয়ে লগইন করো।",
       "অ্যাপে শিটের QR কোড স্ক্যান করো, তারপর পুরো শিটের ছবি তোলো আর **জমা দাও** চাপো।",
       "নম্বর আর প্রতিটা প্রশ্নের সঠিক উত্তর সাথে সাথে দেখবে। এখানে **ফলাফল** চাপলে প্রশ্ন আর ব্যাখ্যাসহ দেখবে।",
     ],
@@ -86,11 +63,9 @@ export const studentGuides = {
 } satisfies Record<string, PageGuide>;
 
 export const studentRules: GuideRule[] = [
-  { role: "STUDENT", path: "/student/results", guide: studentGuides.results },
   { role: "STUDENT", path: "/student/practice", guide: studentGuides.practice },
   { role: "STUDENT", path: "/student/self-exams", guide: studentGuides.selfExams },
   { role: "STUDENT", path: "/student/self-exams/*", guide: studentGuides.selfExams },
   { role: "STUDENT", path: "/student/self-exams/*/answer", guide: studentGuides.selfExamAnswer },
   { role: "STUDENT", path: "/student/self-exams/*/attempts/*", guide: studentGuides.selfExamResult },
-  { role: "STUDENT", path: "/student/batches/*/exams/*", guide: studentGuides.exam },
 ];

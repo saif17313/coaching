@@ -16,7 +16,7 @@ export default async function ExamStudioLayout({ children }: { children: React.R
   const { destination, profile } = await resolveAuthenticatedDestination();
   if (destination !== "TEACHER_DASHBOARD") redirect("/portal");
   return (
-    <XsShell siteName={await institutionName()} userName={profile?.full_name ?? ""} roleLabel="পরীক্ষা ব্যবস্থা" items={ITEMS}>
+    <XsShell siteName={await institutionName()} userName={profile?.full_name ?? ""} role="TEACHER" roleLabel="পরীক্ষা ব্যবস্থা" items={ITEMS}>
       {children}
     </XsShell>
   );
