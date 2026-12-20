@@ -1,0 +1,138 @@
+/*
+ * Exam stack (question bank, papers, OMR, practice, self exams) styles.
+ * The screens are ported from Shifat's Tales, which uses Tailwind. Only Tailwind's theme and utilities are
+ * compiled here (no preflight), scanning only the exam-stack files, into exam-stack.generated.css:
+ *   npm run build:exam-css
+ * Utilities sit in a cascade layer, so every existing EduCentre stylesheet (unlayered) keeps winning on its own
+ * pages; the exam-stack pages are wrapped in .xs-root, which gets a small scoped reset below.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+@source "../question-sets";
+@source "../self-exams";
+@source "../exam-stack-shell";
+@source "../../components/omr";
+@source "../../components/results";
+@source "../../components/guide";
+@source "../../components/dashboard";
+@source "../../app/portal/exam-studio";
+@source "../../app/student";
+@source "../../app/(public)/privacy";
+@source "../../lib/omr";
+@source "../../lib/results";
+@source "../../content/guides";
+
+/* EduCentre (Basic Math) colours in the reference's token names. */
+.xs-root {
+  --color-primary: #0b796d;
+  --color-primary-dark: #095f56;
+  --color-accent: #d4ae70;
+  --color-accent-ink: #7a5a1c;
+  --color-bg: #eef4f2;
+  --color-bg-soft: #f3f7f5;
+  --color-text: #22394c;
+  --color-muted: #5f7482;
+  --color-border: #e0e8e7;
+  --color-card: #ffffff;
+  --color-sunken: #eaf1ef;
+  --color-line: #e3ebe9;
+  --color-line-strong: #c3d3d0;
+  --color-primary-soft: #dcefeb;
+  --color-primary-tint: #eef7f5;
+  --color-on-primary: #ffffff;
+  --color-success: #15803d;
+  --color-success-soft: #dcfce7;
+  --color-success-ink: #14532d;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3c7;
+  --color-warning-ink: #713f12;
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fee2e2;
+  --color-danger-ink: #991b1b;
+  --color-info-soft: #dbeafe;
+  --color-info-ink: #1e3a8a;
+  --shadow-card: 0 1px 2px rgba(20, 43, 67, 0.04), 0 6px 20px rgba(20, 43, 67, 0.06);
+  --shadow-sheet: 0 -6px 20px rgba(20, 43, 67, 0.06);
+  --shadow-paper: 0 2px 12px rgba(31, 41, 55, 0.12);
+}
+
+@theme inline {
+  --color-primary: var(--color-primary);
+  --color-primary-dark: var(--color-primary-dark);
+  --color-accent: var(--color-accent);
+  --color-accent-ink: var(--color-accent-ink);
+  --color-bg: var(--color-bg);
+  --color-bg-soft: var(--color-bg-soft);
+  --color-text: var(--color-text);
+  --color-muted: var(--color-muted);
+  --color-border: var(--color-border);
+  --color-card: var(--color-card);
+  --color-sunken: var(--color-sunken);
+  --color-line: var(--color-line);
+  --color-line-strong: var(--color-line-strong);
+  --color-primary-soft: var(--color-primary-soft);
+  --color-primary-tint: var(--color-primary-tint);
+  --color-on-primary: var(--color-on-primary);
+  --color-success: var(--color-success);
+  --color-success-soft: var(--color-success-soft);
+  --color-success-ink: var(--color-success-ink);
+  --color-warning: var(--color-warning);
+  --color-warning-soft: var(--color-warning-soft);
+  --color-warning-ink: var(--color-warning-ink);
+  --color-danger: var(--color-danger);
+  --color-danger-soft: var(--color-danger-soft);
+  --color-danger-ink: var(--color-danger-ink);
+  --color-info-soft: var(--color-info-soft);
+  --color-info-ink: var(--color-info-ink);
+  --shadow-card: var(--shadow-card);
+  --shadow-sheet: var(--shadow-sheet);
+  --shadow-paper: var(--shadow-paper);
+  --font-bengali: var(--font-hind-siliguri), "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Scoped stand-in for Tailwind's preflight, only inside the exam-stack pages. */
+@layer base {
+  .xs-root {
+    color: var(--color-text);
+    font-family: var(--font-bengali);
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+  .xs-root *, .xs-root ::before, .xs-root ::after { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }
+  .xs-root :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  .xs-root :where(ol, ul, menu) { list-style: none; }
+  .xs-root :where(img, svg, video, canvas, audio, iframe, embed, object) { display: block; vertical-align: middle; }
+  .xs-root :where(img, video) { max-width: 100%; height: auto; }
+  .xs-root :where(button, input, select, optgroup, textarea) {
+    font: inherit; font-feature-settings: inherit; letter-spacing: inherit; color: inherit; background-color: transparent; border-radius: 0; opacity: 1;
+  }
+  .xs-root :where(button, [role="button"]) { cursor: pointer; }
+  .xs-root :where(button:disabled) { cursor: default; }
+  .xs-root :where(textarea) { resize: vertical; }
+  .xs-root :where(input::placeholder, textarea::placeholder) { color: color-mix(in oklab, currentColor 50%, transparent); }
+  .xs-root :where(table) { border-collapse: collapse; text-indent: 0; border-color: inherit; }
+  .xs-root :where(a) { color: inherit; text-decoration: inherit; }
+  .xs-root :where(hr) { height: 0; color: inherit; border-top-width: 1px; }
+  .xs-root :where(summary) { display: list-item; }
+  .xs-root [hidden]:where(:not([hidden="until-found"])) { display: none !important; }
+}
+
+@media print {
+  .xs-no-print { display: none !important; }
+}
+
+/* Motion from the reference UI kit: 150 / 220 / 300 ms, ease-out; nothing moves when the user asks for less motion */
+@keyframes qs-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes qs-pop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+@keyframes qs-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes guide-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+.xs-root .qs-rise { animation: qs-rise 220ms ease-out both; }
+.xs-root .qs-pop { animation: qs-pop 300ms ease-out both; }
+.xs-root .qs-pulse { animation: qs-pulse 1.4s ease-in-out infinite; }
+.xs-root .guide-panel { animation: qs-rise 220ms ease-out both; }
+@media (min-width: 640px) { .xs-root .guide-panel { animation: guide-in 220ms ease-out both; } }
+@media (prefers-reduced-motion: reduce) { .xs-root .qs-rise, .xs-root .qs-pop, .xs-root .qs-pulse, .xs-root .guide-panel { animation: none; } }

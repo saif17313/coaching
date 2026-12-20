@@ -239,6 +239,10 @@ export const TEACHER_COMMANDS={
    &&typeof b.scheduledAt==='string'&&!Number.isNaN(Date.parse(b.scheduledAt))&&int(b.maxMarks,1,10000)&&(b.passMarks===null||int(b.passMarks,0,b.maxMarks))&&longText(b.instructions,4000)
    &&Array.isArray(b.coverageUnitIds)&&b.coverageUnitIds.length<=200&&b.coverageUnitIds.every(isUuid)&&oneOf(b.examType,['class_test','weekly','monthly','model_test','assignment','final'])&&(b.durationMinutes===null||int(b.durationMinutes,5,600)),
   args:(b,op)=>({p_exam_id:b.examId,p_title:b.title.trim(),p_scheduled_at:new Date(b.scheduledAt).toISOString(),p_max_marks:b.maxMarks,p_pass_marks:b.passMarks,p_instructions:b.instructions,p_coverage_unit_ids:b.coverageUnitIds,p_exam_type:b.examType,p_duration_minutes:b.durationMinutes,p_operation_id:op})},
+ 'exam-result-parts':{rpc:'coaching_record_exam_result_parts',valid:b=>{const part=v=>v===null||(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=10000&&Math.round(v*100)===v*100);
+   return only(b,['examId','studentId','attendance','mcq','cq','remarks'])&&isUuid(b.examId)&&isUuid(b.studentId)&&oneOf(b.attendance,['attempted','absent'])
+    &&(b.attendance==='absent'?b.mcq===null&&b.cq===null:part(b.mcq)&&part(b.cq)&&(b.mcq!==null||b.cq!==null))&&text(b.remarks??'',500);},
+  args:(b,op)=>({p_exam_id:b.examId,p_student_id:b.studentId,p_attendance:b.attendance,p_mcq:b.mcq,p_cq:b.cq,p_remarks:(b.remarks??'').trim(),p_operation_id:op})},
  'exam-attendance':{rpc:'coaching_record_exam_attendance',valid:b=>only(b,['examId','studentId','attendance','marks','remarks'])&&isUuid(b.examId)&&isUuid(b.studentId)&&oneOf(b.attendance,['attempted','absent'])
    &&(b.attendance==='absent'?b.marks===null:typeof b.marks==='number'&&Number.isFinite(b.marks)&&b.marks>=0&&b.marks<=10000&&Math.round(b.marks*100)===b.marks*100)&&text(b.remarks??'',500),
   args:(b,op)=>({p_exam_id:b.examId,p_student_id:b.studentId,p_attendance:b.attendance,p_marks:b.marks,p_remarks:(b.remarks??'').trim(),p_operation_id:op})},
