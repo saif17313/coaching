@@ -9,7 +9,7 @@ export const TEACHER_GROUPS:NavGroup[]=[
   {id:'batches',hint:'Create and manage batches'},{id:'subjects',hint:'Subjects of a batch'},{id:'syllabus',hint:'Chapters and completion'},
   {id:'routine',hint:'Weekly class routine'},{id:'calendar',hint:'Holidays, exams and events'},{id:'materials',hint:'PDF notes by chapter'},{id:'announcements',hint:'Notices for a batch'}]},
  {id:'exams',label:'Exams & results',icon:'exams',intro:'Exams, marks, results, assignments and question papers.',items:[
-  {id:'exams',hint:'Schedule exams and enter marks'},{id:'results',hint:'Publish results'},{id:'assignments',hint:'Homework and submissions'},{id:'questions',hint:'Question bank and papers'}]},
+  {id:'exams',hint:'Schedule exams and enter marks'},{id:'results',hint:'Publish results'},{id:'assignments',hint:'Homework and submissions'},{id:'questions',hint:'Question bank, papers, OMR scanning and practice'}]},
  {id:'payments',label:'Payments',icon:'collect',intro:'Collect fees, see every payment and what is still due.',items:[
   {id:'collect',hint:'Take a payment and print the receipt'},{id:'ledger',hint:'Every payment received, with receipts'},{id:'dues',hint:'Who still has to pay'},
   {id:'verify-payments',hint:'Check bKash / bank payments'},{id:'plans',hint:'Monthly fee for each batch'},{id:'cashclose',hint:'Count the cash at day end'},
