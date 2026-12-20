@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   // HarfBuzz (text shaping for question-paper PDFs) loads its own WASM; keep it as a native Node package.
   serverExternalPackages: ["harfbuzzjs"],
   reactStrictMode: true,
+  // Exam stack (ported from Shifat's Tales): pdfjs-dist's optional Node canvas is never used in the
+  // browser, and the question-cutting and paper actions send up to a few MB.
+  turbopack: { resolveAlias: { canvas: "./src/lib/empty-module.ts" } },
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   outputFileTracingIncludes: {
     "/api/v1/*/payments/*/receipt": ["./public/fonts/pdf/*.ttf", "./public/brand/icon-192.png", "./public/brand/bm-logo-white.png", "./node_modules/harfbuzzjs/dist/*"],
     "/api/v1/*/demo-workspace/receipts/*": ["./public/fonts/pdf/*.ttf", "./public/brand/icon-192.png", "./public/brand/bm-logo-white.png", "./node_modules/harfbuzzjs/dist/*"],
