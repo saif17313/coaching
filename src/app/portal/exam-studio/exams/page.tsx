@@ -61,13 +61,13 @@ export default async function ExamStudioExamsPage() {
           পোর্টালের Exams অংশে একটা পরীক্ষা বানান। তারপর এখানে এসে OMR শিট বসাতে পারবেন।
         </EmptyState>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {exams.map((e) => {
             const c: any = configBy.get(e.id);
             const sc = scansOf.get(e.id);
             const st = STATUS[e.status];
             return (
-              <li key={e.id} className="qs-rise">
+              <li key={e.id} className="qs-rise min-w-0">
                 <Link href={`/portal/exam-studio/exams/${e.id}`} className="block focus-visible:outline-2 focus-visible:outline-primary">
                   <Card className="flex h-full items-start gap-3 p-4 transition-shadow hover:shadow-paper">
                     <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">

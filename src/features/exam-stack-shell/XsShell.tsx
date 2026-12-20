@@ -55,7 +55,7 @@ export function XsShell({
                 </p>
               </div>
               <div className="ml-auto flex items-center gap-2">
-                <XsNav items={items} />
+                <XsNav items={items} variant="tabs" />
                 <GuideButton variant="header" />
               </div>
             </div>
@@ -66,6 +66,7 @@ export function XsShell({
             </div>
             {children}
           </main>
+          <XsNav items={items} variant="dock" />
         </GuideProvider>
       </Suspense>
       <XsToaster />

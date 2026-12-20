@@ -9,7 +9,12 @@ export function XsToaster() {
       position="top-center"
       toastOptions={{
         duration: 4000,
-        style: { fontFamily: "var(--font-bengali)", borderRadius: "14px", color: "#22394c", boxShadow: "0 6px 20px rgba(20,43,67,0.12)" },
+        style: {
+          fontFamily: "var(--font-bengali)",
+          borderRadius: "14px",
+          color: "#22394c",
+          boxShadow: "0 6px 20px rgba(20,43,67,0.12)",
+        },
         success: { iconTheme: { primary: "#0b796d", secondary: "#fff" } },
       }}
     />
