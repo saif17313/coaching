@@ -33,6 +33,8 @@ import {CoursePosterFan} from './CoursePosterFan';
 import {NewsSpotlight} from './NewsSpotlight';
 import {NewsBoard} from './NewsBoard';
 import {FaqSection} from './FaqSection';
+import {AboutPart,AboutProfile} from './AboutPortfolio';
+import {aboutEntries,isAboutPart,isAboutProfile} from '@/client/about-sections.mjs';
 import {SiteFooter} from './SiteFooter';
 import './site-effects.css';
 import {buildPublishedDirectory} from '@/client/public-discovery.mjs';
@@ -125,6 +127,8 @@ function InfoSection({section,slug,ui={},site={},pageTitle,facts}:{section:SiteS
  if(section.kind==='academic-calendar')return <section className="tale-block" id={`section-${section.id}`}><AcademicCalendar events={[]} initialDate={dhakaToday()} heading={section.heading||'Academic calendar'} feedScope="public" classesOnly/>{section.body&&<p className="ec-cal-note">{section.body}</p>}</section>;
  if(!section.sectionKey&&['rich-text','materials','routine','academic-calendar'].includes(section.kind)&&section.items.some(item=>item.mediaId))return <Cards section={section} kind={section.kind} ui={ui} page={slug}/>;
  if(!section.sectionKey&&section.kind==='contact')return <ContactSection section={section} ui={ui} site={site}/>;
+ if(isAboutProfile(section))return <AboutProfile section={section} pageTitle={pageTitle} pages={site.pages}/>;
+ if(isAboutPart(section.sectionKey))return <AboutPart section={section}/>;
  // The banner's Heading and Short text (Website Admin) win; older typed title/description fields are the fallback.
  if(section.kind==='hero'){const heading=section.heading.trim()||typeof section.content?.headline==='string'&&section.content.headline||typeof section.content?.title==='string'&&section.content.title||pageTitle||'';const text=section.body.trim()||(typeof section.content?.description==='string'?section.content.description:'');
   return <PageHero section={section} slug={slug} title={heading} body={text} pageTitle={pageTitle} facts={facts}>{section.sectionKey&&<TypedContent section={section} omit={['headline','title','description','eyebrow','subtitle','highlightedText',...HEADER_FIELD_KEYS]}/>}</PageHero>;}
@@ -143,10 +147,14 @@ function InfoSection({section,slug,ui={},site={},pageTitle,facts}:{section:SiteS
  }
  return <Cards section={section} kind={section.kind} ui={ui} page={slug}/>;
 }
+/** About parts keep the gold end of their heading in its own field; page search and quick links show the whole heading. */
+const withFullHeading=(section:SiteSection)=>{const gold=(section.content?.header as {title2?:unknown}|undefined)?.title2;return isAboutPart(section.sectionKey)&&typeof gold==='string'?{...section,heading:`${section.heading} ${gold}`.trim()}:section;};
 const LIST_KINDS=new Set(['cards','results','news','gallery','materials','faq','courses','routine']);
 /** A list section with no visible cards and no text of its own has nothing to show visitors. */
 function emptySection(section:SiteSection,preview=false){
- if(preview||!LIST_KINDS.has(section.kind)||section.kind==='courses')return false;
+ if(preview)return false;
+ if(isAboutPart(section.sectionKey))return aboutEntries(section).length===0;
+ if(!LIST_KINDS.has(section.kind)||section.kind==='courses')return false;
  if(section.kind==='routine'&&section.content?.batchRoutine===true)return false;
  const typed=Boolean(section.sectionKey&&section.content&&Object.values(section.content).some(v=>Array.isArray(v)?v.length>0:typeof v==='string'?v.trim()!=='':v!==null&&v!==undefined&&typeof v!=='boolean'));
  return visibleItems(section).length===0&&!section.body.trim()&&!typed;
@@ -252,7 +260,7 @@ export function SitePresentation({page:rawPage,settings:rawSettings,navigation,r
 
  return <div className={`tale-site ${siteFontVariables}`} data-page={page?.slug} data-visual-style={appearance.visualStyle==='classic'?'classic':'premium'} data-motion={appearance.enableMotion===false?'off':'on'} data-heading-font={look.headingFont} data-fx={cinematic?'cinematic':'gentle'} data-logo={look.logoStyle}>{!preview&&look.introStyle==='monogram'&&<BrandOpening words={look.introWords} title={name} tagline={openingTagline}/>}{!preview&&look.introStyle==='classic'&&<EduCentrePreloader/>}{cinematic&&<><div className="fx-progress" aria-hidden="true"><span/></div><CinematicMotion enabled smooth={look.smoothScroll}/></>}<PremiumAtmosphere enabled={appearance.enableMotion!==false}/><PremiumMotion enabled={appearance.enableMotion!==false&&!preview}/>{!preview&&<MotionGate/>}{!preview&&<SiteAppLayer motion={appearance.enableMotion!==false}/>}{!preview&&<InvitationRedirect/>}<a className="tale-skip" href="#tale-content">{uiText(ui,'skipContent','Skip to content')}</a>{settings?.settings.tagline&&<div className="tale-topline">{settings.settings.tagline}</div>}
   <Header monogram={look.logoStyle==='monogram'} siteTitle={name} navigation={navigation} logoId={logoId} custom={links.filter(x=>x.location!=='footer')} ui={ui} current={children?undefined:page?.slug}/>
-  <main id="tale-content">{children??(page?<>{isHome?<Home page={page} related={related} ui={ui} site={site} look={look}/>:<div className="tale-page-width" data-page={page.slug}>{shown.map((section,index)=><Fragment key={section.id}>{index===shown.findIndex(x=>x.kind!=='hero')&&<SiteDiscovery entries={buildPublishedDirectory(shown.filter(x=>x.kind!=='hero'))} labels={ui}/>}<Suspense fallback={null}><CmsDesignScope design={section.design} sectionId={section.id}><InfoSection section={section} slug={page.slug} ui={ui} site={site} pageTitle={pageTitle} facts={facts}/></CmsDesignScope></Suspense></Fragment>)}{!shown.some(x=>x.kind!=='hero')&&<EmptyPage ui={ui}/>}</div>}</>:<div className="tale-empty"><h1>Website content is being prepared</h1><p>Published information will appear here soon.</p></div>)}</main>
+  <main id="tale-content">{children??(page?<>{isHome?<Home page={page} related={related} ui={ui} site={site} look={look}/>:<div className="tale-page-width" data-page={page.slug}>{shown.map((section,index)=><Fragment key={section.id}>{index===shown.findIndex(x=>x.kind!=='hero')&&<SiteDiscovery entries={buildPublishedDirectory(shown.filter(x=>x.kind!=='hero').map(withFullHeading))} labels={ui}/>}<Suspense fallback={null}><CmsDesignScope design={section.design} sectionId={section.id}><InfoSection section={section} slug={page.slug} ui={ui} site={site} pageTitle={pageTitle} facts={facts}/></CmsDesignScope></Suspense></Fragment>)}{!shown.some(x=>x.kind!=='hero')&&<EmptyPage ui={ui}/>}</div>}</>:<div className="tale-empty"><h1>Website content is being prepared</h1><p>Published information will appear here soon.</p></div>)}</main>
   <Suspense fallback={null}><SiteFooter name={name} mark={look.logoStyle==='monogram'?<BrandMonogram size={44} tile className="tale-footer-mark"/>:<BrandSymbol size={44} className="tale-footer-mark"/>} description={footerText('description')||settings?.settings.tagline||uiText(ui,'footerDescription','Academic care and student success: structured lessons, guided practice and clear, caring feedback.')} note={settings?.settings.footerText||undefined} email={settings?.settings.contactEmail||undefined} phone={settings?.settings.contactPhone||undefined} explore={links.some(x=>x.location!=='header')?links.filter(x=>x.location!=='header'):[['about','About'],['courses','Courses'],['results','Results'],['gallery','Gallery']].filter(([slug])=>site.pages?.includes(slug)).map(([slug,label])=>({label,url:`/site/${slug}`}))} pages={site.pages??[]} copyright={footerText('copyrightText')||`${new Date().getFullYear()} ${name}. All rights reserved.`} ui={ui}/></Suspense>
  </div>;
 }

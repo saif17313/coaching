@@ -1,7 +1,7 @@
 'use client';
 import {useEffect} from 'react';
 
-const TARGETS='.tale-section-title,.tale-card,.tale-trust-strip,.tale-soft-panel,.tale-mentor,.tale-top-student-grid>*,.tale-block .tale-cards>*,.tale-interior-hero>*,.bm-hero-copy>*,.nb-card,.fq-intro,.fq-list>*,.sf-cta,.sf-main>*';
+const TARGETS='.tale-section-title,.tale-card,.tale-trust-strip,.tale-soft-panel,.tale-mentor,.tale-top-student-grid>*,.tale-block .tale-cards>*,.tale-interior-hero>*,.bm-hero-copy>*,.nb-card,.fq-intro,.fq-list>*,.sf-cta,.sf-main>*,.abx [data-rise]';
 
 /**
  * Scroll-reveal with staggered entrances and a gentle hero parallax. Content is visible by default;
