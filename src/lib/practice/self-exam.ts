@@ -65,18 +65,30 @@ export const submitAttemptSchema = z.object({
 });
 export type SubmitAttemptInput = z.infer<typeof submitAttemptSchema>;
 
-/** A student's sign-in on the app. */
-/** EduCentre students sign in with their Student ID (4–6 or 10 digits) or their email; the app sends either as "email". */
-export const studentLoginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .max(200)
-    .refine((v) => /^(?:[1-9][0-9]{3,5}|[1-9][0-9]{9})$/.test(v) || z.string().email().safeParse(v).success, "Student ID or email"),
-  password: z.string().min(1).max(200),
-  deviceName: z.string().trim().max(80).default(""),
-});
+/** A Student ID (4–6 or 10 digits) or an email. */
+const studentLoginId = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(200)
+  .refine((v) => /^(?:[1-9][0-9]{3,5}|[1-9][0-9]{9})$/.test(v) || z.string().email().safeParse(v).success, "Student ID or email");
+
+/**
+ * A student's sign-in on the app, with their Student ID or their email. The app sends either as "login";
+ * older builds send either as "email". "login" wins when both are there, and the result has only "login".
+ */
+export const studentLoginSchema = z.preprocess(
+  (body) => {
+    if (typeof body !== "object" || body === null) return body;
+    const { login, email, ...rest } = body as Record<string, unknown>;
+    return { ...rest, login: login ?? email };
+  },
+  z.object({
+    login: studentLoginId,
+    password: z.string().min(1).max(200),
+    deviceName: z.string().trim().max(80).default(""),
+  })
+);
 
 export type ItemStatus = "RIGHT" | "WRONG" | "BLANK" | "MULTIPLE" | "NO_KEY";
 export interface GradedItem {

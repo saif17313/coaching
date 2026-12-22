@@ -13,10 +13,11 @@ import { isMissingTable } from "@/lib/practice/service";
 export const dynamic = "force-dynamic";
 
 /**
- * POST /api/omr/v1/student/login  { email, password, deviceName }
- * A student signs in to the app's student mode with their Student ID (or email) and password, sent in the
- * app's "email" field. The password is checked by Supabase Auth and not kept; the app gets a token, returned
- * only here, once. The Student ID is resolved on the server, as on the portal's sign-in.
+ * POST /api/omr/v1/student/login  { login, password, deviceName }
+ * A student signs in to the app's student mode with their Student ID or email and password. "login" holds
+ * either one; older app builds send the same value as "email", which still works. The password is checked
+ * by Supabase Auth and not kept; the app gets a token, returned only here, once. The Student ID is resolved
+ * on the server, as on the portal's sign-in.
  */
 export async function POST(request: NextRequest) {
   const off = writesOff();
@@ -29,12 +30,12 @@ export async function POST(request: NextRequest) {
   }
   const parsed = studentLoginSchema.safeParse(body);
   if (!parsed.success) return omrError(400, "INVALID", "স্টুডেন্ট আইডি আর পাসওয়ার্ড ঠিকমতো লেখো।");
-  const { email, password, deviceName } = parsed.data;
+  const { login, password, deviceName } = parsed.data;
 
   try {
     const ip = await getClientIp();
     await rateLimit(`student-app-login:${ip}`, 10, 10 * 60);
-    await rateLimit(`student-app-login-email:${email}`, 10, 60 * 60);
+    await rateLimit(`student-app-login-email:${login}`, 10, 60 * 60);
   } catch (err) {
     if (err instanceof RateLimitError) return omrError(429, "RATE_LIMITED", "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করো।");
   }
@@ -43,14 +44,14 @@ export async function POST(request: NextRequest) {
   try {
     const { root, key } = safeSupabaseAuthConfig(process.env);
     const adminKey = process.env.SUPABASE_AUTH_ADMIN_KEY;
-    const byNumber = isStudentNumber(email);
-    let login = email;
+    const byNumber = isStudentNumber(login);
+    let authEmail = login;
     let secret = password;
     try {
-      login = byNumber ? await resolveStudentLoginEmail(email, { root, adminKey }) : email;
+      if (byNumber) authEmail = await resolveStudentLoginEmail(login, { root, adminKey });
       // First sign-in password (name + Student ID) works here too, exactly as on the portal.
-      if (byNumber && (password === email || password.trim().endsWith(email))) {
-        secret = await resolveTemporaryPassword(email, { root, adminKey, typed: password });
+      if (byNumber && (password === login || password.trim().endsWith(login))) {
+        secret = await resolveTemporaryPassword(login, { root, adminKey, typed: password });
       }
     } catch (err) {
       if (err instanceof Error && err.message === "INVALID_CREDENTIALS") return omrError(401, "WRONG_LOGIN", "স্টুডেন্ট আইডি বা পাসওয়ার্ড ঠিক নেই।");
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
     const res = await fetch(new URL("/auth/v1/token?grant_type=password", root), {
       method: "POST",
       headers: { apikey: key, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ email: login, password: secret }),
+      body: JSON.stringify({ email: authEmail, password: secret }),
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(10000),
