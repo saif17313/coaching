@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useMemo,useState,type ReactNode} from 'react';
 import {cmsFetch,validateCmsPage,CmsRequestError} from '@/client/cms-studio.mjs';
 import {CMS_FORMS,type FieldSchema} from '@/client/cms-fields.mjs';
+import {ABOUT_PARTS,aboutEditorSchema,isAboutPart} from '@/client/about-sections.mjs';
 import {HOME_SECTIONS} from '@/client/website-composition.mjs';
 import {CmsSchemaFields} from './StructuredCmsEditor';
 import {CmsImageField} from './CmsImageField';
@@ -37,6 +38,8 @@ const CARD_WORDS:Record<string,[string,string,string]>={faq:['Question','Answer'
 const HIDDEN=new Set(['demo','approved','consent','appearance','interfaceLabels','sectionOrder','hiddenSections','enableMotion','autoplaySeconds','featuredId','selectedRightIds','icon']);
 // Homepage blocks with their own form that a site may not have yet (each is added once, then edited like any section).
 const HOME_ADDABLE:[string,string,string][]=[['HOME_TEACHER','rich-text','Meet the mentor'],['HOME_WHY_CHOOSE','cards','Why learn with us'],['HOME_STATS','cards','Hero statistics'],['HOME_TOP_STUDENTS','results','Celebrating excellence']];
+// The About page's own parts (education, projects, activities...), each added once.
+const ABOUT_ADDABLE:[string,string,string][]=Object.entries(ABOUT_PARTS).map(([key,part])=>[key,CMS_FORMS[key].kind,part.label]);
 const ADDABLE:[string,string][]=[['rich-text','Text'],['cards','Cards'],['faq','Questions & answers'],['gallery','Photo gallery'],['cta','Call to action']];
 
 // Every interior page banner has its own header form; the heading and short text above already cover its title and description.
@@ -52,9 +55,10 @@ function simpleSchema(schema:FieldSchema,also?:Set<string>):FieldSchema{
 }
 /** The name a non-technical editor sees for a section (sidebar, cards, headings). */
 export function sectionLabel(section:{kind:string;heading:string;sectionKey?:string}){
+ if(section.sectionKey==='ABOUT_HERO')return 'Teacher profile (top)';
  if(section.kind==='hero'&&section.sectionKey!=='HOME_HERO')return 'Top banner';
  const home=(HOME_SECTIONS as readonly {key:string;label:string}[]).find(x=>x.key===section.sectionKey);
- return home?.label??(section.sectionKey&&CMS_FORMS[section.sectionKey]?.label)??(section.heading||KIND_LABEL[section.kind]||section.kind);
+ return home?.label??ABOUT_PARTS[section.sectionKey??'']?.label??(section.sectionKey&&CMS_FORMS[section.sectionKey]?.label)??(section.heading||KIND_LABEL[section.kind]||section.kind);
 }
 const hasFields=(schema?:FieldSchema)=>!!schema&&Object.keys(schema.properties??{}).length>0;
 const message=(e:unknown)=>e instanceof CmsRequestError&&e.code==='REVISION_CONFLICT'?'Someone else changed this page at the same time. The page was reloaded — please try again.':(e as Error)?.message||'Could not save. Please try again.';
@@ -132,8 +136,8 @@ export function SimplePageEditor({pageId,media,sectionId,previewSettings=null,on
    <div><span className="sp-kind">{KIND_LABEL[x.kind]??x.kind}</span><h3>{sectionLabel(x)}</h3><p>{x.visible?'':'Hidden · '}{x.items.length?`${x.items.length} card${x.items.length>1?'s':''}`:(x.heading&&x.heading!==sectionLabel(x)?x.heading:'Text and settings')}</p></div>
    <div className="sp-card-tools">{!isHome&&i>0&&<button type="button" className="portal-secondary sp-icon" disabled={busy} aria-label={`Move ${sectionLabel(x)} up`} onClick={()=>move(x,-1)}>↑</button>}{!isHome&&i<sections.length-1&&<button type="button" className="portal-secondary sp-icon" disabled={busy} aria-label={`Move ${sectionLabel(x)} down`} onClick={()=>move(x,1)}>↓</button>}
     <button type="button" className="portal-primary" onClick={()=>onOpenSection(x.id)}>Manage Section →</button></div></article>)}</div>
-  {isHome&&(()=>{const missing=HOME_ADDABLE.filter(([key])=>!page.sections.some(x=>x.sectionKey===key));return missing.length>0&&<div className="sp-add sp-add-home"><span>Add a homepage block:</span>{missing.map(([key,kind,label])=><button key={key} type="button" className="portal-secondary" disabled={busy} onClick={()=>{
-    const sectionId=crypto.randomUUID();void save(`${label} added`,async(p,step)=>{p=await step(p,'section',{sectionId,payload:{kind,order:Math.max(-1,...p.sections.map(x=>x.order))+1,heading:label,body:'',visible:true}});return step(p,'fields',{sectionId,payload:{sectionKey:key,content:{},itemId:null}});}).then(ok=>{if(ok)onOpenSection(sectionId);});}}>+ {label}</button>)}</div>;})()}
+  {(isHome||page.slug==='about')&&(()=>{const missing=(isHome?HOME_ADDABLE:ABOUT_ADDABLE).filter(([key])=>!page.sections.some(x=>x.sectionKey===key));return missing.length>0&&<div className="sp-add sp-add-home"><span>{isHome?'Add a homepage block:':'Add an About page part:'}</span>{missing.map(([key,kind,label])=><button key={key} type="button" className="portal-secondary" disabled={busy} onClick={()=>{
+    const sectionId=crypto.randomUUID();void save(`${label} added`,async(p,step)=>{p=await step(p,'section',{sectionId,payload:{kind,order:Math.max(-1,...p.sections.map(x=>x.order))+1,heading:ABOUT_PARTS[key]?.heading??label,body:'',visible:true}});return step(p,'fields',{sectionId,payload:{sectionKey:key,content:{},itemId:null}});}).then(ok=>{if(ok)onOpenSection(sectionId);});}}>+ {label}</button>)}</div>;})()}
   {!isHome&&<div className="sp-add">{adding?<div className="sp-add-grid"><span>Add a new part:</span>{ADDABLE.map(([kind,label])=><button key={kind} type="button" className="portal-secondary" disabled={busy} onClick={()=>{setAdding(false);
     void save(`${label} added`,(p,step)=>step(p,'section',{sectionId:crypto.randomUUID(),payload:{kind,order:Math.max(-1,...p.sections.map(x=>x.order))+1,heading:label==='Text'?'New section':label,body:'',visible:true}}));}}>{label}</button>)}
     <button type="button" className="portal-secondary" onClick={()=>setAdding(false)}>Cancel</button></div>
@@ -173,8 +177,9 @@ function SimpleSection({page,section,media,busy,save,isHome,onUp,onDown,focused=
  const formKey=section.sectionKey??(section.kind==='hero'?PAGE_HERO_KEY[page.slug]:undefined);
  const form=formKey?CMS_FORMS[formKey]:undefined;
  const shared=HOME_SECTIONS.find((x:{key:string;selection?:string})=>x.key===section.sectionKey&&x.selection) as {source:string;label:string}|undefined;
- const fields=form?simpleSchema(form.section as FieldSchema,section.kind==='hero'&&formKey!=='HOME_HERO'?HERO_DUPLICATES:formKey?TEXT_DUPLICATES[formKey]:undefined):undefined,itemFields=form?simpleSchema(form.item as FieldSchema):undefined;
- const label=form?.label??KIND_LABEL[section.kind]??section.kind;
+ const about=formKey?aboutEditorSchema(formKey,section.content):null;
+ const fields=about??(form?simpleSchema(form.section as FieldSchema,section.kind==='hero'&&formKey!=='HOME_HERO'?HERO_DUPLICATES:formKey?TEXT_DUPLICATES[formKey]:undefined):undefined),itemFields=form?simpleSchema(form.item as FieldSchema):undefined;
+ const label=ABOUT_PARTS[formKey??'']?.label??(formKey==='ABOUT_HERO'?'Teacher profile':form?.label)??KIND_LABEL[section.kind]??section.kind;
  const [open,setOpen]=useState(focused),[heading,setHeading]=useState(section.heading),[body,setBody]=useState(section.body),[content,setContent]=useState<Record<string,unknown>>(section.content??{});
  const [editing,setEditing]=useState<string|null>(null),[shown,setShown]=useState(section.visible);
  useEffect(()=>{onDraft?.({id:section.id,heading,body,content});},[onDraft,section.id,heading,body,content]);
@@ -199,7 +204,7 @@ function SimpleSection({page,section,media,busy,save,isHome,onUp,onDown,focused=
   void save(`${words[2][0].toUpperCase()+words[2].slice(1)} deleted`,(p,step)=>step(p,'organize',{sectionId:section.id,payload:{action:'item.delete',sectionId:section.id,itemId:it.id,orderIds:null}}));};
  // Courses on the website come only from Teacher portal batches (owner, 2026-12-16): no typed course cards here.
  const batchCourses=section.kind==='courses'||section.sectionKey==='HOME_FEATURED_COURSES';
- const cardsAllowed=!batchCourses&&!shared&&!['academic-calendar','routine','footer'].includes(section.kind)&&section.sectionKey!=='HOME_TOP_STUDENTS';
+ const cardsAllowed=!batchCourses&&!shared&&!['academic-calendar','routine','footer'].includes(section.kind)&&section.sectionKey!=='HOME_TOP_STUDENTS'&&formKey!=='ABOUT_HERO'&&!isAboutPart(formKey);
  return <article className={'sp-section'+(section.visible?'':' is-hidden')} id={'sp-'+section.id}>
   <header className="sp-section-head"><div><span className="sp-kind">{label}</span><h3>{section.heading||label}</h3>{!section.visible&&<span className="sp-chip">Hidden from visitors</span>}</div>
    <div className="sp-tools">{onUp&&<button type="button" className="portal-secondary sp-icon" disabled={busy} aria-label={`Move ${label} up`} onClick={onUp}>↑</button>}{onDown&&<button type="button" className="portal-secondary sp-icon" disabled={busy} aria-label={`Move ${label} down`} onClick={onDown}>↓</button>}
@@ -207,8 +212,9 @@ function SimpleSection({page,section,media,busy,save,isHome,onUp,onDown,focused=
     {focused?changed&&<button type="button" className="portal-primary sp-save-top" disabled={busy||heading.length>160} onClick={()=>void saveText()}>{busy?'Saving…':'💾 Save draft'}</button>:<button type="button" className="portal-secondary" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Close':'✎ Edit text'}</button>}
     {!isHome&&section.kind!=='hero'&&<button type="button" className="portal-secondary mgmt-btn-danger sp-icon" disabled={busy} aria-label={`Delete ${label}`} onClick={remove}>🗑</button>}</div></header>
   {open&&<div className="sp-form">
-   <label className="sp-field">Heading<input value={heading} maxLength={160} onChange={e=>setHeading(e.target.value)}/></label>
-   <label className="sp-field">Short text under the heading<textarea rows={3} maxLength={6000} value={body} onChange={e=>setBody(e.target.value)}/></label>
+   <label className="sp-field">{formKey==='ABOUT_HERO'?'Small label above the name':'Heading'}<input value={heading} maxLength={160} onChange={e=>setHeading(e.target.value)}/></label>
+   <label className="sp-field">{formKey==='ABOUT_HERO'?'Opening line (bold, above the biography)':'Short text under the heading'}<textarea rows={3} maxLength={6000} value={body} onChange={e=>setBody(e.target.value)}/></label>
+   {isAboutPart(formKey)&&<p className="sp-note">Visitors see this part only when it has at least one entry. Leave any field empty and it is simply not shown.</p>}
    {formKey&&hasFields(fields)&&<div className="sp-typed"><CmsSchemaFields schema={fields!} value={content} onChange={v=>setContent(v as Record<string,unknown>)} path={label} media={media} choices={[]}/></div>}
    <div className={'sp-actions'+(focused&&changed?' sp-actions-sticky':'')}>{focused&&!changed?<span className="sp-saved-hint">No unsaved changes.</span>:<><button type="button" className="portal-secondary" onClick={()=>{if(!focused)setOpen(false);setHeading(section.heading);setBody(section.body);setContent(section.content??{});}}>{focused?'Undo changes':'Cancel'}</button>
     <button type="button" className="portal-primary" disabled={busy||heading.length>160} onClick={()=>void saveText()}>{busy?'Saving…':'💾 Save draft'}</button></>}</div></div>}

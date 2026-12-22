@@ -13,7 +13,7 @@ export function CmsSchemaFields({schema,value,onChange,path,media,choices}:{sche
  if(schema.oneOf){const branch=schema.oneOf.find(x=>validateSchema(value,x))??schema.oneOf[0];return <CmsSchemaFields schema={branch} value={value} onChange={onChange} path={path} media={media} choices={choices}/>;}
  if(schema.type==='object'){
   const current=(value&&typeof value==='object'&&!Array.isArray(value)?value:{}) as Record<string,unknown>;
-  return <div className="studio-form">{Object.entries(schema.properties??{}).map(([key,field])=><CmsSchemaFields key={key} schema={field} value={current[key]??initial(field)} path={`${path} ${field.title??key}`} media={media} choices={choices} onChange={next=>onChange({...current,[key]:next})}/>)}</div>;
+  return <div className="studio-form">{Object.entries(schema.properties??{}).map(([key,field])=><CmsSchemaFields key={key} schema={field} value={current[key]??initial(field)} path={`${path} ${field.title??key}`} media={media} choices={choices} onChange={next=>{const updated={...current,[key]:next};/* "Choose value" clears an optional choice; an empty string is not a valid one. */if(next===''&&field.enum&&!field.enum.includes(''))delete (updated as Record<string,unknown>)[key];onChange(updated);}}/>)}</div>;
  }
  if(schema.type==='array'&&schema.items){
   const rows=Array.isArray(value)?value:[],itemSchema=schema.items;
