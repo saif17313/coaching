@@ -1,7 +1,13 @@
-// Batch class names and batch term (owner 2026-12-16).
-// Class 7–12 are always offered. Any other name typed once (SSC 2027, HSC, Admission…) is offered again from the
-// existing batches, and spelling variants ("9", "class9", " CLASS  9 ") are saved as one name ("Class 9").
-export const BUILTIN_CLASSES=Object.freeze(['Class 7','Class 8','Class 9','Class 10','Class 11','Class 12']);
+// Batch class names and batch term.
+// Owner (2026-12-23): the centre teaches Class 6–10 only, picked from a list (no typing, no Class 11–12).
+// A batch or Student saved earlier with another name (SSC 2027, Class 11…) keeps it and still shows it;
+// spelling variants ("9", "class9", " CLASS  9 ") are saved as one name ("Class 9").
+export const BUILTIN_CLASSES=Object.freeze(['Class 6','Class 7','Class 8','Class 9','Class 10']);
+/** The choices for a class picker: Class 6–10, plus the record's own older value so it is never lost. */
+export function classChoices(current=''){
+ const saved=normalizeClassName(current);
+ return saved&&!BUILTIN_CLASSES.some(c=>classKey(c)===classKey(saved))?[...BUILTIN_CLASSES,saved]:[...BUILTIN_CLASSES];
+}
 const squash=value=>String(value??'').replace(/\s+/g,' ').trim();
 /** Comparison key: case, spaces and punctuation are ignored. */
 export const classKey=value=>squash(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
@@ -15,7 +21,7 @@ export function normalizeClassName(value,known=[]){
 }
 const order=value=>{const n=classNumber(value);return n?[0,n,'']:[1,0,squash(value).toLowerCase()];};
 export function compareClasses(a,b){const x=order(a),y=order(b);return x[0]-y[0]||x[1]-y[1]||(x[2]<y[2]?-1:x[2]>y[2]?1:0);}
-/** Class 7–12 first, then every other name already used, each once, in a stable order. */
+/** Class 6–10 first, then every other name already used, each once, in a stable order. */
 export function classOptions(known=[],{builtin=true}={}){
  const seen=new Map();for(const v of [...(builtin?BUILTIN_CLASSES:[]),...known]){const name=normalizeClassName(v,[...seen.values()]);if(name&&!seen.has(classKey(name)))seen.set(classKey(name),name);}
  return [...seen.values()].sort(compareClasses);

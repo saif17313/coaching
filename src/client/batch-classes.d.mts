@@ -9,3 +9,4 @@ export function termMonths(startsOn:string|null|undefined,endsOn:string|null|und
 export function extendTerm(endsOn:string|null|undefined,months:number):string;
 export function termState(endsOn:string|null|undefined,today:string|null|undefined):{state:'none'|'running'|'ending'|'ended';daysLeft:number|null};
 export function termLabel(startsOn:string|null|undefined,endsOn:string|null|undefined):string;
+export function classChoices(current?:string):string[];
