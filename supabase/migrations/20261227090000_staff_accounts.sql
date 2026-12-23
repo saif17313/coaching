@@ -89,6 +89,8 @@ begin
  if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' or char_length(v_email)>254
   or char_length(v_name) not between 2 and 160 or v_name ~ '[[:cntrl:]]' then raise exception 'INVALID_INPUT';end if;
  if exists(select 1 from auth.users where pg_catalog.lower(email)=v_email) then raise exception 'EMAIL_ALREADY_REGISTERED';end if;
+ -- An email kept for a Student's future login (offline admission) is not free either.
+ if exists(select 1 from public.student_login_links where pg_catalog.lower(email)=v_email and status in ('pending','linked')) then raise exception 'EMAIL_ALREADY_REGISTERED';end if;
  -- An earlier attempt for this email that never became a login is closed first.
  update public.coaching_staff_accounts set cancelled_at=pg_catalog.now() where email=v_email and user_id is null and cancelled_at is null;
  insert into public.coaching_staff_accounts(email,full_name,created_by) values(v_email,v_name,v_admin) returning id into v_id;

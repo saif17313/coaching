@@ -17,6 +17,10 @@ assert.equal(await access(STUDENT),null);
 await assert.rejects(as(db,STUDENT,`select public.coaching_staff_prepare('desk@x.test','Desk Staff')`),/FORBIDDEN/);
 await assert.rejects(as(db,ADMIN,`select public.coaching_staff_prepare('kid@x.test','Taken')`),/EMAIL_ALREADY_REGISTERED/);
 await assert.rejects(as(db,ADMIN,`select public.coaching_staff_prepare('not-an-email','Desk Staff')`),/INVALID_INPUT/);
+// An email reserved for an offline Student's login is taken too.
+const OFF=id();await q(`insert into auth.users(id,email) values($1,'off-login@x.test')`,[OFF]);
+await q(`insert into public.student_login_links(student_id,email,status,created_by) values($1,'reserved@x.test','pending',$2)`,[OFF,ADMIN]);
+await assert.rejects(as(db,ADMIN,`select public.coaching_staff_prepare('reserved@x.test','Taken')`),/EMAIL_ALREADY_REGISTERED/);
 const [{r:prep}]=await as(db,ADMIN,`select public.coaching_staff_prepare('  Desk@X.test ','Desk Staff') as r`);
 assert.ok(prep.id);
 
