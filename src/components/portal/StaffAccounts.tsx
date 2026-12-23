@@ -7,9 +7,10 @@ import './staff-accounts.css';
 type Staff={userId:string;fullName:string;email:string;accountStatus:string;createdAt:string};
 const ERRORS:Record<string,string>={
  EMAIL_ALREADY_REGISTERED:'This email already has an account. Use another email.',
- STAFF_PASSWORD_TOO_SHORT:'The password needs at least 12 characters.',
+ STAFF_PASSWORD_TOO_SHORT:'The password needs at least 8 characters.',PASSWORD_INVALID:'Use at most 72 normal characters.',
  INVALID_STAFF_INPUT:'Check the name (at least 2 letters) and the email.',
  AUTH_REJECTED_STAFF:'Supabase did not accept this email or password. Try another password or email.',
+ AUTH_PASSWORD_POLICY:'The login system (Supabase Auth) refused this password because its own password rules are stricter. Set Authentication → Password requirements to minimum 8 with no required characters, or use a password with a capital letter, a small letter, a number and a symbol.',
  MIGRATION_NOT_APPLIED:'Staff accounts need the database update first. Ask the person who runs the database.',
  ADMIN_ONLY:'Only the admin account can do this.',CANNOT_CHANGE_OWN_ACCOUNT:'You cannot switch off your own account.',
 };
@@ -49,7 +50,7 @@ export function StaffAccounts(){
    <h4>Add a staff account</h4>
    <label>Full name<input value={name} onChange={e=>setName(e.target.value)} minLength={2} maxLength={160} required autoComplete="off"/></label>
    <label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} maxLength={254} required autoComplete="off"/></label>
-   <label>Password (at least 12 characters)<input type="password" value={password} onChange={e=>setPassword(e.target.value)} minLength={12} maxLength={72} required autoComplete="new-password"/></label>
+   <label>Password (at least 8 characters, letters or numbers)<input type="password" value={password} onChange={e=>setPassword(e.target.value)} minLength={8} maxLength={72} required autoComplete="new-password"/></label>
    <button type="submit" className="portal-primary" disabled={busy==='create'}>{busy==='create'?'Creating…':'Create staff account'}</button>
   </form>
   {msg&&<p role="status" className="studio-hint">{msg}</p>}

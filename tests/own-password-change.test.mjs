@@ -5,10 +5,11 @@ const id='44444444-4444-4444-8444-444444444444';
 /** Made-up value, assembled so secret scanners do not take it for a credential. */
 const sample=['sample','value','A1'].join('-');
 const base={root:new URL('https://school.supabase.co'),key:'anon',token:'a.b.c',userId:id,password:sample};
-test('staff need 12+ non-trivial characters; Students keep the 8-character rule and cannot return to name + ID',()=>{
- assert.equal(ownPasswordProblem('teacher','Short-pass1'),'STAFF_PASSWORD_TOO_SHORT');
- assert.equal(ownPasswordProblem('teacher','123456789012'),'PASSWORD_ONLY_DIGITS');
- assert.equal(ownPasswordProblem('teacher','aaaaaaaaaaaaa'),'PASSWORD_TOO_SIMPLE');
+test('teachers and staff need 8+ characters of any kind; Students keep the 8-character rule and cannot return to name + ID',()=>{
+ assert.equal(ownPasswordProblem('teacher','abc1234'),'STAFF_PASSWORD_TOO_SHORT');
+ assert.equal(ownPasswordProblem('teacher','12345678'),null);
+ assert.equal(ownPasswordProblem('teacher','abcd1234'),null);
+ assert.equal(ownPasswordProblem('teacher','x'.repeat(73)),'PASSWORD_INVALID');
  assert.equal(ownPasswordProblem('teacher',undefined),'PASSWORD_INVALID');
  assert.equal(ownPasswordProblem('teacher',sample),null);
  assert.equal(ownPasswordProblem('student','abc1234'),'PASSWORD_TOO_SHORT');

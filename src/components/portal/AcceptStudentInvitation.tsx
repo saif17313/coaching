@@ -20,7 +20,7 @@ export function AcceptStudentInvitation(){
    const response=await fetch(recovery?'/api/portal/auth/password-reset':'/api/portal/auth/accept-invite',{method:'POST',headers:{'Content-Type':'application/json','x-musa-ui':'1'},body:JSON.stringify({accessToken:token.current,password}),cache:'no-store'});
    const result=await readApiJson(response,{rejectHttpErrors:false}) as {success?:boolean;data?:{message?:string;role?:string};error?:{code?:string}}|null;const code=result?.error?.code;
    if(!response.ok||result?.success!==true)throw Error(code==='INVITATION_EXPIRED'||code==='LINK_EXPIRED'?(recovery?'This reset link expired. Ask for a new one from the sign-in page.':'This invitation expired. Request a new invitation from your Teacher.')
-    :code==='STAFF_PASSWORD_TOO_SHORT'?'Staff passwords need at least 12 characters.':code==='PASSWORD_TOO_SHORT'?'Use at least 10 characters.':code==='PASSWORD_ONLY_DIGITS'?'Do not use only numbers.':code==='PASSWORD_TOO_SIMPLE'?'Use more different characters.'
+    :code==='STAFF_PASSWORD_TOO_SHORT'?'Staff passwords need at least 8 characters.':code==='PASSWORD_TOO_SHORT'?'Use at least 10 characters.':code==='PASSWORD_ONLY_DIGITS'?'Do not use only numbers.':code==='PASSWORD_TOO_SIMPLE'?'Use more different characters.'
     :code==='PASSWORD_POLICY_REJECTED'||code==='PASSWORD_REJECTED'?'Choose another password that meets the password policy.':'The password could not be saved. Try again in a moment.');
    token.current='';setAvailable(false);setPassword('');setConfirm('');setNotice(recovery?'Password changed. Sign in with your email (staff) or Student ID and the new password.':result.data?.message??'Password saved.');
   }catch(e){setError((e as Error).message);}finally{setBusy(false);}

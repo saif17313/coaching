@@ -38,7 +38,8 @@ export async function POST(request:Request){
   if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).sort().join(',')!=='email,fullName,password')return deny(400,'INVALID_STAFF_INPUT');
   const email=Reflect.get(input,'email'),fullName=Reflect.get(input,'fullName'),password=Reflect.get(input,'password');
   if(typeof email!=='string'||email.length>254||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())||typeof fullName!=='string'||fullName.trim().length<2||fullName.length>160||/[\x00-\x1f\x7f]/.test(fullName))return deny(400,'INVALID_STAFF_INPUT');
-  if(typeof password!=='string'||password.length<12||password.length>72)return deny(400,'STAFF_PASSWORD_TOO_SHORT');
+  if(typeof password!=='string'||password.length<8)return deny(400,'STAFF_PASSWORD_TOO_SHORT');
+  if(new TextEncoder().encode(password).length>72||/[\x00-\x1f\x7f]/.test(password))return deny(400,'PASSWORD_INVALID');
   const cleanEmail=email.trim().toLowerCase(),name=fullName.trim();
   const prepared=await callRpc(auth,'coaching_staff_prepare',{p_email:cleanEmail,p_full_name:name});
   if(!prepared.ok)return deny(prepared.status,prepared.code);
@@ -47,6 +48,11 @@ export async function POST(request:Request){
   const created=await fetch(new URL('/auth/v1/admin/users',root),{method:'POST',headers:admin,body:JSON.stringify({email:cleanEmail,password,email_confirm:true,user_metadata:{full_name:name}}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
   if(!created.ok){
    if(typeof preparedId==='string')await callRpc(auth,'coaching_staff_cancel',{p_id:preparedId}).catch(()=>null);
+   const refusal=await created.json().catch(()=>null);
+   const reason=refusal&&typeof refusal==='object'?String(Reflect.get(refusal,'error_code')??Reflect.get(refusal,'code')??''):'';
+   // Supabase Auth's own password rules (dashboard: Authentication → Password requirements) can be stricter than the app.
+   if(reason==='weak_password')return deny(400,'AUTH_PASSWORD_POLICY');
+   if(reason==='email_exists'||reason==='user_already_exists')return deny(409,'EMAIL_ALREADY_REGISTERED');
    return deny(created.status===422||created.status===400?409:created.status===429?429:503,created.status===422||created.status===400?'AUTH_REJECTED_STAFF':created.status===429?'AUTH_RATE_LIMIT':'AUTH_UNAVAILABLE');
   }
   const user=await created.json().catch(()=>null);
