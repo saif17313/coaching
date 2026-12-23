@@ -21,3 +21,5 @@ Do not paste `supabase status --output env` raw output, because it contains secr
 
 Expected before: `2D650634496C9911137A9DE2CC2224823D9269746D7BFB1B6688D1DC389EE797`
 Expected after: `47982585B7A4061A2C7B258211A8FBB8C9147F790A5DF18C106AC069AF05BE66`
+
+<!-- Deploy check from main, 2026-12-23. Safe to remove. -->
