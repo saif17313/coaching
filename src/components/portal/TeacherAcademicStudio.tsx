@@ -4,6 +4,8 @@ import {PortalScreen} from './PortalScreen';
 import {AssignmentReview} from './AssignmentReview';
 import {ExamDetailsLoader,ExamResultsSheet,SyllabusPlanner} from './TeacherAcademicPlanner';
 import {useCallback,useEffect,useState,type FormEvent} from 'react';
+import {managementRead} from '@/client/management-api';
+import {ALL_SUBJECTS,addableSubjects} from '@/client/batch-subjects.mjs';
 import {academicList,academicCommand,academicPublish,activeBatchRoster,type AcademicMode,type AcademicCommand,type AcademicItem} from '@/client/teacher-academics.mjs';
 
 const modes: {id:AcademicMode;label:string;description:string;symbol:string}[]=[
@@ -15,7 +17,7 @@ const modes: {id:AcademicMode;label:string;description:string;symbol:string}[]=[
  {id:'results',label:'Results',description:'Record attendance (attempted / absent) and marks, then publish ranked results.',symbol:'06'}
 ];
 type Named={id:string;title:string};
-const fieldLabels:Record<string,string>={code:'Subject code',title:'Title',position:'Sequence',subjectId:'Subject',dayOfWeek:'Weekday',startMinute:'Start',endMinute:'End',room:'Room / meeting link',instructions:'Instructions',releaseAt:'Release date',dueAt:'Deadline',maxPoints:'Maximum points',allowResubmit:'Allow resubmission',scheduledAt:'Scheduled date',maxMarks:'Maximum marks',studentId:'Student',marks:'Marks'};
+const fieldLabels:Record<string,string>={code:'Subject',title:'Title',position:'Sequence',subjectId:'Subject',dayOfWeek:'Weekday',startMinute:'Start',endMinute:'End',room:'Room / meeting link',instructions:'Instructions',releaseAt:'Release date',dueAt:'Deadline',maxPoints:'Maximum points',allowResubmit:'Allow resubmission',scheduledAt:'Scheduled date',maxMarks:'Maximum marks',studentId:'Student',marks:'Marks'};
 const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const commandByMode:Record<AcademicMode,AcademicCommand>={subjects:'subject',syllabus:'syllabus',routine:'routine',assignments:'assignment',exams:'exam',results:'result'};
 const asStr=(x:unknown)=>typeof x==='string'?x:'';
@@ -36,11 +38,12 @@ function recordDescription(mode:AcademicMode,row:AcademicItem,subjects:Named[]){
  }
 }
 const itemTitle=(mode:AcademicMode,row:AcademicItem)=>mode==='routine'?`${asStr(row.room)||'Class session'}`:mode==='results'?`Result ${short(row.id)}`:asStr(row.title)||short(row.id);
-const formFields:Record<AcademicMode,string[]>={subjects:['code','title'],syllabus:['title','position'],routine:['subjectId','dayOfWeek','startMinute','endMinute','room'],assignments:['subjectId','title','instructions','releaseAt','dueAt','maxPoints','allowResubmit'],exams:['subjectId','title','scheduledAt','maxMarks'],results:['studentId','marks']};
+const formFields:Record<AcademicMode,string[]>={subjects:['code'],syllabus:['title','position'],routine:['subjectId','dayOfWeek','startMinute','endMinute','room'],assignments:['subjectId','title','instructions','releaseAt','dueAt','maxPoints','allowResubmit'],exams:['subjectId','title','scheduledAt','maxMarks'],results:['studentId','marks']};
 const createNames:Record<AcademicMode,string>={subjects:'Add subject',syllabus:'Add syllabus unit',routine:'Add weekly class',assignments:'Create assignment draft',exams:'Create exam draft',results:'Save result draft'};
 export function TeacherAcademicStudio({mode,batchId,onNavigate}:{mode:AcademicMode;batchId:string;onNavigate:(m:AcademicMode)=>void}){
  const [review,setReview]=useState<AcademicItem|null>(null),[detailsId,setDetailsId]=useState('');
  const planner=mode==='syllabus'||mode==='results';
+ const [level,setLevel]=useState(''),[subjectCodes,setSubjectCodes]=useState<{title:string;code:string}[]>([]);
  const [subjects,setSubjects]=useState<Named[]>([]),[exams,setExams]=useState<Named[]>([]),[target]=useState(''),[items,setItems]=useState<AcademicItem[]>([]);
  const [students,setStudents]=useState<Named[]>([]),[studentOffset,setStudentOffset]=useState(0),[offset,setOffset]=useState(0),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false);
  const [formOpen,setFormOpen]=useState(false),[values,setValues]=useState<Record<string,string>>({}),[notice,setNotice]=useState(''),[error,setError]=useState(''),[refresh,setRefresh]=useState(0);
@@ -52,18 +55,20 @@ export function TeacherAcademicStudio({mode,batchId,onNavigate}:{mode:AcademicMo
  // Read related batch subjects/exams, never synthesize missing subject/exam options.
  useEffect(()=>{let gone=false;Promise.all([
   academicList('subjects',batchId,{limit:50}),academicList('exams',batchId,{limit:50})
- ]).then(([s,e])=>{if(!gone){setSubjects(s.items.map(x=>({id:x.id,title:String(x.title||x.code||'Subject')})));setExams(e.items.map(x=>({id:x.id,title:String(x.title||'Exam')})));}}).catch(e=>{if(!gone)setError((e as Error).message);});return()=>{gone=true;};},[batchId,refresh]);
+ ]).then(([s,e])=>{if(!gone){setSubjects(s.items.map(x=>({id:x.id,title:String(x.title||x.code||'Subject')})));setSubjectCodes(s.items.map(x=>({title:String(x.title||''),code:String(x.code||'')})));setExams(e.items.map(x=>({id:x.id,title:String(x.title||'Exam')})));}}).catch(e=>{if(!gone)setError((e as Error).message);});return()=>{gone=true;};},[batchId,refresh]);
  const resolved=secondary?target:batchId;
  useEffect(()=>{let gone=false;if(!resolved){Promise.resolve().then(()=>{if(!gone){setItems([]);setLoading(false);}});return()=>{gone=true;};}Promise.resolve().then(()=>{if(!gone){setLoading(true);setError('');}});
   academicList(mode,resolved,{offset,limit:20}).then(d=>{if(!gone)setItems(d.items);}).catch(e=>{if(!gone){setError((e as Error).message);setItems([]);}}).finally(()=>{if(!gone)setLoading(false);});return()=>{gone=true;};},[mode,resolved,offset,refresh]);
  useEffect(()=>{if(mode!=='results'||!batchId)return;let gone=false;activeBatchRoster(batchId,{offset:studentOffset}).then(list=>{if(!gone)setStudents(list.map(s=>({id:s.id,title:s.name})));}).catch(e=>{if(!gone)setError((e as Error).message);});return()=>{gone=true;};},[mode,batchId,studentOffset,refresh]);
  const subjectOptions=subjects;
- function openForm(){setValues({position:'1',dayOfWeek:'0',startMinute:'09:00',endMinute:'10:00',maxPoints:'100',maxMarks:'100',marks:'0',allowResubmit:'false',subjectId:subjectOptions[0]?.id||'',studentId:students[0]?.id||''});setError('');setNotice('');setFormOpen(true);}
+ useEffect(()=>{if(mode!=='subjects'||!batchId)return;let gone=false;managementRead<{academicLevel?:string}>('batch-profile',{batchId}).then(p=>{if(!gone)setLevel(p.academicLevel??'');}).catch(()=>{});return()=>{gone=true;};},[mode,batchId]);
+ const addable=addableSubjects(level,subjectCodes);
+ function openForm(){setValues({position:'1',dayOfWeek:'0',startMinute:'09:00',endMinute:'10:00',maxPoints:'100',maxMarks:'100',marks:'0',allowResubmit:'false',subjectId:subjectOptions[0]?.id||'',code:addable[0]?.code||'',studentId:students[0]?.id||''});setError('');setNotice('');setFormOpen(true);}
  async function save(event:FormEvent<HTMLFormElement>){event.preventDefault();if(saving)return;setSaving(true);try{
   const id=mode==='syllabus'||mode==='results'?target:batchId;
   if(!id)throw Error('Select a subject or examination first.');
   let data:Record<string,unknown>={};
-  if(kind==='subject')data={code:asStr(values.code).trim().toUpperCase(),title:asStr(values.title).trim()};
+  if(kind==='subject'){const pick=ALL_SUBJECTS.find(x=>x.code===values.code);if(!pick)throw Error('Choose a subject from the list.');data={code:pick.code,title:pick.title};}
   if(kind==='syllabus')data={title:asStr(values.title).trim(),position:Number(values.position)};
   if(kind==='routine')data={subjectId:values.subjectId,dayOfWeek:Number(values.dayOfWeek),startMinute:timeMinute(values.startMinute),endMinute:timeMinute(values.endMinute),room:asStr(values.room).trim()};
   if(kind==='assignment')data={subjectId:values.subjectId,title:asStr(values.title).trim(),instructions:asStr(values.instructions).trim(),releaseAt:localIso(values.releaseAt),dueAt:localIso(values.dueAt),maxPoints:Number(values.maxPoints),allowResubmit:values.allowResubmit==='true'};
@@ -76,7 +81,7 @@ export function TeacherAcademicStudio({mode,batchId,onNavigate}:{mode:AcademicMo
   try{setSaving(true);setError('');await academicPublish(type,id);setNotice(`Published: ${title}`);refreshAll();}catch(e){setError((e as Error).message);}finally{setSaving(false);}
  }
  function update(key:string,value:string){setValues(v=>({...v,[key]:value}));}
- const canCreate=(!secondary||Boolean(target))&&(!subjectRequired||subjectOptions.length>0)&&(mode!=='results'||students.length>0);
+ const canCreate=(!secondary||Boolean(target))&&(mode!=='subjects'||addable.length>0)&&(!subjectRequired||subjectOptions.length>0)&&(mode!=='results'||students.length>0);
  return <div className="academic-studio">
   <div className="academic-hero"><div className="academic-hero-copy"><span className="portal-kicker">ACADEMIC COMMAND CENTRE</span><h2>Teach with a clearer rhythm.</h2><p>Plan a subject, shape a syllabus, schedule learning, assess progress and release results — one connected workspace.</p></div><div className="academic-hero-mark" aria-hidden="true"><span>◈</span><small>BASIC MATH / ACADEMICS</small></div></div>
   <div className="academic-flow" role="navigation" aria-label="Academic workflow">{modes.map(m=><button key={m.id} type="button" onClick={()=>onNavigate(m.id)} className={'academic-flow-step'+(m.id===mode?' active':'')} aria-current={m.id===mode?'step':undefined}><small>{m.symbol}</small><strong>{m.label}</strong></button>)}</div>
@@ -98,7 +103,8 @@ export function TeacherAcademicStudio({mode,batchId,onNavigate}:{mode:AcademicMo
    <p className="academic-form-note">For batch-specific records, only available subjects and enrolled students can be selected.</p>
    {error&&<div className="portal-alert" role="alert">{error}</div>}
    <form className="teacher-ops-form academic-form" onSubmit={e=>void save(e)}>{formFields[mode].map(field=><label key={field}>{fieldLabels[field]}
-    {field==='subjectId'?<select required value={values.subjectId||''} onChange={e=>update(field,e.target.value)}><option value="">Choose subject</option>{subjects.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select>:
+    {field==='code'?<><select required value={values.code||''} onChange={e=>update(field,e.target.value)}><option value="">Choose a subject</option>{addable.map(x=>(<option key={x.code} value={x.code}>{x.title} ({x.bn})</option>))}</select><small className="academic-form-help">{level?`Subjects for ${level}.`:'Set the batch class to see only its subjects.'} Only Math and Science are offered.</small></>:
+     field==='subjectId'?<select required value={values.subjectId||''} onChange={e=>update(field,e.target.value)}><option value="">Choose subject</option>{subjects.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select>:
      field==='studentId'?<><select required value={values.studentId||''} onChange={e=>update(field,e.target.value)}><option value="">Choose enrolled student</option>{students.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select><small className="academic-form-help">Roster page {studentOffset/20+1} · <button type="button" className="portal-text-button" disabled={studentOffset===0||saving} onClick={()=>setStudentOffset(x=>Math.max(0,x-20))}>Previous</button> · <button type="button" className="portal-text-button" disabled={students.length<20||saving} onClick={()=>setStudentOffset(x=>x+20)}>Next</button></small></>:
      field==='dayOfWeek'?<select value={values.dayOfWeek||'0'} onChange={e=>update(field,e.target.value)}>{days.map((day,i)=><option key={day} value={i}>{day}</option>)}</select>:
      field==='allowResubmit'?<select value={values.allowResubmit||'false'} onChange={e=>update(field,e.target.value)}><option value="false">No</option><option value="true">Yes</option></select>:

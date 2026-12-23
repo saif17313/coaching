@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState,type FormEvent,type ReactNode} from 'react';
 import {PortalScreen} from './PortalScreen';
 import {managementCommand,managementRead} from '@/client/management-api';
 import {academicPublish} from '@/client/teacher-academics.mjs';
+import {ALL_SUBJECTS,addableSubjects} from '@/client/batch-subjects.mjs';
 
 type UnitStatus='planned'|'in_progress'|'completed';
 type Topic={id:string;title:string;position:number;status:UnitStatus;weight:number;plannedStart:string|null;plannedEnd:string|null;completedOn:string|null;notes:string};
@@ -17,13 +18,16 @@ export function Progress({value,label}:{value:number;label?:string}){return <div
 /** Subject -> chapter -> topic planner with weighted completion (completed leaf weight / total leaf weight). */
 export function SyllabusPlanner({batchId,readOnly=false,role='teacher'}:{batchId:string;readOnly?:boolean;role?:'teacher'|'student'}){
  const [data,setData]=useState<Syllabus|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(''),[version,setVersion]=useState(0),[draft,setDraft]=useState<Record<string,string>>({}),[editing,setEditing]=useState<Topic|null>(null);
+ const [level,setLevel]=useState(''),[renaming,setRenaming]=useState('');
+ useEffect(()=>{if(readOnly)return;let active=true;managementRead<{academicLevel?:string}>('batch-profile',{batchId}).then(p=>{if(active)setLevel(p.academicLevel??'');}).catch(()=>{});return()=>{active=false;};},[batchId,readOnly]);
  useEffect(()=>{let active=true;managementRead<Syllabus>('syllabus',{batchId},role).then(next=>{if(active)setData(next);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[batchId,version,role]);
  async function write(key:string,body:unknown){setBusy(key);setError('');try{await managementCommand('syllabus-write',body);setVersion(v=>v+1);}catch(e){setError((e as Error).message);}finally{setBusy('');}}
  const add=(key:string,subjectId:string,parentId?:string)=>{const title=(draft[key]??'').trim();if(title.length<2)return;setDraft(d=>({...d,[key]:''}));void write(key,{action:'create',subjectId,data:{title,...(parentId?{parentId}:{})}});};
  const status=(unit:Topic,next:UnitStatus)=>void write(unit.id,{action:'status',unitId:unit.id,data:{status:next}});
  async function run(key:string,cmd:string,body:unknown){setBusy(key);setError('');try{await managementCommand(cmd,body,crypto.randomUUID());setVersion(v=>v+1);}catch(e){setError((e as Error).message);}finally{setBusy('');}}
  const remove=(unit:Topic)=>{if(window.confirm(`Remove "${unit.title}"${(unit as {topics?:unknown[]}).topics?.length?' and its topics':''}? It disappears from the syllabus; exams and materials that used it keep their history.`))void run(unit.id,'syllabus-remove',{unitId:unit.id});};
- const renameSubject=(sub:{id:string;title:string;code:string})=>{const t=window.prompt('Subject name',sub.title);if(t===null||t.trim().length<2)return;const code=window.prompt('Subject code (short, e.g. HM)',sub.code);if(code===null)return;void run('s:'+sub.id,'subject-write',{action:'rename',subjectId:sub.id,title:t.trim(),code:code.trim()||sub.code});};
+ const renameSubject=(sub:{id:string;title:string;code:string},code:string)=>{setRenaming('');const pick=ALL_SUBJECTS.find(x=>x.code===code);if(!pick||pick.title===sub.title)return;void run('s:'+sub.id,'subject-write',{action:'rename',subjectId:sub.id,title:pick.title,code:pick.code});};
+ const renameChoices=(sub:{id:string})=>addableSubjects(level,(data?.subjects??[]).filter(x=>x.id!==sub.id));
  const removeSubject=(sub:{id:string;title:string})=>{if(window.confirm(`Remove the subject "${sub.title}" and its chapters from this batch? Exams and classes keep their history.`))void run('s:'+sub.id,'subject-write',{action:'remove',subjectId:sub.id,title:null,code:null});};
  const done=(unit:Topic)=>unit.status==='completed';
  const Check=({unit}:{unit:Topic})=><button type="button" className={'mgmt-done'+(done(unit)?' is-done':'')} disabled={busy===unit.id} aria-pressed={done(unit)} onClick={()=>status(unit,done(unit)?'in_progress':'completed')}>{done(unit)?'✓ Completed':'Mark completed'}</button>;
@@ -34,7 +38,7 @@ export function SyllabusPlanner({batchId,readOnly=false,role='teacher'}:{batchId
   {error&&<div className="portal-alert" role="alert">{error}</div>}
   {data.subjects.length===0&&<p className="portal-muted">{readOnly?'Your teacher has not added subjects to this batch yet.':'Add a subject to this batch first (Academics → Subjects), then build its chapters here.'}</p>}
   {data.subjects.map(subject=><article key={subject.id} className="mgmt-subject">
-   <header><div><small className="mgmt-code">{subject.code}</small><h4>{subject.title}</h4>{!readOnly&&<div className="mgmt-unit-actions"><button type="button" className="portal-secondary mgmt-btn" disabled={busy==='s:'+subject.id} onClick={()=>renameSubject(subject)}>✎ Rename</button><button type="button" className="portal-secondary mgmt-btn mgmt-btn-danger" disabled={busy==='s:'+subject.id} onClick={()=>removeSubject(subject)}>🗑 Remove</button></div>}</div><div className="mgmt-subject-meter"><strong>{pct(subject.progressBasisPoints)}%</strong><Progress value={pct(subject.progressBasisPoints)} label={`${subject.title} completion`}/></div></header>
+   <header><div><small className="mgmt-code">{subject.code}</small><h4>{subject.title}</h4>{!readOnly&&<div className="mgmt-unit-actions">{renaming===subject.id?<select autoFocus aria-label={`Change ${subject.title} to`} value="" onBlur={()=>setRenaming('')} onChange={e=>renameSubject(subject,e.target.value)}><option value="">Change to…</option>{renameChoices(subject).map(x=><option key={x.code} value={x.code}>{x.title} ({x.bn})</option>)}</select>:<button type="button" className="portal-secondary mgmt-btn" disabled={busy==='s:'+subject.id} onClick={()=>setRenaming(subject.id)}>✎ Change</button>}<button type="button" className="portal-secondary mgmt-btn mgmt-btn-danger" disabled={busy==='s:'+subject.id} onClick={()=>removeSubject(subject)}>🗑 Remove</button></div>}</div><div className="mgmt-subject-meter"><strong>{pct(subject.progressBasisPoints)}%</strong><Progress value={pct(subject.progressBasisPoints)} label={`${subject.title} completion`}/></div></header>
    <ol className="mgmt-chapters">{subject.chapters.map(chapter=><li key={chapter.id} data-status={chapter.status}>
     <div className="mgmt-unit-row"><span className="mgmt-unit-title">{chapter.title}{chapter.weight>1&&<small> · weight {chapter.weight}</small>}</span>
      {chapter.topics.length?<span className="mgmt-unit-progress">{pct(chapter.progressBasisPoints)}%<Progress value={pct(chapter.progressBasisPoints)} label={`${chapter.title} completion`}/></span>
