@@ -1,0 +1,8 @@
+.staff-accounts{display:grid;gap:12px;margin-top:16px}.staff-accounts h3,.staff-accounts h4{margin:0}
+.staff-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.staff-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid rgba(15,42,74,.12);border-radius:12px}
+.staff-list li span{display:grid;gap:2px;min-width:0}.staff-list small{opacity:.75;overflow-wrap:anywhere}
+.staff-form{display:grid;gap:10px;max-width:420px}.staff-form label{display:grid;gap:4px;font-weight:600}
+.staff-form input{min-height:44px;padding:8px 12px;border:1px solid rgba(15,42,74,.2);border-radius:10px;font:inherit}
+.staff-form .portal-primary{justify-self:start}
+@media (max-width:600px){.staff-list li{flex-wrap:wrap}.staff-form{max-width:none}}
