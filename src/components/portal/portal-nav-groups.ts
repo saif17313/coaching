@@ -27,3 +27,20 @@ export type TeacherAccess='admin'|'staff';
 export const teacherGroupsFor=(access:TeacherAccess|undefined):NavGroup[]=>access==='admin'?TEACHER_GROUPS:
  TEACHER_GROUPS.map(g=>({...g,items:g.items.filter(i=>!ADMIN_ONLY_TEACHER_PAGES.includes(i.id))})).filter(g=>g.items.length>0);
 export const groupOfPage=(pageId:string)=>TEACHER_GROUPS.find(g=>g.items.some(i=>i.id===pageId));
+/** Student menu (owner 2026-12-23): about 20 pages put under 5 main options, like the teacher menu. No page is removed:
+ * every page is still on its option's hub page, in the sidebar dropdown and in the phone "More" sheet. */
+export const STUDENT_GROUPS:NavGroup[]=[
+ {id:'home',label:'Home',icon:'dashboard',intro:'',items:[{id:'dashboard',hint:'Today at a glance'}]},
+ {id:'study',label:'My classes',icon:'batches',intro:'Your batches, routine, syllabus, notes and notices.',items:[
+  {id:'batches',hint:'Batches you are in'},{id:'routine',hint:'Your weekly class routine'},{id:'calendar',hint:'Holidays, exams and events'},
+  {id:'subjects',hint:'Subjects, chapters and how far the class has gone'},{id:'materials',hint:'Notes and files from your teacher'},{id:'announcements',hint:'Notices for your batch'}]},
+ {id:'exams',label:'Exams & results',icon:'exams',intro:'Exams, homework, results and practice.',items:[
+  {id:'exams',hint:'Upcoming and past exams'},{id:'results',hint:'Your marks and rank'},{id:'assignments',hint:'Homework to submit'},
+  {id:'progress',hint:'How you are doing over time'},{id:'selfexams',hint:'Practice tests you can take yourself'},{id:'attendance',hint:'Days present and absent'}]},
+ {id:'fees',label:'Fees',icon:'finance',intro:'What you owe, what you paid and your statement.',items:[
+  {id:'dues',hint:'Fees still to pay, and pay online'},{id:'payments',hint:'Payments and receipts'},{id:'billing',hint:'Month by month statement'}]},
+ {id:'me',label:'My account',icon:'profile',intro:'Your profile, admission form, ID card and messages.',items:[
+  {id:'profile',hint:'Your name and password'},{id:'myform',hint:'Your admission information'},{id:'idcard',hint:'Your Student ID card'},{id:'notifications',hint:'Messages from the centre'}]},
+];
+/** The main option a page sits under, in this menu. */
+export const groupIn=(groups:readonly NavGroup[],pageId:string)=>groups.find(g=>g.items.some(i=>i.id===pageId));

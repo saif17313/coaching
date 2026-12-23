@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { STUDENT_GROUPS, groupIn } from "../../src/components/portal/portal-nav-groups";
+
+// Every Student page that the portal has (PortalClient's studentPages) sits under exactly one main option.
+const client = readFileSync("src/components/portal/PortalClient.tsx", "utf8");
+const block = client.slice(client.indexOf("const studentPages"), client.indexOf("];", client.indexOf("const studentPages")));
+const pageIds = [...block.matchAll(/\{id:'([a-z]+)'/g)].map((m) => m[1]);
+
+test("student menu: 5 main options, every page kept and listed once", () => {
+  assert.equal(STUDENT_GROUPS.length, 5);
+  assert.ok(pageIds.length >= 20);
+  const listed = STUDENT_GROUPS.flatMap((g) => g.items.map((i) => i.id));
+  assert.deepEqual([...listed].sort(), [...pageIds].sort());
+  assert.equal(new Set(listed).size, listed.length);
+  assert.equal(groupIn(STUDENT_GROUPS, "dues")?.id, "fees");
+});
