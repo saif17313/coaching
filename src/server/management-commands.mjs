@@ -52,6 +52,7 @@ export const TEACHER_READS={
  'enrollment-pauses':{rpc:'coaching_enrollment_pauses',keys:['batchId','studentId'],args:q=>{const b=optionalUuid(q,'batchId'),st=optionalUuid(q,'studentId');if(!b&&!st)fail(400,'INVALID_FILTER');return {p_batch_id:b,p_student_id:st};}},
  'billing-months':{rpc:'coaching_billing_months',keys:['batchId','year'],args:q=>{const year=Number(filter(q,'year',v=>/^\d{4}$/.test(v)));if(!Number.isInteger(year)||year<2000||year>2100)fail(400,'INVALID_FILTER');return {p_batch_id:requiredUuid(q,'batchId'),p_year:year};}},
  'alert-rules':{rpc:'coaching_alert_overrides_read',keys:[],args:()=>({})},
+ 'admission-applications':{rpc:'coaching_admission_application_list',keys:['status','limit','offset'],args:q=>({p_status:filter(q,'status',v=>['pending','admitted','rejected'].includes(v)),...page(q,50)})},
  'review-inbox':{rpc:'coaching_review_inbox',keys:['status','limit','offset'],args:q=>({p_status:filter(q,'status',v=>['pending','approved','rejected','hidden'].includes(v)),...page(q,50)})},
  'material-scope':{rpc:'coaching_material_scope_read',keys:['batchId'],args:q=>({p_batch_id:requiredUuid(q,'batchId')})},
  'student-overview':{rpc:'coaching_student_overview',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
@@ -167,6 +168,10 @@ function validSession(data,create){
 export const TEACHER_COMMANDS={
  'subject-write':{rpc:'coaching_subject_write',valid:b=>only(b,['action','subjectId','title','code'])&&oneOf(b.action,['rename','remove'])&&isUuid(b.subjectId)&&(b.action==='remove'?b.title===null&&b.code===null:text(b.title,120,2)&&(b.code===null||(typeof b.code==='string'&&/^[A-Za-z0-9_-]{1,32}$/.test(b.code)))),
   args:(b,op)=>({p_action:b.action,p_subject_id:b.subjectId,p_title:b.title,p_code:b.code,p_operation_id:op})},
+ 'admission-application-decide':{rpc:'coaching_admission_application_decide',valid:b=>only(b,['applicationId','action','studentId','reason'])&&isUuid(b.applicationId)&&oneOf(b.action,['admitted','rejected','reopen'])
+  &&(b.action==='admitted'?isUuid(b.studentId):b.studentId===undefined)&&(b.reason===undefined||text(b.reason,300)),
+  args:(b,op)=>({p_application_id:b.applicationId,p_action:b.action,p_student_id:b.studentId??null,p_reason:b.reason??'',p_operation_id:op})},
+ 'admission-intake':{rpc:'coaching_admission_intake_set',valid:b=>only(b,['open'])&&typeof b.open==='boolean',args:b=>({p_open:b.open})},
  'review-decide':{rpc:'coaching_review_decide',valid:b=>only(b,['reviewId','action'])&&isUuid(b.reviewId)&&oneOf(b.action,['approve','reject','hide','feature','unfeature']),args:(b,op)=>({p_review_id:b.reviewId,p_action:b.action,p_operation_id:op})},
  'review-intake':{rpc:'coaching_review_intake_set',valid:b=>only(b,['open'])&&typeof b.open==='boolean',args:b=>({p_open:b.open})},
  'syllabus-remove':{rpc:'coaching_syllabus_unit_remove',valid:b=>only(b,['unitId'])&&isUuid(b.unitId),args:(b,op)=>({p_unit_id:b.unitId,p_operation_id:op})},
@@ -359,7 +364,7 @@ export function parseCommand(action,body,operation,table=TEACHER_COMMANDS){
 }
 
 const KNOWN=new Map(Object.entries({
- FORBIDDEN:403,EMAIL_ALREADY_REGISTERED:409,IDEMPOTENCY_CONFLICT:409,STUDENT_NOT_FOUND:404,BATCH_NOT_FOUND:404,EXAM_NOT_FOUND:404,UNIT_NOT_FOUND:404,SUBJECT_NOT_FOUND:404,PLAN_NOT_FOUND:404,CONCESSION_NOT_FOUND:404,MEDIA_NOT_FOUND:404,
+ FORBIDDEN:403,EMAIL_ALREADY_REGISTERED:409,APPLICATION_NOT_FOUND:404,APPLICATION_ALREADY_DECIDED:409,REASON_REQUIRED:400,IDEMPOTENCY_CONFLICT:409,STUDENT_NOT_FOUND:404,BATCH_NOT_FOUND:404,EXAM_NOT_FOUND:404,UNIT_NOT_FOUND:404,SUBJECT_NOT_FOUND:404,PLAN_NOT_FOUND:404,CONCESSION_NOT_FOUND:404,MEDIA_NOT_FOUND:404,
  INVALID_LIFECYCLE:400,INVALID_LIFECYCLE_TRANSITION:409,LIFECYCLE_UNCHANGED:409,LIFECYCLE_REASON_REQUIRED:400,
  INVALID_BATCH:400,INVALID_SCHEDULE:400,INVALID_FEE_RULE:400,BATCH_CODE_EXISTS:409,BATCH_CODE_IMMUTABLE:409,CAPACITY_BELOW_ACTIVE:409,COVER_MEDIA_INVALID:400,
  BATCH_UNAVAILABLE:409,BATCH_NOT_BILLABLE:409,NO_FEE_RULE:409,FEE_RULE_EXISTS_FOR_PERIOD:409,

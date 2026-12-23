@@ -1,0 +1,28 @@
+/* Website admission application (2026-12-23). Mobile-first, site teal/navy/gold. */
+.aa-page{min-height:100dvh;background:linear-gradient(180deg,#0b2a45 0,#0b2a45 220px,#f4f8f7 220px);padding:0 12px 48px;color:#14232f}
+.aa-top{display:flex;justify-content:space-between;align-items:center;max-width:640px;margin:0 auto;padding:18px 4px}
+.aa-brand{font:700 1.15rem/1 Georgia,serif;color:#fff;text-decoration:none}
+.aa-portal{color:#f4d58d;font-weight:700;font-size:.9rem;text-decoration:none}
+.aa-card{max-width:640px;margin:8px auto 0;padding:24px 18px;border-radius:24px;background:#fff;box-shadow:0 30px 60px -36px #0f274799}
+.aa-kicker{font-size:.7rem;letter-spacing:.16em;font-weight:800;color:#0e7c74}
+.aa-card h1{margin:6px 0 4px;font:600 1.7rem/1.2 Georgia,serif;color:#0b2a45}
+.aa-lead{margin:0 0 18px;color:#4b5a70;font-size:.95rem}
+.aa-form{display:grid;gap:18px}
+.aa-form fieldset{display:grid;gap:14px;margin:0;padding:16px;border:1px solid #e1ebe8;border-radius:18px}
+.aa-form legend{padding:0 6px;font-weight:800;color:#0b5f5a;font-size:.9rem}
+.aa-field{display:grid;gap:6px;font-size:.85rem;font-weight:700;color:#3b5361}
+.aa-field input,.aa-field select,.aa-field textarea{width:100%;min-height:48px;padding:10px 14px;border:1px solid #d6e2df;border-radius:14px;font:inherit;font-size:16px;font-weight:500;color:#14232f;background:#fbfdfc}
+.aa-field textarea{min-height:96px;resize:vertical}
+.aa-chips{display:flex;flex-wrap:wrap;gap:8px}
+.aa-chips button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #d6e2df;background:#fff;color:#14232f;font-weight:700;cursor:pointer}
+.aa-chips button.is-on{background:#0e7c74;border-color:#0e7c74;color:#fff}
+.aa-form button:focus-visible,.aa-field input:focus-visible,.aa-field select:focus-visible,.aa-field textarea:focus-visible{outline:3px solid #f4c95d;outline-offset:2px}
+.aa-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.aa-primary{min-height:52px;border:0;border-radius:16px;background:#0e7c74;color:#fff;font-weight:800;font-size:1rem;cursor:pointer;box-shadow:0 12px 26px -14px #0e7c74cc}
+.aa-primary:disabled{opacity:.6;cursor:wait}
+.aa-error{margin:0;padding:10px 14px;border-radius:12px;background:#fff4f1;border:1px solid #f2d4c9;color:#9c352d;font-size:.9rem}
+.aa-note{margin:0;color:#6b7f8a;font-size:.82rem}
+.aa-done{display:grid;gap:8px;justify-items:center;text-align:center;padding:24px 8px}
+.aa-done span{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#e3f4ef;color:#0e7c74;font-size:1.6rem;font-weight:800}
+.aa-done h2{margin:0;font:600 1.4rem Georgia,serif;color:#0b2a45}
+.aa-done p{margin:0;color:#4b5a70}

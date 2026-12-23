@@ -53,11 +53,14 @@ function Chips({label,value,options,onChange,required}:{label:string;value:strin
 }
 
 /** New admission in one form: Student, guardian, batch and (optionally) the money paid now. One button does every step. */
-export function OneStepAdmission({onOpenIdCard,onCollect}:{onOpenIdCard?:(id:string)=>void;onCollect?:(id:string)=>void}){
- const [f,setF]=useState(EMPTY),[photo,setPhoto]=useState<File|null>(null),[batches,setBatches]=useState<Batch[]>([]),[busy,setBusy]=useState(''),[error,setError]=useState('');
+/** Details from a website application, to start the form with. The office checks and completes them as usual. */
+export type AdmissionPrefill={fullName:string;gender:string;className:string;phone:string;schoolName:string;guardianName:string;relationship:string;guardianMobile:string;batchId:string};
+export function OneStepAdmission({onOpenIdCard,onCollect,prefill,onAdmitted}:{onOpenIdCard?:(id:string)=>void;onCollect?:(id:string)=>void;prefill?:AdmissionPrefill;onAdmitted?:(studentId:string)=>void}){
+ const [f,setF]=useState(()=>prefill?{...EMPTY,fullName:prefill.fullName,gender:prefill.gender,className:prefill.className,phone:prefill.phone,schoolName:prefill.schoolName,
+  guardianName:prefill.guardianName,relationship:RELATIONS.includes(prefill.relationship)?prefill.relationship:'Other',guardianMobile:prefill.guardianMobile}:EMPTY),[photo,setPhoto]=useState<File|null>(null),[batches,setBatches]=useState<Batch[]>([]),[busy,setBusy]=useState(''),[error,setError]=useState('');
  const [candidates,setCandidates]=useState<Candidate[]|null>(null),[result,setResult]=useState<Result|null>(null);
  const created=useRef<string|null>(null);
- const [picked,setPicked]=useState<string[]>([]),[choices,setChoices]=useState<Record<string,Choice>>({}),[allBatches,setAllBatches]=useState(false);
+ const [picked,setPicked]=useState<string[]>(()=>prefill?.batchId?[prefill.batchId]:[]),[choices,setChoices]=useState<Record<string,Choice>>({}),[allBatches,setAllBatches]=useState(false);
  const [examFees,setExamFees]=useState<Record<string,number>>({}),[existing,setExisting]=useState<{id:string;name:string;prior:PriorFee[]}|null>(null);
  const [photoChoice,setPhotoChoice]=useState<File|null>(null),[photoUrl,setPhotoUrl]=useState('');
  const choosePhoto=(file:File|null)=>{setPhoto(file);setPhotoUrl(old=>{if(old)URL.revokeObjectURL(old);return file?URL.createObjectURL(file):'';});};
@@ -130,6 +133,7 @@ export function OneStepAdmission({onOpenIdCard,onCollect}:{onOpenIdCard?:(id:str
     lines.push({batchId:b.id,batchName:b.name,enrolled,dueMinor:0,note});}
    const after=await managementRead<Status>('admission-status',{studentId:id});
    for(const l of lines)l.dueMinor=num(after.batches.find(x=>x.batchId===l.batchId)?.outstandingMinor);
+   onAdmitted?.(id);
    setResult({studentId:id,name:f.fullName.trim()||existing?.name||'',studentNumber:after.studentNumber,lines,paidMinor:paid,dueMinor:lines.reduce((t,l)=>t+l.dueMinor,0)});
    setPicked([]);setChoices({});setExisting(null);setAllBatches(false);
    setF(EMPTY);choosePhoto(null);created.current=null;

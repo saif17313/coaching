@@ -44,7 +44,7 @@ export function CoursePosterFan({items,motion=true}:{items:SiteItem[];motion?:bo
    <span className="tale-eyebrow">COURSE</span><h2>{open.title.replace(SAMPLE,'')}</h2>{open.description&&<p>{open.description}</p>}
    <dl>{[['Class',text(m.target)],['Exam',text(m.examType)],['Schedule',text(m.schedule)],['Duration',text(m.duration)]].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
    {features.length>0&&<ul>{features.map(f=><li key={f}>✓ {f}</li>)}</ul>}
-   <div className="cpf-dialog-actions"><a className="cpf-cta" href="/portal">Admission / portal ↗</a>{open.url?.startsWith('https://')&&<a href={open.url} target="_blank" rel="noopener noreferrer">More information ↗</a>}</div>
+   <div className="cpf-dialog-actions"><a className="cpf-cta" href={/^[0-9a-f-]{36}$/i.test(open.id)?`/apply?batch=${open.id}`:'/apply'}>Apply for admission ↗</a><a href="/portal">Portal sign in ↗</a>{open.url?.startsWith('https://')&&<a href={open.url} target="_blank" rel="noopener noreferrer">More information ↗</a>}</div>
   </div></div>,document.querySelector('.tale-site')??document.body)}
  </div>;
 }
