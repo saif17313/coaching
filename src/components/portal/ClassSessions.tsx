@@ -1,4 +1,6 @@
 'use client';
+import {TimeSlotSelect} from './TimeSlotSelect';
+import {hourAfter} from '@/client/time-slots.mjs';
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import {clock,friendlyError,managementCommand,managementRead,minuteOf} from '@/client/management-api';
 import {PortalScreen} from './PortalScreen';
@@ -14,8 +16,9 @@ const dayLabel=(iso:string)=>new Date(iso+'T00:00:00Z').toLocaleDateString('en-G
 const isLink=(value:string)=>/^https:\/\//i.test(value);
 
 function SessionEditor({batchId,session,syllabus,onClose,onSaved}:{batchId:string;session:Session|null;syllabus:Syllabus|null;onClose:()=>void;onSaved:(message:string)=>void}){
- const [form,setForm]=useState({date:session?.date??today(),start:clock(session?.startMinute??960),end:clock(session?.endMinute??1050),subjectId:session?.subjectId??'',unitId:session?.unitId??'',topic:session?.topic??'',location:session?.location??'',notes:session?.notes??''});
+ const [form,setForm]=useState({date:session?.date??today(),start:clock(session?.startMinute??960),end:clock(session?.endMinute??1020),subjectId:session?.subjectId??'',unitId:session?.unitId??'',topic:session?.topic??'',location:session?.location??'',notes:session?.notes??''});
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const initialTimes={start:clock(session?.startMinute),end:clock(session?.endMinute)};
  const units=useMemo(()=>syllabus?.subjects.find(s=>s.id===form.subjectId)?.chapters.flatMap(c=>[{id:c.id,title:c.title},...c.topics.map(t=>({id:t.id,title:`${c.title} › ${t.title}`}))])??[],[syllabus,form.subjectId]);
  async function submit(e:FormEvent){e.preventDefault();const start=minuteOf(form.start),end=minuteOf(form.end);
   if(start===null||end===null||end<=start)return setError('The end time must be after the start time.');
@@ -28,8 +31,8 @@ function SessionEditor({batchId,session,syllabus,onClose,onSaved}:{batchId:strin
   <form className="teacher-ops-modal mgmt-modal-wide" onSubmit={submit} aria-label={title}>
    <div className="mgmt-form-grid">
     <label>Date<input type="date" required value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/></label>
-    <label>Start time<input type="time" required value={form.start} onChange={e=>setForm({...form,start:e.target.value})}/></label>
-    <label>End time<input type="time" required value={form.end} onChange={e=>setForm({...form,end:e.target.value})}/></label>
+    <label>Start time<TimeSlotSelect kind="start" required value={form.start} saved={initialTimes.start} onChange={v=>setForm({...form,start:v,end:v&&(!form.end||form.end<=v)?hourAfter(v):form.end})}/></label>
+    <label>End time<TimeSlotSelect kind="end" required value={form.end} saved={initialTimes.end} onChange={v=>setForm({...form,end:v})}/></label>
     <label>Subject<select value={form.subjectId} onChange={e=>setForm({...form,subjectId:e.target.value,unitId:''})}><option value="">General / not subject-specific</option>{syllabus?.subjects.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></label>
     <label className="mgmt-span">Syllabus topic<select value={form.unitId} disabled={!form.subjectId||!units.length} onChange={e=>setForm({...form,unitId:e.target.value})}><option value="">{form.subjectId?(units.length?'No specific topic':'This subject has no syllabus yet'):'Choose a subject first'}</option>{units.map(u=><option key={u.id} value={u.id}>{u.title}</option>)}</select></label>
     <label className="mgmt-span">Topic / chapter for the class<input maxLength={200} value={form.topic} onChange={e=>setForm({...form,topic:e.target.value})} placeholder="e.g. Vectors — resolution of forces"/></label>

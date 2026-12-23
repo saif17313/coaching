@@ -1,4 +1,6 @@
 'use client';
+import {TimeSlotSelect} from './TimeSlotSelect';
+import {hourAfter} from '@/client/time-slots.mjs';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {DAY_LABELS,WEEK_ORDER,clock,friendlyError,managementCommand,managementRead,minuteOf} from '@/client/management-api';
 import './batch-billing.css';
@@ -65,7 +67,7 @@ export function ScheduleChange({batchId}:{batchId:string}){
    <div className="sc-quick" role="group" aria-label="Quick range"><button type="button" onClick={()=>setForm(f=>({...f,...monthRange(0)}))}>This month</button><button type="button" onClick={()=>setForm(f=>({...f,...monthRange(1)}))}>Next month</button></div>
    <div className="sc-dates"><label>From<input type="date" min={today()} value={form.from} onChange={e=>setForm(f=>({...f,from:e.target.value}))}/></label><label>To<input type="date" min={form.from||today()} value={form.to} onChange={e=>setForm(f=>({...f,to:e.target.value}))}/></label></div>
    <div className="sc-days" role="group" aria-label="Class days">{WEEK_ORDER.map(d=><button key={d} type="button" aria-pressed={form.days.includes(d)} className={form.days.includes(d)?'is-on':''} onClick={()=>setForm(f=>({...f,days:f.days.includes(d)?f.days.filter(x=>x!==d):[...f.days,d]}))}>{DAY_LABELS[d]}</button>)}</div>
-   <div className="sc-dates"><label>Starts<input type="time" value={form.start} onChange={e=>setForm(f=>({...f,start:e.target.value}))}/></label><label>Ends<input type="time" value={form.end} onChange={e=>setForm(f=>({...f,end:e.target.value}))}/></label></div>
+   <div className="sc-dates"><label>Starts<TimeSlotSelect kind="start" value={form.start} saved={clock(data?.default?.startMinute)} onChange={v=>setForm(f=>({...f,start:v,end:v&&(!f.end||f.end<=v)?hourAfter(v):f.end}))}/></label><label>Ends<TimeSlotSelect kind="end" value={form.end} saved={clock(data?.default?.endMinute)} onChange={v=>setForm(f=>({...f,end:v}))}/></label></div>
    <label className="bc-reason">Reason<input maxLength={300} value={form.reason} onChange={e=>setForm(f=>({...f,reason:e.target.value}))} placeholder="e.g. Ramadan time"/></label>
    <p className="sc-preview" aria-live="polite">{count?`${count} class day(s) in this range at the new time.`:'No class days in this range yet.'}</p>
    <div className="bc-buttons"><button type="button" className="portal-primary" disabled={!!busy} onClick={()=>void save()}>{busy==='save'?'Saving…':'Save time change'}</button><button type="button" className="portal-secondary" onClick={()=>{setOpen(false);setError('');}}>Close</button></div>
