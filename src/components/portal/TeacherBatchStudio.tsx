@@ -14,6 +14,7 @@ import {useEffect,useState,type FormEvent} from 'react';
 import {PortalEmpty,PortalIcon,PortalMetric} from './PortalPrimitives';
 import {BatchRoster} from './StudentOverview';
 import {StudentAdmissionProfile} from './StudentAdmissionProfile';
+import {batchSubjectChoices} from '@/client/batch-subjects.mjs';
 import {DAY_LABELS,WEEK_ORDER,clock,currentPeriod,managementCommand,managementRead,minuteOf,periodLabel,scheduleText,taka,toMinor,uploadImage} from '@/client/management-api';
 
 type Status='draft'|'open'|'running'|'completed'|'archived'|'cancelled';
@@ -112,8 +113,8 @@ function BatchEditor({state,levels,onClose,onSaved}:{state:{id:string|null;form:
   <div className="mgmt-form-grid">
    <label>Batch name<input required minLength={1} maxLength={160} value={form.name} onChange={e=>set('name',e.target.value)} placeholder="e.g. HSC 2027 Physics Batch A"/></label>
    <label>Batch code<input required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{1,31}" maxLength={32} value={form.code} disabled={!create&&state.locked} onChange={e=>set('code',e.target.value.toUpperCase())} placeholder="PHY-HSC27-A"/></label>
-   <label>Subject<input maxLength={120} value={form.subject} onChange={e=>set('subject',e.target.value)} placeholder="Physics & Higher Mathematics"/></label>
-   <ClassField value={form.academicLevel} known={levels} onChange={v=>set('academicLevel',v)}/>
+   <ClassField value={form.academicLevel} known={levels} onChange={v=>setForm(f=>({...f,academicLevel:v,subject:batchSubjectChoices(v,state.form.subject).includes(f.subject)?f.subject:''}))}/>
+   <label>Subject<select value={form.subject} onChange={e=>set('subject',e.target.value)}><option value="">Choose a subject</option>{batchSubjectChoices(form.academicLevel,state.form.subject).map(s=><option key={s} value={s}>{s}{s===state.form.subject&&!batchSubjectChoices(form.academicLevel).includes(s)?' (earlier name)':''}</option>)}</select></label>
    <label>Academic session<input maxLength={80} value={form.academicSession} onChange={e=>set('academicSession',e.target.value)} placeholder="2026-27"/></label>
    <label>Maximum Students<input required type="number" min={1} max={100000} disabled={form.capacity==='100000'} value={form.capacity==='100000'?'':form.capacity} placeholder={form.capacity==='100000'?'Unlimited':undefined} onChange={e=>set('capacity',e.target.value)}/><span className="mgmt-inline-check"><input type="checkbox" checked={form.capacity==='100000'} onChange={e=>set('capacity',e.target.checked?'100000':'30')}/> Unlimited</span></label>
    <label>Start date<input type="date" value={form.startsOn} onChange={e=>set('startsOn',e.target.value)}/></label>
