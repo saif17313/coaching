@@ -5,10 +5,10 @@ import {PaymentsSnapshot} from './PaymentsSnapshot';
 import './portal-nav-hub.css';
 
 /** Hub page for a main menu option: one card per sub-page. */
-export function PortalNavHub({group,labelOf,onOpen}:{group:NavGroup;labelOf:(id:string)=>string;onOpen:(id:string)=>void}){
+export function PortalNavHub({group,labelOf,onOpen,staff=false}:{group:NavGroup;labelOf:(id:string)=>string;onOpen:(id:string)=>void;staff?:boolean}){
  return <section className="nav-hub" aria-labelledby="nav-hub-title">
   <header><h2 id="nav-hub-title">{group.label}</h2>{group.intro&&<p>{group.intro}</p>}</header>
-  {group.id==='payments'&&<PaymentsSnapshot onOpen={onOpen}/>}
+  {group.id==='payments'&&!staff&&<PaymentsSnapshot onOpen={onOpen}/>}
   <div className="nav-hub-grid">{group.items.map(item=><button key={item.id} type="button" className="nav-hub-card" onClick={()=>onOpen(item.id)}>
    <span className="nav-hub-icon" aria-hidden="true"><PortalIcon name={item.id} size={22}/></span><strong>{labelOf(item.id)}</strong><small>{item.hint}</small><span className="nav-hub-go" aria-hidden="true">Open →</span></button>)}</div>
  </section>;

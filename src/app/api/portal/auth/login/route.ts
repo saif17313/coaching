@@ -1,6 +1,7 @@
 import {resolveTemporaryPassword} from '@/server/student-temporary-password.mjs';
 import {NextRequest,NextResponse} from 'next/server';
 import {verifyActiveActor} from '@/server/http/production-read-adapter';
+import {readTeacherAccess} from '@/server/staff-access.mjs';
 import {COOKIE_NAME,allowedBrowserMutation,safeSupabaseAuthConfig,validAccessToken,verifyLoginBody} from '@/server/browser-session.mjs';
 import {isStudentNumber,resolveStudentLoginEmail} from '@/server/student-number-login.mjs';
 import {rateLimited} from '@/server/public-verify';
@@ -30,7 +31,7 @@ export async function POST(request:NextRequest){
   if(!validAccessToken(token)||!Number.isSafeInteger(expires)||expires<30||expires>86400)return deny(503,'AUTH_UNAVAILABLE');
   const actor=await verifyActiveActor(token,true); // Signed Auth identity + active DB role (not role from /token response).
   if(byStudentNumber&&actor.role!=='student')return deny(401,'INVALID_CREDENTIALS');
-  const result=NextResponse.json({success:true,data:{role:actor.role,userId:actor.userId,expiresIn:Math.min(expires,3600),...(actor.mustChangePassword?{mustChangePassword:true}:{})}},{headers:{'Cache-Control':'no-store'}});
+  const result=NextResponse.json({success:true,data:{role:actor.role,userId:actor.userId,...(actor.role==='teacher'?{access:await readTeacherAccess(token,safeSupabaseAuthConfig(process.env)).catch(()=>null)}:{}),expiresIn:Math.min(expires,3600),...(actor.mustChangePassword?{mustChangePassword:true}:{})}},{headers:{'Cache-Control':'no-store'}});
   result.cookies.set(COOKIE_NAME,token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/',maxAge:Math.min(expires,3600)});
   return result;
  }catch(e){const status=e&&typeof e==='object'&&'status' in e?Reflect.get(e,'status'):null;return e instanceof Error&&e.message==='INVALID_CREDENTIALS'?deny(401,'INVALID_CREDENTIALS'):status===403?deny(403,'ACCOUNT_NOT_ACTIVE'):status===401?deny(401,'INVALID_CREDENTIALS'):deny(503,'AUTH_UNAVAILABLE');}

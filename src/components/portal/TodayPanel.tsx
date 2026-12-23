@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {ADMIN_ONLY_TEACHER_PAGES} from './portal-nav-groups';
 import {createPortal} from 'react-dom';
 import {clock,friendlyError,managementRead} from '@/client/management-api';
 import {DASHBOARD_SECTIONS,DEFAULT_PREFS,QUICK_ACTIONS,saveDashboardPrefs,useDashboardPrefs} from '@/client/dashboard-prefs';
@@ -11,15 +12,17 @@ const dhakaToday=()=>new Date(Date.now()+6*3600000).toISOString().slice(0,10);
 const SHOWN=7; // seven shortcuts + "More" fill a 4 × 2 grid on phones
 
 /** Action-first "Today" block on the Teacher overview: date, pending attendance, quick actions and today's classes. */
-export function TodayPanel({onNavigate}:{onNavigate:(tab:string)=>void}){
+export function TodayPanel({onNavigate,staff=false}:{onNavigate:(tab:string)=>void;staff?:boolean}){
  const [sessions,setSessions]=useState<S[]|null>(null),[failed,setFailed]=useState(false),[sheet,setSheet]=useState<null|'more'|'edit'>(null);
  const prefs=useDashboardPrefs();
  useEffect(()=>{const c=new AbortController();managementRead<{sessions:S[]}>('attendance-day',{date:dhakaToday()},'teacher',c.signal).then(d=>{if(!c.signal.aborted)setSessions(d.sessions);}).catch(()=>{if(!c.signal.aborted)setFailed(true);});return()=>c.abort();},[]);
  const [nowMin]=useState(()=>{const d=new Date(Date.now()+6*3600000);return d.getUTCHours()*60+d.getUTCMinutes();});
  const live=(sessions??[]).filter(s=>s.status!=='cancelled');
  const pending=live.filter(s=>!s.finalized&&s.startMinute<=nowMin+30);
- const shown=prefs.quickActions.slice(0,SHOWN);
- const rest=Object.keys(QUICK_ACTIONS).filter(id=>!shown.includes(id));
+ // Staff accounts never get shortcuts to admin-only pages, and cannot change the shared dashboard.
+ const allowed=(id:string)=>!staff||!ADMIN_ONLY_TEACHER_PAGES.includes(id);
+ const shown=prefs.quickActions.filter(allowed).slice(0,SHOWN);
+ const rest=Object.keys(QUICK_ACTIONS).filter(id=>!shown.includes(id)&&allowed(id));
  const go=(id:string)=>{setSheet(null);onNavigate(id);};
  return <section className="v4 today" aria-labelledby="today-title">
   <header className="v4-head"><div><span className="portal-kicker">TODAY · আজ</span><h3 id="today-title">{new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Dhaka'})}</h3></div></header>
@@ -34,11 +37,11 @@ export function TodayPanel({onNavigate}:{onNavigate:(tab:string)=>void}){
     return <li key={s.id}><button type="button" onClick={()=>onNavigate('attendance')}><b>{clock(s.startMinute)}</b><span>{s.batch}{s.subject?' · '+s.subject:''}</span>
      <small className={s.finalized?'is-done':marked?'is-part':'is-todo'}>{s.finalized?'Attendance done':marked?`${marked}/${s.eligible??0} marked`:'Attendance not taken'}</small></button></li>;})}</ul>}
   <button type="button" className="portal-text-button today-week" onClick={()=>onNavigate('timetable')}>Week timetable of all batches →</button>
-  {sheet&&createPortal(<ActionSheet mode={sheet} rest={rest} onGo={go} onMode={setSheet} onClose={()=>setSheet(null)}/>,document.body)}
+  {sheet&&createPortal(<ActionSheet mode={sheet} rest={rest} canEdit={!staff} onGo={go} onMode={setSheet} onClose={()=>setSheet(null)}/>,document.body)}
  </section>;
 }
 
-function ActionSheet({mode,rest,onGo,onMode,onClose}:{mode:'more'|'edit';rest:string[];onGo:(id:string)=>void;onMode:(m:'more'|'edit')=>void;onClose:()=>void}){
+function ActionSheet({mode,rest,canEdit,onGo,onMode,onClose}:{mode:'more'|'edit';rest:string[];canEdit:boolean;onGo:(id:string)=>void;onMode:(m:'more'|'edit')=>void;onClose:()=>void}){
  const prefs=useDashboardPrefs();
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose();};document.addEventListener('keydown',key);const o=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.removeEventListener('keydown',key);document.body.style.overflow=o;};},[onClose]);
  return <div className="msheet-backdrop today-sheet-backdrop" onClick={onClose}><div className="msheet today-sheet" role="dialog" aria-modal="true" aria-labelledby="today-sheet-title" onClick={e=>e.stopPropagation()}>
@@ -46,10 +49,10 @@ function ActionSheet({mode,rest,onGo,onMode,onClose}:{mode:'more'|'edit';rest:st
   {mode==='more'?<>
    <h4 className="today-sheet-title" id="today-sheet-title">More actions</h4>
    <ul className="msheet-grid">{rest.map(id=><li key={id}><button type="button" onClick={()=>onGo(id)}><PortalIcon name={QUICK_ACTIONS[id].icon} size={20}/><span>{QUICK_ACTIONS[id].label}</span></button></li>)}</ul>
-   <div className="msheet-actions">{prefs.editable?<button type="button" className="portal-secondary" onClick={()=>onMode('edit')}>Customize dashboard</button>
+   <div className="msheet-actions">{!canEdit?null:prefs.editable?<button type="button" className="portal-secondary" onClick={()=>onMode('edit')}>Customize dashboard</button>
     :<p className="studio-hint">Shortcut order can be changed after the dashboard settings update is installed.</p>}
     <button type="button" className="portal-secondary" onClick={onClose}>Close</button></div>
-  </>:<EditPrefs onDone={onClose}/>}
+  </>:canEdit?<EditPrefs onDone={onClose}/>:null}
  </div></div>;
 }
 

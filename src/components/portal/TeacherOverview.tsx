@@ -23,10 +23,12 @@ function Fold({title,hint,children}:{title:string;hint:string;children:ReactNode
  if(!phone)return <>{children}</>;
  return <details className="m-fold" onToggle={e=>setOpen(e.currentTarget.open)}><summary><span><strong>{title}</strong><small>{hint}</small></span></summary>{open&&children}</details>;
 }
-export function TeacherOverview({counts,loading,error,version,onNavigate,onSelectBatch}:{counts:unknown;loading:boolean;error:string;version:number;onNavigate:(page:string)=>void;onSelectBatch:(id:string)=>void}){
+/** Overview sections a staff account does not see: money summaries and the audit-based activity feed are admin-only. */
+const STAFF_HIDDEN_SECTIONS=['analytics','admissions','trend','activity','cashflow'];
+export function TeacherOverview({counts,loading,error,version,onNavigate,onSelectBatch,staff=false}:{counts:unknown;loading:boolean;error:string;version:number;onNavigate:(page:string)=>void;onSelectBatch:(id:string)=>void;staff?:boolean}){
  const summary=(counts&&typeof counts==='object'?counts:{}) as Record<string,unknown>;
  const [batches,setBatches]=useState<TeacherRow[]>([]),[activity,setActivity]=useState<Activity[]>([]),[sessions,setSessions]=useState<Session[]>([]),[notices,setNotices]=useState<AcademicItem[]>([]),[relatedError,setRelatedError]=useState(''),[batch,setBatch]=useState(''),[period,setPeriod]=useState(()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit'}).format(new Date())),[cash,setCash]=useState<Record<string,unknown>|null>(null),[cashError,setCashError]=useState('');
- useEffect(()=>{let active=true;void Promise.allSettled([readTeacherList('batches',{offset:0}),items('/api/v1/teacher/audit-logs?limit=20&offset=0')]).then(async([batchResult,activityResult])=>{
+ useEffect(()=>{let active=true;void Promise.allSettled([readTeacherList('batches',{offset:0}),staff?Promise.resolve([]):items('/api/v1/teacher/audit-logs?limit=20&offset=0')]).then(async([batchResult,activityResult])=>{
   if(!active)return;const failures=[];
   if(activityResult.status==='fulfilled')setActivity(activityResult.value);else failures.push('activity');
   if(batchResult.status==='fulfilled'){
@@ -35,9 +37,9 @@ export function TeacherOverview({counts,loading,error,version,onNavigate,onSelec
    if(!active)return;setSessions(results.flatMap(result=>result.status==='fulfilled'?result.value.routine:[]));setNotices(results.flatMap(result=>result.status==='fulfilled'?result.value.announcements:[]).filter(item=>item.status==='published').slice(0,3));if(results.some(result=>result.status==='rejected'))failures.push('some batch schedules/notices');
   }else failures.push('batches');
   if(active)setRelatedError(failures.length?'Could not load '+failures.join(', ')+'. Open that section to retry.':'');
- }).catch(()=>{if(active)setRelatedError('Some dashboard records could not be loaded. Refresh the page or open the relevant section to try again.');});return()=>{active=false;};},[version]);
- useEffect(()=>{if(!batch)return;let active=true;void financeList('finance',batch,{billPeriod:period}).then(value=>{if(active){setCash(value);setCashError('');}}).catch(()=>{if(active){setCash(null);setCashError('The selected statement is unavailable.');}});return()=>{active=false;};},[batch,period,version]);
- const prefs=useDashboardPrefs(),hide=(id:string)=>prefs.hiddenSections.includes(id);
+ }).catch(()=>{if(active)setRelatedError('Some dashboard records could not be loaded. Refresh the page or open the relevant section to try again.');});return()=>{active=false;};},[version,staff]);
+ useEffect(()=>{if(!batch||staff)return;let active=true;void financeList('finance',batch,{billPeriod:period}).then(value=>{if(active){setCash(value);setCashError('');}}).catch(()=>{if(active){setCash(null);setCashError('The selected statement is unavailable.');}});return()=>{active=false;};},[batch,period,version,staff]);
+ const prefs=useDashboardPrefs(),hide=(id:string)=>prefs.hiddenSections.includes(id)||(staff&&STAFF_HIDDEN_SECTIONS.includes(id));
  const navigateBatch=(page:string,id:string)=>{onSelectBatch(id);onNavigate(page);};
  const metrics=[['Total students','studentsTotal','students','All registered Student accounts'],['Active batches','batchesOpen','batches','Open learning spaces'],['Active enrollments','enrollmentsActive','enrollments','Approved batch memberships'],['Enrollment requests','enrollmentsPending','profile','Awaiting Teacher review']];
  const cashValue=(key:string)=>cash?.[key]===undefined?'—':minorToBDT(String(cash[key]));
