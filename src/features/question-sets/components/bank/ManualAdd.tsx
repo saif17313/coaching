@@ -86,7 +86,7 @@ export function ManualAdd({ taxonomy, reloadTaxonomy, initialPlace, onClose, onA
       setBusy("সেভ করছি...");
       const res = await addManualQuestionAction({
         qtype,
-        placement: { classId: place.classId, subjectId: place.subjectId, chapterId: place.chapterId, topicId: place.topicId },
+        placement: { classId: place.classId, subjectId: place.subjectId, chapterId: place.chapterId, topicId: place.topicId, subtopicId: place.subtopicId ?? null },
         labels: { difficulty, tags, boardName, boardYear: year },
         parts,
         questionText: text,

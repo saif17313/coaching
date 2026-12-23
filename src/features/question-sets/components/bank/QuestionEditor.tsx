@@ -34,7 +34,7 @@ const emptyCq = (): CqPart[] => CQ_LABELS.map((label, i) => ({ label, marks: [1,
 /** Everything a teacher can change on one question. */
 export function QuestionEditor({ question: q, taxonomy, reloadTaxonomy, onClose, onSaved, onDeleted }: Props) {
   const [qtype, setQtype] = useState<QType>(q.qtype);
-  const [place, setPlace] = useState<PlacementValue>({ classId: q.classId, subjectId: q.subjectId, chapterId: q.chapterId, topicId: q.topicId });
+  const [place, setPlace] = useState<PlacementValue>({ classId: q.classId, subjectId: q.subjectId, chapterId: q.chapterId, topicId: q.topicId, subtopicId: q.subtopicId });
   const [answer, setAnswer] = useState<number | null>(q.answer);
   const [difficulty, setDifficulty] = useState<Difficulty | null>(q.difficulty);
   const [tags, setTags] = useState<string[]>(q.tags);
@@ -66,6 +66,7 @@ export function QuestionEditor({ question: q, taxonomy, reloadTaxonomy, onClose,
       subjectId: place.subjectId,
       chapterId: place.chapterId,
       topicId: place.topicId,
+      subtopicId: place.topicId ? (place.subtopicId ?? null) : null,
       answer: isCq ? null : answer,
       difficulty,
       tags,

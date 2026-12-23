@@ -56,7 +56,7 @@ export class BankError extends Error {
 }
 
 const QUESTION_COLUMNS =
-  "id, qtype, class_id, subject_id, chapter_id, topic_id, stimulus_id, stimulus_order, parts, question_text, options, answer, explanation, cq_parts, difficulty, tags, board_name, board_year, upload_id, source_no, status, times_used, times_answered, times_correct, created_at";
+  "id, qtype, class_id, subject_id, chapter_id, topic_id, subtopic_id, stimulus_id, stimulus_order, parts, question_text, options, answer, explanation, cq_parts, difficulty, tags, board_name, board_year, upload_id, source_no, status, times_used, times_answered, times_correct, created_at";
 
 function firstIssue(err: { issues?: { message: string }[] }): string {
   return err.issues?.[0]?.message ?? "তথ্য ঠিক নেই।";
@@ -159,7 +159,7 @@ export async function deleteTaxonomyNode(db: Db, level: TaxonomyLevel, id: strin
 }
 
 /** Subject in the class, chapter in the subject, topic in the chapter; anything else is refused. */
-export async function checkPlacement(db: Db, p: { classId: string; subjectId: string; chapterId?: string | null; topicId?: string | null }) {
+export async function checkPlacement(db: Db, p: { classId: string; subjectId: string; chapterId?: string | null; topicId?: string | null; subtopicId?: string | null }) {
   const { data: subject } = await db.from("qb_subjects").select("id, class_id").eq("id", p.subjectId).maybeSingle();
   if (!subject || subject.class_id !== p.classId) throw new BankError("বিষয়টা এই শ্রেণিতে নেই।");
   if (p.chapterId) {
@@ -170,6 +170,11 @@ export async function checkPlacement(db: Db, p: { classId: string; subjectId: st
     if (!p.chapterId) throw new BankError("টপিক বাছার আগে অধ্যায় বাছুন।");
     const { data: topic } = await db.from("qb_topics").select("id, chapter_id").eq("id", p.topicId).maybeSingle();
     if (!topic || topic.chapter_id !== p.chapterId) throw new BankError("টপিকটা এই অধ্যায়ে নেই।");
+  }
+  if (p.subtopicId) {
+    if (!p.topicId) throw new BankError("সাবটপিক বাছার আগে টপিক বাছুন।");
+    const { data: sub } = await db.from("qb_subtopics").select("id, topic_id").eq("id", p.subtopicId).maybeSingle();
+    if (!sub || sub.topic_id !== p.topicId) throw new BankError("সাবটপিকটা এই টপিকে নেই।");
   }
 }
 
@@ -241,6 +246,7 @@ export async function addManualQuestion(db: Db, input: ManualQuestionInput, prof
     subject_id: v.placement.subjectId,
     chapter_id: v.placement.chapterId,
     topic_id: v.placement.topicId,
+    subtopic_id: v.placement.topicId ? v.placement.subtopicId : null,
     parts: v.parts,
     question_text: v.questionText,
     options: options.some(Boolean) ? options : [],
@@ -276,6 +282,7 @@ function filteredQuestions(db: Db, f: z.output<typeof filterSchema>) {
   if (f.chapterNone) q = q.is("chapter_id", null);
   else if (f.chapterId) q = q.eq("chapter_id", f.chapterId);
   if (f.topicId) q = q.eq("topic_id", f.topicId);
+  if (f.subtopicId) q = q.eq("subtopic_id", f.subtopicId);
   if (f.qtype) q = q.eq("qtype", f.qtype);
   if (f.difficulty) q = q.eq("difficulty", f.difficulty);
   if (f.status) q = q.eq("status", f.status);
@@ -480,9 +487,9 @@ export async function updateQuestion(db: Db, id: string, patchInput: QuestionPat
 
   const cols = patchColumns(p);
   const merged = { ...cur, ...cols } as Record<string, any>;
-  const moved = ["class_id", "subject_id", "chapter_id", "topic_id"].some((c) => c in cols);
+  const moved = ["class_id", "subject_id", "chapter_id", "topic_id", "subtopic_id"].some((c) => c in cols);
   if (moved) {
-    await checkPlacement(db, { classId: merged.class_id, subjectId: merged.subject_id, chapterId: merged.chapter_id, topicId: merged.topic_id });
+    await checkPlacement(db, { classId: merged.class_id, subjectId: merged.subject_id, chapterId: merged.chapter_id, topicId: merged.topic_id, subtopicId: merged.subtopic_id });
   }
   if (merged.qtype === "CQ") merged.answer = null;
   if (merged.qtype === "CQ" && cols.qtype) cols.answer = null;
@@ -520,6 +527,7 @@ export async function bulkUpdate(db: Db, input: BulkPatchInput, profileId: strin
       cols.subject_id = v.placement.subjectId;
       cols.chapter_id = v.placement.chapterId;
       cols.topic_id = v.placement.topicId;
+      cols.subtopic_id = v.placement.topicId ? (v.placement.subtopicId ?? null) : null;
     }
     if (v.difficulty !== undefined) cols.difficulty = v.difficulty;
     if (v.addTags || v.removeTags) cols.tags = mergeTags(r.tags ?? [], v.addTags, v.removeTags);

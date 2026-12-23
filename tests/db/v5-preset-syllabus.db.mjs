@@ -28,3 +28,8 @@ const grants=await q(`select grantee,privilege_type from information_schema.role
 assert.deepEqual(grants,[]);
 const rls=await q(`select relrowsecurity from pg_class where relname='qb_subtopics'`);
 assert.equal(rls[0].relrowsecurity,true);
+
+// 20261228090100: a question can sit under a subtopic; removing nothing else.
+const col=await q(`select is_nullable from information_schema.columns where table_name='qb_questions' and column_name='subtopic_id'`);
+assert.equal(col[0]?.is_nullable,'YES');
+await db.exec(readFileSync(new URL('../../supabase/migrations/20261228090100_qb_question_subtopic.sql',import.meta.url),'utf8'));

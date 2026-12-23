@@ -66,7 +66,7 @@ export function QuestionSetStudio({ initialTab = "bank" }: { initialTab?: Tab })
   };
 
   const save = async (items: BankItem[], thenGenerate: boolean) => {
-    const { classId, subjectId, chapterId, topicId } = meta.placement;
+    const { classId, subjectId, chapterId, topicId, subtopicId } = meta.placement;
     if (!classId || !subjectId) {
       toast.error("কোন শ্রেণি আর বিষয়ে রাখবেন, সেটা প্রথম ধাপে বাছাই করুন।");
       return;
@@ -80,7 +80,7 @@ export function QuestionSetStudio({ initialTab = "bank" }: { initialTab?: Tab })
           origin: "UPLOAD",
           pageCount: pages.length || null,
           qtype: meta.qtype,
-          placement: { classId, subjectId, chapterId, topicId },
+          placement: { classId, subjectId, chapterId, topicId, subtopicId: subtopicId ?? null },
           labels: { difficulty: meta.difficulty, tags: meta.tags },
         },
         (text) => toast.loading(text, { id: toastId })

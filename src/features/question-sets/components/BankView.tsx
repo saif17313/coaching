@@ -120,6 +120,7 @@ export function BankView({ refreshKey, taxonomy, reloadTaxonomy, onUse, onPracti
       subjectId: filters.place.subjectId,
       chapterId: filters.chapterNone ? null : filters.place.chapterId,
       topicId: filters.chapterNone ? null : filters.place.topicId,
+      subtopicId: filters.chapterNone ? null : (filters.place.subtopicId ?? null),
       chapterNone: filters.chapterNone,
       qtype: filters.qtype,
       difficulty: filters.difficulty,
@@ -357,7 +358,7 @@ export function BankView({ refreshKey, taxonomy, reloadTaxonomy, onUse, onPracti
         <div className="flex flex-wrap items-center gap-2">
           <Chip
             on={filters.chapterNone}
-            onClick={() => setFilters((f) => ({ ...f, chapterNone: !f.chapterNone, place: { ...f.place, chapterId: null, topicId: null } }))}
+            onClick={() => setFilters((f) => ({ ...f, chapterNone: !f.chapterNone, place: { ...f.place, chapterId: null, topicId: null, subtopicId: null } }))}
           >
             শুধু অধ্যায় ঠিক না হওয়াগুলো
           </Chip>
@@ -551,7 +552,7 @@ function BulkDialog({
         toast.error("শ্রেণি আর বিষয় বাছাই করুন।");
         return;
       }
-      void onRun({ placement: { classId: place.classId, subjectId: place.subjectId, chapterId: place.chapterId, topicId: place.topicId } }, "সরানো হয়েছে।");
+      void onRun({ placement: { classId: place.classId, subjectId: place.subjectId, chapterId: place.chapterId, topicId: place.topicId, subtopicId: place.subtopicId ?? null } }, "সরানো হয়েছে।");
     } else if (mode === "difficulty") void onRun({ difficulty }, "কঠিনতা বসেছে।");
     else if (!tags.length) toast.error("অন্তত একটা ট্যাগ দিন।");
     else void onRun(mode === "addTags" ? { addTags: tags } : { removeTags: tags }, mode === "addTags" ? "ট্যাগ যোগ হয়েছে।" : "ট্যাগ বাদ গেছে।");

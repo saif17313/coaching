@@ -130,6 +130,8 @@ export const placementSchema = z.object({
   subjectId: qbId,
   chapterId: qbId.nullable().default(null),
   topicId: qbId.nullable().default(null),
+  /** Preset syllabus subtopic under the topic (20261228090100). */
+  subtopicId: qbId.nullable().default(null),
 });
 export type Placement = z.input<typeof placementSchema>;
 
@@ -199,6 +201,7 @@ export interface QuestionRowInsert {
   subject_id: string;
   chapter_id: string | null;
   topic_id: string | null;
+  subtopic_id: string | null;
   stimulus_id: string | null;
   stimulus_order: number | null;
   parts: StoredPart[];
@@ -238,6 +241,7 @@ export function planSave(
         subject_id: p.subjectId,
         chapter_id: p.chapterId ?? null,
         topic_id: p.topicId ?? null,
+        subtopic_id: p.topicId ? (p.subtopicId ?? null) : null,
         stimulus_id: stimulusId,
         stimulus_order: stimulusId ? i + 1 : null,
         parts: q.parts,
@@ -298,6 +302,7 @@ export const questionPatchSchema = z
     subjectId: qbId,
     chapterId: qbId.nullable(),
     topicId: qbId.nullable(),
+    subtopicId: qbId.nullable(),
     questionText: z.string().trim().max(8000),
     options: z.array(z.string().trim().max(1000)).max(4),
     answer: answerIndex,
@@ -318,6 +323,7 @@ const PATCH_COLUMNS: Record<string, string> = {
   subjectId: "subject_id",
   chapterId: "chapter_id",
   topicId: "topic_id",
+  subtopicId: "subtopic_id",
   questionText: "question_text",
   options: "options",
   answer: "answer",
@@ -336,6 +342,7 @@ export function patchColumns(p: z.output<typeof questionPatchSchema>): Record<st
   for (const [k, v] of Object.entries(p)) if (v !== undefined && PATCH_COLUMNS[k]) out[PATCH_COLUMNS[k]] = v;
   if (p.subjectId !== undefined && p.chapterId === undefined) out.chapter_id = null;
   if ((p.subjectId !== undefined || p.chapterId !== undefined) && p.topicId === undefined) out.topic_id = null;
+  if ((p.subjectId !== undefined || p.chapterId !== undefined || p.topicId !== undefined) && p.subtopicId === undefined) out.subtopic_id = null;
   return out;
 }
 
@@ -346,7 +353,7 @@ export function patchColumns(p: z.output<typeof questionPatchSchema>): Record<st
 export const bulkPatchSchema = z.object({
   ids: z.array(qbId).min(1).max(500),
   placement: z
-    .object({ classId: qbId, subjectId: qbId, chapterId: qbId.nullable(), topicId: qbId.nullable() })
+    .object({ classId: qbId, subjectId: qbId, chapterId: qbId.nullable(), topicId: qbId.nullable(), subtopicId: qbId.nullable().optional() })
     .optional(),
   difficulty: z.enum(DIFFICULTIES).nullable().optional(),
   addTags: tagsSchema.optional(),
@@ -369,6 +376,7 @@ export const filterSchema = z.object({
   subjectId: qbId.nullable().default(null),
   chapterId: qbId.nullable().default(null),
   topicId: qbId.nullable().default(null),
+  subtopicId: qbId.nullable().default(null),
   /** "none" = questions with no chapter yet */
   chapterNone: z.boolean().default(false),
   qtype: z.enum(QTYPES).nullable().default(null),
@@ -397,6 +405,7 @@ export interface BankQuestion {
   subjectId: string;
   chapterId: string | null;
   topicId: string | null;
+  subtopicId: string | null;
   stimulusId: string | null;
   stimulusOrder: number | null;
   parts: ClientPart[];
@@ -444,6 +453,7 @@ export function questionFromRow(r: Record<string, any>): BankQuestion {
     subjectId: r.subject_id,
     chapterId: r.chapter_id ?? null,
     topicId: r.topic_id ?? null,
+    subtopicId: r.subtopic_id ?? null,
     stimulusId: r.stimulus_id ?? null,
     stimulusOrder: asNumberOrNull(r.stimulus_order),
     parts: readParts(r.parts),

@@ -106,11 +106,12 @@ function QuestionText({ q }: { q: BankQuestion }) {
   );
 }
 
-export function placeText(t: Taxonomy | null, q: { classId: string; subjectId: string; chapterId: string | null; topicId: string | null }) {
+export function placeText(t: Taxonomy | null, q: { classId: string; subjectId: string; chapterId: string | null; topicId: string | null; subtopicId?: string | null }) {
   if (!t) return "";
   const cls = t.classes.find((c) => c.id === q.classId)?.name;
   const sub = t.subjects.find((s) => s.id === q.subjectId)?.name;
   const ch = t.chapters.find((c) => c.id === q.chapterId);
   const tp = t.topics.find((x) => x.id === q.topicId)?.name;
-  return [cls, sub, ch ? chapterLabel(ch) : "অধ্যায় ঠিক হয়নি", tp].filter(Boolean).join(" › ");
+  const st = ((t as { subtopics?: { id: string; name: string }[] }).subtopics ?? []).find((x) => x.id === q.subtopicId)?.name;
+  return [cls, sub, ch ? chapterLabel(ch) : "অধ্যায় ঠিক হয়নি", tp, st].filter(Boolean).join(" › ");
 }
