@@ -58,7 +58,7 @@ drop function if exists public.coaching_xs_write_scan_result(text,uuid,uuid,uuid
 
 -- 20261226090100_exam_stack_schema.sql
 drop table if exists public.student_app_tokens, public.practice_attempts, public.practice_set_reads, public.practice_set_batches,
-  public.practice_sets, public.qb_questions, public.qb_stimuli, public.qb_uploads, public.qb_topics, public.qb_chapters,
+  public.practice_sets, public.qb_questions, public.qb_stimuli, public.qb_uploads, public.qb_subtopics, public.qb_topics, public.qb_chapters,
   public.qb_subjects, public.qb_classes, public.question_set_papers, public.omr_cq_configs, public.omr_scans,
   public.omr_pairing_codes, public.omr_devices, public.omr_exam_configs cascade;
 drop function if exists public.submit_practice_attempt(uuid,uuid,text,text,smallint[],smallint[],integer,integer,integer,numeric,numeric);

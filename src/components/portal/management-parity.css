@@ -145,3 +145,6 @@
 .term-extend{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .term-extend>span{font-size:12px;color:#36556c;font-weight:600;margin-right:4px}
 .term-note{font-weight:700}.term-note[data-tone=warn]{color:#9a6700}.term-note[data-tone=ended]{color:#b42318}
+/* Preset syllabus: subtopics under a topic, and list pickers in the add rows (2026-12-23). */
+.mgmt-subtopics{display:block;margin-top:2px;font-size:11px;color:#56706c;font-weight:400}
+.mgmt-inline select{flex:1;min-width:0;min-height:36px;font-size:13px;padding:6px 10px;border-radius:10px}
