@@ -1,4 +1,6 @@
 'use client';
+import {TimeSlotSelect} from './TimeSlotSelect';
+import {hourAfter} from '@/client/time-slots.mjs';
 import {ClassSessionsPanel} from './ClassSessions';
 import {PortalScreen} from './PortalScreen';
 import {AssignmentReview} from './AssignmentReview';
@@ -104,7 +106,7 @@ export function TeacherAcademicStudio({mode,batchId,onNavigate}:{mode:AcademicMo
      field==='allowResubmit'?<select value={values.allowResubmit||'false'} onChange={e=>update(field,e.target.value)}><option value="false">No</option><option value="true">Yes</option></select>:
      field==='instructions'?<textarea rows={5} required minLength={2} maxLength={20000} value={values.instructions||''} onChange={e=>update(field,e.target.value)} placeholder="Explain the task clearly…"/>:
      ['releaseAt','dueAt','scheduledAt'].includes(field)?<input type="datetime-local" required value={values[field]||''} onChange={e=>update(field,e.target.value)}/>:
-     ['startMinute','endMinute'].includes(field)?<input type="time" required value={values[field]||''} onChange={e=>update(field,e.target.value)}/>:
+     ['startMinute','endMinute'].includes(field)?<TimeSlotSelect kind={field==='endMinute'?'end':'start'} required value={values[field]||''} onChange={v=>{update(field,v);if(field==='startMinute'&&v&&(!values.endMinute||values.endMinute<=v))update('endMinute',hourAfter(v));}}/>:
      ['maxPoints','maxMarks','position','marks'].includes(field)?<input type="number" required min={field==='marks'?0:1} max={field==='marks'?10000:field==='maxPoints'?1000:field==='position'?10000:10000} step={field==='marks'?'0.01':'1'} value={values[field]||''} onChange={e=>update(field,e.target.value)}/>:
      <input required={field!=='room'} minLength={field==='room'?0:field==='code'?2:2} maxLength={field==='room'?100:field==='code'?24:160} value={values[field]||''} onChange={e=>update(field,field==='code'?e.target.value.toUpperCase():e.target.value)} placeholder={field==='code'?'MATH_01':field==='room'?'Room 204':'Enter '+fieldLabels[field].toLowerCase()}/>}</label>)}
     <div className="teacher-ops-form-actions"><button type="button" className="portal-secondary" disabled={saving} onClick={()=>setFormOpen(false)}>Cancel</button><button className="portal-primary" disabled={saving}>{saving?'Saving…':'Save securely ↗'}</button></div>
