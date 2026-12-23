@@ -25,7 +25,7 @@ const post=(path:string,body:unknown)=>call(path,{method:'POST',headers:{'Conten
 
 /**
  * Admin only (Settings): staff logins. Staff admit Students, take payments and run batches and exams; they cannot open
- * payment history, payment verification, fee setup, cashflow, expenses, the website, centre settings or the audit log.
+ * payment history, payment verification, fee setup, cashflow, expenses, centre settings or the audit log. They can edit the website.
  */
 export function StaffAccounts(){
  const [staff,setStaff]=useState<Staff[]|null>(null),[error,setError]=useState(''),[v,setV]=useState(0);
@@ -42,7 +42,7 @@ export function StaffAccounts(){
  }
  return <section className="portal-panel staff-accounts" aria-labelledby="staff-h">
   <h3 id="staff-h">Staff accounts · স্টাফ</h3>
-  <p className="studio-hint">Staff can admit Students, take payments, see dues and close the cash day, and run batches, classes, exams and results. Only the admin sees payment history, payment verification, fee setup, cashflow, expenses, the website, settings and the audit log.</p>
+  <p className="studio-hint">Staff can admit Students, take payments, see dues and close the cash day, run batches, classes, exams and results, and edit the website. Only the admin sees payment history, payment verification, fee setup, cashflow, expenses, settings and the audit log.</p>
   {error?<p className="portal-alert" role="alert">{error}</p>:staff===null?<p className="studio-hint">Loading staff…</p>:staff.length===0?<p className="studio-hint">No staff accounts yet.</p>:
    <ul className="staff-list">{staff.map(s=><li key={s.userId}><span><b>{s.fullName}</b><small>{s.email} · {s.accountStatus==='active'?'Active':'Switched off'}</small></span>
     <button type="button" className="portal-secondary" disabled={busy===s.userId} onClick={()=>void setActive(s,s.accountStatus!=='active')}>{s.accountStatus==='active'?'Switch off':'Switch on'}</button></li>)}</ul>}
