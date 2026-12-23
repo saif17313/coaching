@@ -21,7 +21,7 @@ export const TEACHER_GROUPS:NavGroup[]=[
  * Kept here so they can be reviewed later: ID cards & QR, Attendance, Alerts & follow-up. */
 export const HIDDEN_TEACHER_PAGES:readonly string[]=['idcards','attendance','alerts'];
 /** Pages only an admin teacher sees; the server refuses their data to staff accounts too (src/server/staff-access.mjs). */
-export const ADMIN_ONLY_TEACHER_PAGES:readonly string[]=['ledger','verify-payments','plans','finance','expenses','website','audit'];
+export const ADMIN_ONLY_TEACHER_PAGES:readonly string[]=['ledger','verify-payments','plans','finance','expenses','audit'];
 export type TeacherAccess='admin'|'staff';
 /** The menu for this account: staff accounts lose the admin-only pages (and any group left empty). */
 export const teacherGroupsFor=(access:TeacherAccess|undefined):NavGroup[]=>access==='admin'?TEACHER_GROUPS:

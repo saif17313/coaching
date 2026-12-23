@@ -1,16 +1,15 @@
 // Admin and staff teacher accounts (owner, 2026-12-23).
-// Staff admit Students, take payments, run batches and exams. Only the admin opens the money records and reports,
-// the website, centre settings, the audit log and staff accounts. The proxy checks every admin-only request
+// Staff admit Students, take payments, run batches and exams, and edit the website (owner, 2026-12-23: full website access).
+// Only the admin opens the money records and reports, centre settings, the audit log and staff accounts. The proxy checks every admin-only request
 // (below) against the database (coaching_current_teacher_access), so hiding a menu item is never the only guard.
 
 /** Portal pages a staff account does not see (ids from the teacher page list). */
-export const ADMIN_ONLY_PAGES=Object.freeze(['ledger','verify-payments','plans','finance','expenses','website','audit']);
+export const ADMIN_ONLY_PAGES=Object.freeze(['ledger','verify-payments','plans','finance','expenses','audit']);
 
 const ID='[^/]+';
 const TEACHER='/api/v1/teacher';
 /** Admin-only teacher API paths, whatever the method. */
 const ADMIN_PATHS=[
- new RegExp(`^${TEACHER}/website(?:/|$)`),
  new RegExp(`^${TEACHER}/audit-logs(?:/|$)`),
  new RegExp(`^${TEACHER}/sms(?:/|$)`),
  new RegExp(`^${TEACHER}/management-summary(?:/|$)`), // money totals (Overview and Payments)
@@ -21,12 +20,11 @@ const ADMIN_PATHS=[
  new RegExp(`^${TEACHER}/dues/${ID}/(?:waive|adjustments)$`),
 ];
 /** Allow-listed management reads (GET) and commands (POST) that belong to admin-only pages. */
-const ADMIN_READS=new Set(['payment-ledger','online-payments','claims-inbox','finance-trend','dashboard','review-inbox','website-courses']);
+const ADMIN_READS=new Set(['payment-ledger','online-payments','claims-inbox','finance-trend','dashboard']);
 const ADMIN_COMMANDS=new Set([
  'claim-review',                                       // Payment verification
  'fee-rule','bill-period','billing-month','batch-month','apply-concessions', // Monthly fee setup and the billing calendar
  'batch-exam-fee','student-month-fee','student-month-fee-cancel','month-fee-adjust','admission-fee-relief', // fee changes and waivers
- 'batch-website','review-decide','review-intake',     // Website
  'settings-write','batch-id-prefix','alert-rules',     // centre Settings
 ]);
 const MANAGEMENT=new RegExp(`^${TEACHER}/management/([a-z0-9-]+)$`);

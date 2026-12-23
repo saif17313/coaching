@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {ADMIN_ONLY_TEACHER_PAGES} from './portal-nav-groups';
+import {ADMIN_ONLY_TEACHER_PAGES,HIDDEN_TEACHER_PAGES} from './portal-nav-groups';
 import {createPortal} from 'react-dom';
 import {clock,friendlyError,managementRead} from '@/client/management-api';
 import {DASHBOARD_SECTIONS,DEFAULT_PREFS,QUICK_ACTIONS,saveDashboardPrefs,useDashboardPrefs} from '@/client/dashboard-prefs';
@@ -19,8 +19,9 @@ export function TodayPanel({onNavigate,staff=false}:{onNavigate:(tab:string)=>vo
  const [nowMin]=useState(()=>{const d=new Date(Date.now()+6*3600000);return d.getUTCHours()*60+d.getUTCMinutes();});
  const live=(sessions??[]).filter(s=>s.status!=='cancelled');
  const pending=live.filter(s=>!s.finalized&&s.startMinute<=nowMin+30);
- // Staff accounts never get shortcuts to admin-only pages, and cannot change the shared dashboard.
- const allowed=(id:string)=>!staff||!ADMIN_ONLY_TEACHER_PAGES.includes(id);
+ // Pages taken out of the menu (attendance, ID cards, alerts) are not offered as shortcuts either; staff accounts also
+ // never get shortcuts to admin-only pages, and cannot change the shared dashboard.
+ const allowed=(id:string)=>!HIDDEN_TEACHER_PAGES.includes(id)&&(!staff||!ADMIN_ONLY_TEACHER_PAGES.includes(id));
  const shown=prefs.quickActions.filter(allowed).slice(0,SHOWN);
  const rest=Object.keys(QUICK_ACTIONS).filter(id=>!shown.includes(id)&&allowed(id));
  const go=(id:string)=>{setSheet(null);onNavigate(id);};
