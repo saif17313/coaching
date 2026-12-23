@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BUILTIN_CLASSES,normalizeClassName,classOptions,matchClasses,termEnd,termMonths,extendTerm,termState,termLabel} from '../src/client/batch-classes.mjs';
+import {BUILTIN_CLASSES,classChoices,normalizeClassName,classOptions,matchClasses,termEnd,termMonths,extendTerm,termState,termLabel} from '../src/client/batch-classes.mjs';
 
 test('class names: 9, class9 and Class 9 are one name; a typed name is reused, not added again',()=>{
- assert.deepEqual([...BUILTIN_CLASSES],['Class 7','Class 8','Class 9','Class 10','Class 11','Class 12']);
+ assert.deepEqual([...BUILTIN_CLASSES],['Class 6','Class 7','Class 8','Class 9','Class 10']);
  for(const v of ['9','class9','Class 9','  CLASS   9 ','cls-09','grade 9'])assert.equal(normalizeClassName(v),'Class 9');
  assert.equal(normalizeClassName('12'),'Class 12');
  assert.equal(normalizeClassName('ssc  2027',['SSC 2027']),'SSC 2027');
@@ -12,12 +12,19 @@ test('class names: 9, class9 and Class 9 are one name; a typed name is reused, n
  assert.equal(normalizeClassName('   '),'');
 });
 
-test('class options: Class 7–12 first, then other names once each',()=>{
- assert.deepEqual(classOptions(['SSC 2027','class 9','ssc 2027','Admission','HSC']),['Class 7','Class 8','Class 9','Class 10','Class 11','Class 12','Admission','HSC','SSC 2027']);
+test('class options: Class 6–10 first, then other names once each',()=>{
+ assert.deepEqual(classOptions(['SSC 2027','class 9','ssc 2027','Admission','HSC']),['Class 6','Class 7','Class 8','Class 9','Class 10','Admission','HSC','SSC 2027']);
  assert.deepEqual(classOptions(['SSC 2027','9'],{builtin:false}),['Class 9','SSC 2027']);
  assert.deepEqual(matchClasses('ss',classOptions(['SSC 2027'])),['SSC 2027']);
  assert.deepEqual(matchClasses('9',classOptions([])),['Class 9']);
  assert.equal(matchClasses('',['A']).length,1);
+});
+
+test('class picker: only Class 6–10, but a record keeps its earlier class name',()=>{
+ assert.deepEqual(classChoices(''),['Class 6','Class 7','Class 8','Class 9','Class 10']);
+ assert.deepEqual(classChoices('9'),['Class 6','Class 7','Class 8','Class 9','Class 10']);
+ assert.deepEqual(classChoices('Class 11'),['Class 6','Class 7','Class 8','Class 9','Class 10','Class 11']);
+ assert.deepEqual(classChoices('SSC 2027'),['Class 6','Class 7','Class 8','Class 9','Class 10','SSC 2027']);
 });
 
 test('batch term: 12 months by default, ends on the last day of the last month, extendable',()=>{

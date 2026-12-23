@@ -29,8 +29,8 @@ export function StudentAdmissionForm({studentId}:{studentId?:string}){
  useEffect(()=>{let live=true;(staff?managementRead<FormData>('student-form',{studentId}):(async()=>{const r=await fetch('/api/v1/student/admission-form',{cache:'no-store',credentials:'same-origin'});const j=await r.json().catch(()=>null) as {success?:boolean;data?:FormData;error?:{code?:string}}|null;if(!r.ok||!j?.success||!j.data)throw new Error(j?.error?.code??'SERVICE_UNAVAILABLE');return j.data;})()).then(d=>{if(!live)return;setData(d);
    setForm(Object.fromEntries(KEYS.map(k=>[k,d.form[k]??'']))as Form);setExams(d.exams);setExtra(d.form.guardianMobilesExtra??[]);setError('');}).catch(e=>{if(live)setError(friendlyError((e as Error).message));});return()=>{live=false;};},[staff,studentId,version]);
  const relevant=examsForClass(form?.className??'');
- const [otherClass,setOtherClass]=useState(false);
- const typedClass=otherClass||(!!form?.className&&!(BUILTIN_CLASSES as readonly string[]).includes(classLabel(form.className)));
+ // Class 6–10 only (owner 2026-12-23); a class saved earlier under another name is still shown until changed.
+ const typedClass=!!form?.className&&!(BUILTIN_CLASSES as readonly string[]).includes(classLabel(form.className));
  const effectiveExams=useMemo(()=>exams.filter(e=>relevant.includes(e.exam)&&filled(e)),[exams,relevant]);
  const changes=useMemo(()=>{if(!data||!form)return {};const c:Record<string,unknown>={};
   for(const k of KEYS)if((form[k]??'')!==(data.form[k]??''))c[k]=form[k];
@@ -88,9 +88,8 @@ export function StudentAdmissionForm({studentId}:{studentId?:string}){
   <fieldset className="sf-card"><legend>School / College · শিক্ষাপ্রতিষ্ঠান</legend>
    {field('schoolName','School / College name',{max:200})}
    <div className="sf-field"><span>Class</span>{ro?<output className="sf-ro-value">{form.className?classLabel(form.className):'—'}</output>
-    :<><div className="sf-chips" role="radiogroup">{BUILTIN_CLASSES.map(v=>{const on=classLabel(form.className)===v;return <button key={v} type="button" role="radio" aria-checked={on} className={on?'is-on':''} onClick={()=>{setOtherClass(false);set('className',v);}}>{v}</button>;})}
-     <button type="button" role="radio" aria-checked={typedClass} className={typedClass?'is-on':''} onClick={()=>{setOtherClass(true);if(!typedClass)set('className','');}}>Other</button></div>
-     {typedClass&&<input className="sf-other" aria-label="Class name" maxLength={80} value={form.className} placeholder="e.g. SSC 2027, HSC, Admission" onChange={e=>set('className',e.target.value)}/>}</>}</div>
+    :<div className="sf-chips" role="radiogroup">{BUILTIN_CLASSES.map(v=>{const on=classLabel(form.className)===v;return <button key={v} type="button" role="radio" aria-checked={on} className={on?'is-on':''} onClick={()=>set('className',v)}>{v}</button>;})}
+     {typedClass&&<button type="button" role="radio" aria-checked className="is-on" title="Saved earlier; pick Class 6–10 to change it">{classLabel(form.className)}</button>}</div>}</div>
    <div className="sf-three">{field('schoolRoll','Roll no.',{max:30,mode:'numeric'})}<div className="sf-field"><span>Shift</span>{chips('shift',SHIFTS)}</div>{field('section','Section',{max:30})}</div>
   </fieldset>
 

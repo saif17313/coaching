@@ -135,6 +135,7 @@
 /* Class picker (Class 7–12 + names used before, no duplicates) */
 .class-field{position:relative;display:flex;flex-direction:column;gap:5px;font-size:12px;color:#36556c;font-weight:600}
 .class-field-note{font-weight:500;color:#0a7a6f}
+.class-field select{min-height:44px;padding:8px 12px;border:1px solid #cfe2de;border-radius:12px;background:#fff;color:#0b2c40;font:inherit;font-size:14px;font-weight:600}
 .class-field-options{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1px solid #d6e6e3;border-radius:12px;background:#fff;box-shadow:0 12px 30px -18px #0b2c4066;max-height:180px;overflow:auto}
 .class-field-options button{border:1px solid #cfe2de;background:#f4faf8;color:#0b2c40;border-radius:999px;padding:6px 11px;font:inherit;font-weight:600;cursor:pointer;min-height:32px}
 .class-field-options button.is-on{background:#0a7a6f;border-color:#0a7a6f;color:#fff}

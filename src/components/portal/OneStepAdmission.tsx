@@ -7,7 +7,7 @@ import {readApiJson,MAX_UPLOAD_BYTES} from '@/client/api-response.mjs';
 import {friendlyError,managementCommand,managementRead,taka} from '@/client/management-api';
 import {teacherCommand} from '@/client/teacher-management.mjs';
 import {shrinkImage} from '@/client/shrink-image';
-import {classKey,classOptions,normalizeClassName} from '@/client/batch-classes.mjs';
+import {BUILTIN_CLASSES,classKey,classOptions,normalizeClassName} from '@/client/batch-classes.mjs';
 import './quick-admission.css';
 import './one-step-admission.css';
 
@@ -56,7 +56,7 @@ function Chips({label,value,options,onChange,required}:{label:string;value:strin
 export function OneStepAdmission({onOpenIdCard,onCollect}:{onOpenIdCard?:(id:string)=>void;onCollect?:(id:string)=>void}){
  const [f,setF]=useState(EMPTY),[photo,setPhoto]=useState<File|null>(null),[batches,setBatches]=useState<Batch[]>([]),[busy,setBusy]=useState(''),[error,setError]=useState('');
  const [candidates,setCandidates]=useState<Candidate[]|null>(null),[result,setResult]=useState<Result|null>(null);
- const created=useRef<string|null>(null),[otherClass,setOtherClass]=useState(false);
+ const created=useRef<string|null>(null);
  const [picked,setPicked]=useState<string[]>([]),[choices,setChoices]=useState<Record<string,Choice>>({}),[allBatches,setAllBatches]=useState(false);
  const [examFees,setExamFees]=useState<Record<string,number>>({}),[existing,setExisting]=useState<{id:string;name:string;prior:PriorFee[]}|null>(null);
  const [photoChoice,setPhotoChoice]=useState<File|null>(null),[photoUrl,setPhotoUrl]=useState('');
@@ -132,7 +132,7 @@ export function OneStepAdmission({onOpenIdCard,onCollect}:{onOpenIdCard?:(id:str
    for(const l of lines)l.dueMinor=num(after.batches.find(x=>x.batchId===l.batchId)?.outstandingMinor);
    setResult({studentId:id,name:f.fullName.trim()||existing?.name||'',studentNumber:after.studentNumber,lines,paidMinor:paid,dueMinor:lines.reduce((t,l)=>t+l.dueMinor,0)});
    setPicked([]);setChoices({});setExisting(null);setAllBatches(false);
-   setF(EMPTY);choosePhoto(null);setOtherClass(false);created.current=null;
+   setF(EMPTY);choosePhoto(null);created.current=null;
   }catch(e){setError(friendlyError((e as Error).message)+(created.current?' The Student record is saved — press “Admit Student” again to continue.':''));}
   finally{setBusy('');}
  }
@@ -152,8 +152,7 @@ export function OneStepAdmission({onOpenIdCard,onCollect}:{onOpenIdCard?:(id:str
    <h4 className="osa-h">Student</h4>
    <div className="qa-grid">{field('fullName','Student name',{req:true,ph:'e.g. Tania Islam'})}
     <Chips label="Gender" required value={f.gender} options={GENDERS} onChange={v=>set('gender',v)}/>
-    <Chips label="Class" required value={otherClass?'__other':f.className} options={[...classList.map(c=>[c,c] as [string,string]),['__other','Other']]} onChange={v=>{setOtherClass(v==='__other');set('className',v==='__other'?'':v);}}/>
-    {otherClass&&field('className','Which class?',{req:true,max:80,ph:'e.g. SSC 2027'})}
+    <Chips label="Class" required value={f.className} options={BUILTIN_CLASSES.map(c=>[c,c] as [string,string])} onChange={v=>set('className',v)}/>
     {field('phone',STUDENT_MOBILE_LABEL,{mode:'tel',max:30,ph:'01XXXXXXXXX'})}{field('schoolName','School / college',{max:200})}
     <div className="qa-field osa-photo"><span>Photo (optional)</span><div className="osa-photo-row">{photoUrl&&<Image unoptimized className="osa-photo-thumb" src={photoUrl} width={52} height={52} alt="Chosen Student photo"/>}<label className="portal-secondary osa-photo-pick">{photo?'Change photo':'Choose photo'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const file=e.target.files?.[0];if(file)setPhotoChoice(file);e.target.value='';}}/></label>{photo&&<button type="button" className="portal-text-button" onClick={()=>choosePhoto(null)}>Remove</button>}</div><small>{photo?'Shown round in the profile and on the ID card.':'Without a photo the ID card shows a placeholder.'}</small></div></div>
     {photoChoice&&<RoundPhotoPreview file={photoChoice} name={f.fullName} onUse={file=>{choosePhoto(file);setPhotoChoice(null);}} onCancel={()=>setPhotoChoice(null)}/>}
