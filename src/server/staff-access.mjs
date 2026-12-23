@@ -4,7 +4,7 @@
 // (below) against the database (coaching_current_teacher_access), so hiding a menu item is never the only guard.
 
 /** Portal pages a staff account does not see (ids from the teacher page list). */
-export const ADMIN_ONLY_PAGES=Object.freeze(['ledger','verify-payments','plans','finance','expenses','audit']);
+export const ADMIN_ONLY_PAGES=Object.freeze(['ledger','verify-payments','plans','fees','finance','expenses','audit']);
 
 const ID='[^/]+';
 const TEACHER='/api/v1/teacher';
