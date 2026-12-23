@@ -4,12 +4,12 @@ import {STUDENT_PASSWORD_MIN} from '@/shared/student-password.mjs';
 import {PortalIcon} from './PortalPrimitives';
 import './account-security.css';
 
-const STAFF_MIN=12;
+const STAFF_MIN=8;
 const PROBLEM:Record<string,string>={
  PASSWORD_TOO_SHORT:`Use at least ${STUDENT_PASSWORD_MIN} characters.`,STAFF_PASSWORD_TOO_SHORT:`Use at least ${STAFF_MIN} characters.`,
  PASSWORD_TOO_LONG:'Use at most 128 characters.',PASSWORD_INVALID:'Use at most 72 normal characters.',PASSWORD_ONLY_DIGITS:'Do not use only numbers.',PASSWORD_TOO_SIMPLE:'Use more different characters.',
  SAME_AS_OLD_PASSWORD:'Do not use your first password (your name and Student ID). Choose a different one.',SAME_AS_CURRENT_PASSWORD:'This is already your password. Choose a different one.',
- AUTH_POLICY_STRICTER:'The login system needs a stronger password: use 12 or more characters with A–Z, a–z, a number and a symbol.',
+ AUTH_POLICY_STRICTER:'The login system (Supabase Auth) refused this password because its own password rules are stricter. Use a capital letter, a small letter, a number and a symbol, or ask the admin to relax the rules in Supabase.',
  SIGN_IN_AGAIN_FIRST:'For safety, sign out and sign in again, then change your password.',UNAUTHORIZED:'Your session has expired. Sign in again, then change your password.',
  TOO_MANY_ATTEMPTS:'Too many attempts. Wait 15 minutes and try again.'};
 

@@ -1,11 +1,14 @@
-import {passwordProblem} from './account-recovery.mjs';
 import {studentNewPasswordProblem} from '../shared/student-password.mjs';
-export const STAFF_PASSWORD_MIN=12;
-/** Same rules as everywhere else: Students 8+ characters (never name + Student ID or the plain ID); staff 12+ and not trivial. */
+/** Owner rule (2026-12-23): teacher and staff passwords need only 8+ characters of any kind (digits only is fine). */
+export const STAFF_PASSWORD_MIN=8;
+/** Students 8+ characters (never name + Student ID or the plain ID); teachers and staff 8+ characters of any kind. */
 export function ownPasswordProblem(role,password,studentNumbers=[],fullName=''){
  if(role==='teacher'){
-  if(typeof password==='string'&&password.length<STAFF_PASSWORD_MIN)return 'STAFF_PASSWORD_TOO_SHORT';
-  return passwordProblem(password)||null;
+  if(typeof password!=='string')return 'PASSWORD_INVALID';
+  if(password.length<STAFF_PASSWORD_MIN)return 'STAFF_PASSWORD_TOO_SHORT';
+  // Supabase Auth keeps at most 72 bytes of a password.
+  if(new TextEncoder().encode(password).length>72||/[\x00-\x1f\x7f]/.test(password))return 'PASSWORD_INVALID';
+  return null;
  }
  const shape=studentNewPasswordProblem(password);if(shape)return shape;
  for(const studentNumber of studentNumbers){const same=studentNewPasswordProblem(password,{fullName,studentNumber});if(same)return same;}
