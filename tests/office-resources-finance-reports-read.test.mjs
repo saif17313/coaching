@@ -44,11 +44,11 @@ for(const [kind,[role,,table]] of Object.entries(kinds)){
  test(`office ${kind}: ${role} can read exact, RLS-scoped ${table} with safe DTO`,async()=>{
   const x=await run(kind);assert.equal(x.status,200,JSON.stringify(x.body));assert.equal(x.body.data.items.length,1);
   assert.equal(x.body.data.items[0].id,fixtures[table][0].id);
-  assert.ok(x.calls.every(c=>c.token==='a.b.c'));assert.equal(x.calls.at(-1).table,table);
+  assert.ok(x.calls.every(c=>c.token==='a.b.c'));assert.equal((kind==='audit'?x.calls.filter(c=>!['profiles','batches'].includes(c.table)):x.calls).at(-1).table,table);
   assert.match(x.headers.get('cache-control'),/no-store/);
   if(['myDues','myPayments'].includes(kind))assert.equal(x.calls.at(-1).q.student_id,`eq.${student}`);
   if(['materials','announcements'].includes(kind))assert.equal(x.body.data.batch.id,batch);
-  if(kind==='audit')assert.equal(x.body.data.items[0].action,'academic.subject.created');
+  if(kind==='audit'){assert.equal(x.body.data.items[0].action,'academic.subject.created');assert.equal(x.body.data.items[0].entityName,'Batch One','audit rows name the batch');}
  });
 }
 test('teacher and student roles never cross, inactive and forged actor rejected before DB',async()=>{
@@ -92,7 +92,7 @@ test('upstream network errors are sanitized, no token/credentials disclosed',asy
 test('pagination and status/period filters map to bounded explicit PostgREST queries',async()=>{
  const x=await run('materials',{url:url('materials','status=published&limit=5&offset=3')});assert.equal(x.status,200);assert.equal(x.calls.at(-1).q.status,'eq.published');assert.equal(x.calls.at(-1).q.offset,'3');
  const d=await run('batchDues',{url:url('batchDues','billPeriod=2026-10')});assert.equal(d.status,200);assert.equal(d.calls.at(-1).q.bill_period,'eq.2026-10');
- const a=await run('audit',{url:url('audit',`actorId=${teacher}`)});assert.equal(a.status,200);assert.equal(a.calls.at(-1).q.actor_id,`eq.${teacher}`);
+ const a=await run('audit',{url:url('audit',`actorId=${teacher}`)});assert.equal(a.status,200);assert.equal(a.calls.find(c=>c.table==='audit_logs').q.actor_id,`eq.${teacher}`);
 });
 async function report(overrides={}){
  const calls=[];const verify=overrides.verify??(async t=>({verified:true,userId:teacher,role:'teacher',accountStatus:'active',accessToken:t}));
@@ -118,4 +118,11 @@ test('production office adapter & repository use verified same JWT, no service-r
  const paths=['../src/server/http/office-reads.mjs','../src/server/http/production-office-reads.ts','../src/server/supabase/office-read.ts'];
  for(const p of paths){const s=await readFile(new URL(p,import.meta.url),'utf8');assert.doesNotMatch(s,/SUPABASE_SERVICE_ROLE|service_role|method:\s*['"]POST['"]|method:\s*['"]DELETE['"]/i);}
  const adapter=await readFile(new URL(paths[1],import.meta.url),'utf8');assert.match(adapter,/verifyActiveActor/);assert.match(adapter,/officeReadRows/);
+});
+
+test('audit log rows carry the person\'s name and still load when the name lookup fails',async()=>{
+ const named=await run('audit',{readRows:async(table,token,q)=>table==='profiles'?[{id:teacher,full_name:'Musa Sir'}]:readFake([])(table,token,q)});
+ assert.equal(named.status,200);assert.equal(named.body.data.items[0].actorName,'Musa Sir');
+ const failing=await run('audit',{readRows:async(table,token,q)=>{if(table==='profiles'||table==='batches')throw new Error('rls');return readFake([])(table,token,q);}});
+ assert.equal(failing.status,200);assert.equal(failing.body.data.items[0].actorName,null);
 });

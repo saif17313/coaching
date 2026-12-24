@@ -68,7 +68,7 @@ export function financeList(kind,target,{billPeriod,offset=0,limit=20}={},fetchI
  const url=lists[kind](target)+'?'+q.toString();
  return transport(url,{method:'GET'},fetchImpl).then(data=>{
   if(kind==='finance'){
-   if(!data||data.batchId!==target||data.period!==billPeriod||data.currency!=='BDT'||data.unit!=='paisa'||data.basis!=='posted_utc'||typeof data.netCashFlowMinor!=='string')throw Error('Invalid financial statement.');
+   if(!data||data.batchId!==target||data.period!==billPeriod||data.currency!=='BDT'||data.unit!=='paisa'||!['posted_utc','posted_dhaka'].includes(data.basis)||typeof data.netCashFlowMinor!=='string')throw Error('Invalid financial statement.');
    return data;
   }
   if(!data||!Array.isArray(data.items)||data.items.length>limit||(!['duePayments','dueAdjustments','expenses'].includes(kind)&&!('batch' in data)))throw Error('Unexpected finance list.');
