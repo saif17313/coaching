@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { ChevronRight, ClipboardList, Plus, ScanLine } from "lucide-react";
+import { ChevronRight, ClipboardList, Plus, ScanLine, Search } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { listXsExams, type XsExamStatus } from "@/lib/edu/exams";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
 import { bnDate, btnCls, Card, EmptyState, Pill, type Tone } from "@/components/results/result-ui";
 import { bnMark, bnNum } from "@/lib/results/insights";
+import { inputCls } from "@/features/question-sets/components/ui";
+import { EXAM_TYPES_BN } from "@/features/exam-manage/exam-types";
+import { examBatches, filterExams, isFiltered, parseExamFilter } from "@/features/exam-manage/exam-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +24,12 @@ const STATUS: Record<XsExamStatus, { label: string; tone: Tone }> = {
  * Every exam, newest first, with how far its OMR sheet and scans have got.
  * A new exam is made here (exams/new); marks and publishing are on each exam's page.
  */
-export default async function ExamStudioExamsPage() {
+export default async function ExamStudioExamsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const filter = parseExamFilter(await searchParams);
   const admin = createAdminClient();
-  const exams = await listXsExams(admin, { limit: 200 });
+  const all = await listXsExams(admin, { limit: 300, includeArchived: filter.status === "ARCHIVED" });
+  const exams = filterExams(all, filter);
+  const batches = examBatches(all);
   const ids = exams.map((e) => e.id);
   const [{ data: configs }, { data: scans }, { data: papers }] = ids.length
     ? await Promise.all([
@@ -56,7 +62,77 @@ export default async function ExamStudioExamsPage() {
         }
       />
 
-      {exams.length === 0 ? (
+      {all.length > 0 && (
+        <Card className="p-3 sm:p-4">
+          <form method="get" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="পরীক্ষা খুঁজুন">
+            <label className="col-span-2 grid gap-1 text-sm font-semibold text-muted sm:col-span-3 lg:col-span-2">
+              নাম দিয়ে খুঁজুন
+              <input name="q" defaultValue={filter.q} className={inputCls} placeholder="যেমন: অধ্যায় ৫" />
+            </label>
+            <label className="col-span-2 grid gap-1 text-sm font-semibold text-muted sm:col-span-1">
+              ব্যাচ
+              <select name="batch" defaultValue={filter.batch} className={inputCls}>
+                <option value="">সব ব্যাচ</option>
+                {batches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} ({bnNum(b.count)})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-sm font-semibold text-muted">
+              ধরন
+              <select name="type" defaultValue={filter.type} className={inputCls}>
+                <option value="">সব ধরন</option>
+                {Object.entries(EXAM_TYPES_BN).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-sm font-semibold text-muted">
+              অবস্থা
+              <select name="status" defaultValue={filter.status} className={inputCls}>
+                <option value="">সব অবস্থা</option>
+                {(Object.keys(STATUS) as XsExamStatus[]).map((k) => (
+                  <option key={k} value={k}>
+                    {STATUS[k].label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-sm font-semibold text-muted">
+              তারিখ থেকে
+              <input type="date" name="from" defaultValue={filter.from} className={inputCls} />
+            </label>
+            <label className="grid gap-1 text-sm font-semibold text-muted">
+              তারিখ পর্যন্ত
+              <input type="date" name="to" defaultValue={filter.to} className={inputCls} />
+            </label>
+            <div className="col-span-2 flex flex-wrap items-end gap-2 sm:col-span-3 lg:col-span-6">
+              <button type="submit" className={btnCls("primary")}>
+                <Search className="h-5 w-5" aria-hidden />
+                খুঁজুন
+              </button>
+              {isFiltered(filter) && (
+                <Link href="/portal/exam-studio/exams" className={btnCls("ghost")}>
+                  সব দেখান
+                </Link>
+              )}
+              <span className="ml-auto self-center text-sm text-muted">
+                {isFiltered(filter) ? `${bnNum(all.length)}টার মধ্যে ${bnNum(exams.length)}টা পরীক্ষা` : `${bnNum(all.length)}টা পরীক্ষা`}
+              </span>
+            </div>
+          </form>
+        </Card>
+      )}
+
+      {exams.length === 0 && isFiltered(filter) ? (
+        <EmptyState icon={Search} title="এই খোঁজে কোনো পরীক্ষা নেই">
+          অন্য ব্যাচ, ধরন বা তারিখ দিয়ে খুঁজুন, অথবা “সব দেখান” চাপুন।
+        </EmptyState>
+      ) : exams.length === 0 ? (
         <EmptyState icon={ClipboardList} title="এখনো কোনো পরীক্ষা নেই">
           উপরের “নতুন পরীক্ষা” চেপে প্রথম পরীক্ষা বানান।
         </EmptyState>
