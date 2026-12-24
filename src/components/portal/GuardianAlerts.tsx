@@ -6,13 +6,14 @@ import {dhakaToday} from './TeacherAttendance';
 import './v4-workspace.css';
 
 type Link={id:string;token:string;fields:string[];expiresAt:string;revokedAt:string|null;note:string;views:number;lastViewedAt:string|null;state:'active'|'expired'|'revoked'};
-const FIELD_LABEL:Record<string,string>={attendance:'Attendance',results:'Published results',routine:'Next 7 days routine',fees:'Fees due (off by default)'};
+// Owner 2026-12-23: attendance is parked (hidden), so a guardian link does not offer it.
+const FIELD_LABEL:Record<string,string>={results:'Published results',routine:'Next 7 days routine',fees:'Fees due (off by default)'};
 const shareUrl=(token:string)=>`${window.location.origin}/share/student/${token}`;
 const fmt=(iso:string|null)=>iso?new Date(iso).toLocaleString('en-GB',{timeZone:'Asia/Dhaka',dateStyle:'medium',timeStyle:'short'}):'';
 
 /** S05: read-only, expiring guardian link for one Student (no guardian login). */
 export function GuardianSharePanel({studentId,studentName}:{studentId:string;studentName:string}){
- const [links,setLinks]=useState<Link[]|null>(null),[fields,setFields]=useState<string[]>(['attendance','results']),[hours,setHours]=useState(168),[note,setNote]=useState('');
+ const [links,setLinks]=useState<Link[]|null>(null),[fields,setFields]=useState<string[]>(['results']),[hours,setHours]=useState(168),[note,setNote]=useState('');
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[fresh,setFresh]=useState<string|null>(null),[version,setVersion]=useState(0);
  useEffect(()=>{let live=true;managementRead<Link[]>('guardian-shares',{studentId}).then(l=>{if(live)setLinks(l);}).catch(e=>{if(live)setError(friendlyError((e as Error).message));});return()=>{live=false;};},[studentId,version]);
  async function create(){setBusy(true);setError('');try{const r=await managementCommand<{token:string}>('guardian-share',{action:'create',studentId,fields,hours,note:note.trim()});setFresh(r.token);setNote('');setVersion(v=>v+1);}
