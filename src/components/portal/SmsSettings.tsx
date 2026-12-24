@@ -1,11 +1,40 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {readApiJson} from '@/client/api-response.mjs';
+import {friendlyError,managementCommand,managementRead} from '@/client/management-api';
 import './student-overview.css';
 
 type Log={items:{id:string;kind:string;alertKind:string;to:string;body:string;status:string;error:string;student:string;at:string;provider?:string}[];sentThisMonth:number}|null;
 type Status={provider:string;ready:boolean;email:boolean;whatsapp?:boolean;log:Log};
 const KIND:Record<string,string>={login:'Login',guardian_link:'Guardian link',alert:'Alert',test:'Test'};
+type PayLog={enabled:boolean;sentThisMonth:number;waiting:number;items:{id:string;student:string;studentNumber:string;to:string;periods:string[];amountMinor:string;body:string;status:string;error:string;at:string}[]};
+const PAY_STATUS:Record<string,string>={sent:'পাঠানো হয়েছে',failed:'যায়নি',pending:'অপেক্ষায়',sending:'যাচ্ছে',skipped:'পাঠানো হয়নি'};
+const PAY_ERROR:Record<string,string>={TOO_OLD:'২ দিনের বেশি পুরোনো',SMS_NOT_CONFIGURED:'SMS key নেই',LOG_ONLY:'টেস্ট মোড',INVALID_NUMBER:'ভুল নম্বর'};
+const taka=(minor:string)=>{const n=Number(minor)/100;return Number.isFinite(n)?'৳'+n.toLocaleString('en-IN',{maximumFractionDigits:2}):'';};
+const month=(p:string)=>new Date(p+'-01T00:00:00Z').toLocaleDateString('bn-BD',{month:'short',timeZone:'UTC'});
+/** Settings → SMS → payment SMS (owner, 2026-12-24): on/off switch and the latest payment SMS. Admin only. */
+export function PaymentSmsPanel({ready}:{ready:boolean}){
+ const [log,setLog]=useState<PayLog|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[v,setV]=useState(0);
+ useEffect(()=>{let live=true;managementRead<PayLog>('payment-sms-log').then(d=>{if(live){setLog(d);setError('');}}).catch(e=>{if(live)setError((e as Error).message);});return()=>{live=false;};},[v]);
+ async function toggle(enabled:boolean){setBusy(true);setError('');
+  try{await managementCommand('payment-sms-switch',{enabled});setV(x=>x+1);}catch(e){setError(friendlyError((e as Error).message));}finally{setBusy(false);}}
+ if(error&&/migration not applied/i.test(error))return <div className="sms-pay"><h4>পেমেন্টের SMS</h4><p className="studio-hint">ডেটাবেস আপডেটের পরে এই অংশ চালু হবে।</p></div>;
+ return <div className="sms-pay" aria-labelledby="sms-pay-h">
+  <h4 id="sms-pay-h">পেমেন্টের SMS · Payment SMS</h4>
+  <label className="v4-switch"><input type="checkbox" role="switch" checked={log?.enabled??false} disabled={!log||busy} onChange={e=>void toggle(e.target.checked)}/>
+   <span>ফি জমা হলে অভিভাবককে নিজে থেকে SMS<small>অভিভাবকের মূল নম্বরে, প্রতি রসিদে একটা SMS (৭০ অক্ষরের মধ্যে, ১টা SMS-এর খরচ)। যেমন: Basic Math: ID 28001, ডিসেম্বর ফি ৳1000 জমা হয়েছে। ধন্যবাদ</small></span></label>
+  {!ready&&<p className="sms-pay-note">SMS key এখনো বসানো হয়নি, তাই এখন কোনো SMS যাবে না, কিছু ভাঙবেও না। Key বসানোর পরের পেমেন্ট থেকে যাবে (২ দিনের বেশি পুরোনো পেমেন্টের SMS পরে আর যাবে না)।</p>}
+  <p className="studio-hint">নোটিশ SMS-এ যায় না, শুধু WhatsApp-এ। SMS শুধু পেমেন্টের জন্য।</p>
+  {log&&<div className="sms-status"><span>এ মাসে পাঠানো: {log.sentThisMonth}</span>{log.waiting>0&&<span className="is-off">অপেক্ষায়: {log.waiting}</span>}</div>}
+  {error&&<p className="portal-alert" role="alert">{friendlyError(error)}</p>}
+  {log?.items.length?<ul className="sms-log">{log.items.slice(0,20).map(i=><li key={i.id} className={'is-'+(i.status==='sending'?'pending':i.status)}>
+   <b>{i.student||'—'}{i.studentNumber?` · ID ${i.studentNumber}`:''}</b>
+   <span>{i.periods.map(month).join(', ')||'ফি'} · {taka(i.amountMinor)} · …{i.to} · {new Date(i.at).toLocaleString('en-GB',{timeZone:'Asia/Dhaka',dateStyle:'short',timeStyle:'short'})}</span>
+   <em>{PAY_STATUS[i.status]??i.status}{i.error&&i.status!=='sent'?` (${PAY_ERROR[i.error]??i.error})`:''}</em></li>)}</ul>
+  :log?<p className="studio-hint">এখনো কোনো পেমেন্টের SMS নেই।</p>:null}
+ </div>;
+}
+
 /** Settings → SMS: gateway + WhatsApp status, test message and the log of every attempt (passwords masked). */
 export function SmsSettings(){
  const [st,setSt]=useState<Status|null>(null),[to,setTo]=useState(''),[msg,setMsg]=useState(''),[v,setV]=useState(0);
@@ -21,6 +50,7 @@ export function SmsSettings(){
   {!st?.ready&&<details className="sms-setup"><summary>How to switch SMS on</summary><ol><li>Open an account with a Bangladesh SMS provider (recommended: BulkSMSBD — non-masking from about ৳0.25–0.35 per SMS).</li><li>In Vercel → Project → Settings → Environment Variables add <code>SMS_PROVIDER=bulksmsbd</code>, <code>SMS_API_KEY</code> and <code>SMS_SENDER_ID</code> (from the provider), and <code>CRON_SECRET</code> (any long random text) for the daily alert job.</li><li>Optional email: <code>RESEND_API_KEY</code> and <code>MAIL_FROM</code>.</li><li>Redeploy, then send a test below.</li></ol></details>}
   {st&&!st.whatsapp&&<details className="sms-setup"><summary>How to switch WhatsApp on</summary><ol><li>In Meta Business (business.facebook.com) create a WhatsApp Business account and add a phone number that is <strong>not</strong> used in the normal WhatsApp app.</li><li>Create a message template named <code>basic_math_notice</code>, category <strong>Utility</strong>, language English, body: <code>Message from Basic Math coaching: {'{{1}}'}</code>, and wait for approval.</li><li>Create a System User with a permanent token (permission <code>whatsapp_business_messaging</code>).</li><li>In Vercel add <code>WHATSAPP_TOKEN</code> and <code>WHATSAPP_PHONE_NUMBER_ID</code>, redeploy, then send a test below.</li></ol></details>}
   <div className="sms-test"><input type="tel" inputMode="tel" placeholder="01XXXXXXXXX" value={to} onChange={e=>setTo(e.target.value)} aria-label="Test number"/><button type="button" className="portal-secondary" onClick={()=>void test()} disabled={!to.trim()}>Send test</button>{msg&&<small role="status">{msg}</small>}</div>
+  <PaymentSmsPanel ready={!!st?.ready}/>
   {st?.log?.items?.length?<ul className="sms-log">{st.log.items.slice(0,30).map(i=><li key={i.id} className={'is-'+i.status}><b>{i.provider==='whatsapp'?'WhatsApp · ':''}{KIND[i.kind]??i.kind}{i.alertKind?` · ${i.alertKind.replace('_',' ')}`:''}</b><span>{i.student||'—'} · …{i.to.slice(-4)} · {new Date(i.at).toLocaleString('en-GB',{timeZone:'Asia/Dhaka',dateStyle:'short',timeStyle:'short'})}</span><em>{i.status}{i.error?` (${i.error})`:''}</em></li>)}</ul>:<p className="studio-hint">No SMS yet.</p>}
  </section>;
 }

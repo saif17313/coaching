@@ -2,7 +2,9 @@ import 'server-only';
 import {safeSupabaseAuthConfig,allowedBrowserMutation} from '../browser-session.mjs';
 import {authAdminHeaders} from '../auth-admin-headers.mjs';
 import {verifyActiveActor} from '../http/production-read-adapter';
+import {after} from 'next/server';
 import {sslConfig,sslInit,sslValidate} from './sslcommerz.mjs';
+import {dispatchPaymentSmsQuietly} from '../sms/payment-sms';
 
 const json=(status:number,body:unknown)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const deny=(status:number,code:string)=>json(status,{success:false,error:{code}});
@@ -34,7 +36,10 @@ export async function studentOnlinePayRoute(request:Request){
  }catch(e){const m=(e as Error).message;const known=['DUE_NOT_FOUND','PAYMENT_EXCEEDS_BALANCE','TOO_MANY_ATTEMPTS','BATCH_UNAVAILABLE','FORBIDDEN'];return deny(known.includes(m)?409:503,known.includes(m)?m:'PAYMENTS_UNAVAILABLE');}
 }
 async function settle(valId:unknown){const v=await sslValidate(valId);if(!v)return null;
- return rpc<{status:string}>('coaching_online_payment_complete',{p_tran_id:v.tranId,p_valid:v.valid,p_amount_minor:v.amountMinor,p_val_id:v.valId,p_bank_tran_id:v.bankTranId,p_card_type:v.cardType}).catch(()=>null);}
+ const r=await rpc<{status:string}>('coaching_online_payment_complete',{p_tran_id:v.tranId,p_valid:v.valid,p_amount_minor:v.amountMinor,p_val_id:v.valId,p_bank_tran_id:v.bankTranId,p_card_type:v.cardType}).catch(()=>null);
+ // A paid online payment: the guardian's payment SMS goes after the answer.
+ if(r?.status==='paid')after(dispatchPaymentSmsQuietly);
+ return r;}
 async function form(request:Request){if(request.method!=='POST')return new URLSearchParams(new URL(request.url).search);const t=await request.text().catch(()=>'');return new URLSearchParams(t.length<20000?t:'');}
 /** SSLCommerz IPN (server to server). Always re-validates; responds 200 so the gateway does not retry forever. */
 export async function sslIpnRoute(request:Request){const f=await form(request);const r=await settle(f.get('val_id'));return new Response(r?.status??'ignored',{status:200,headers:{'Cache-Control':'no-store'}});}

@@ -20,12 +20,13 @@ const ADMIN_PATHS=[
  new RegExp(`^${TEACHER}/dues/${ID}/(?:waive|adjustments)$`),
 ];
 /** Allow-listed management reads (GET) and commands (POST) that belong to admin-only pages. */
-const ADMIN_READS=new Set(['payment-ledger','online-payments','claims-inbox','finance-trend','dashboard']);
+const ADMIN_READS=new Set(['payment-ledger','online-payments','claims-inbox','finance-trend','dashboard','payment-sms-log']);
 const ADMIN_COMMANDS=new Set([
  'claim-review',                                       // Payment verification
  'fee-rule','bill-period','billing-month','batch-month','apply-concessions', // Monthly fee setup and the billing calendar
  'batch-exam-fee','student-month-fee','student-month-fee-cancel','month-fee-adjust','admission-fee-relief', // fee changes and waivers
  'settings-write','batch-id-prefix','alert-rules',     // centre Settings
+ 'payment-sms-switch',                                  // Settings → SMS: payment SMS on/off
 ]);
 const MANAGEMENT=new RegExp(`^${TEACHER}/management/([a-z0-9-]+)$`);
 

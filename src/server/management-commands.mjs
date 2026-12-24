@@ -75,6 +75,8 @@ export const TEACHER_READS={
   const days=(Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000;if(!(days>=0&&days<=41))fail(400,'INVALID_FILTER');return {p_from:from,p_to:to};}},
  notices:{rpc:'coaching_notices',keys:[],args:()=>({p_limit:30})},
  'notice-deliveries':{rpc:'coaching_notice_deliveries',keys:['noticeId'],args:q=>({p_notice_id:requiredUuid(q,'noticeId')})},
+ // Payment SMS (admin): the switch and the latest SMS.
+ 'payment-sms-log':{rpc:'coaching_payment_sms_log',keys:[],args:()=>({p_limit:30})},
  'attendance-day':{rpc:'coaching_attendance_day',keys:['date'],args:q=>({p_date:filter(q,'date',v=>DATE.test(v))})},
  'attendance-roster':{rpc:'coaching_attendance_roster',keys:['sessionId'],args:q=>({p_session_id:requiredUuid(q,'sessionId')})},
  'attendance-summary':{rpc:'coaching_attendance_summary',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
@@ -205,6 +207,7 @@ export const TEACHER_COMMANDS={
    &&typeof b.whatsapp==='boolean'&&typeof b.sms==='boolean'&&typeof b.includeStudents==='boolean'&&typeof b.cancelClasses==='boolean'&&(!b.cancelClasses||b.kind==='class_off'||b.kind==='batch_off'),
   args:(b,op)=>({p_batch_ids:b.batchIds,p_kind:b.kind,p_from:b.from,p_to:b.to,p_title:b.title.trim(),p_body:b.body.trim(),p_whatsapp:b.whatsapp,p_sms:b.sms,p_include_students:b.includeStudents,p_cancel_classes:b.cancelClasses,p_operation_id:op})},
  'notice-withdraw':{rpc:'coaching_notice_withdraw',valid:b=>only(b,['id'])&&isUuid(b.id),args:(b,op)=>({p_id:b.id,p_operation_id:op})},
+ 'payment-sms-switch':{rpc:'coaching_payment_sms_switch',valid:b=>only(b,['enabled'])&&typeof b.enabled==='boolean',args:b=>({p_enabled:b.enabled})},
  'schedule-override-cancel':{rpc:'coaching_cancel_schedule_override',valid:b=>only(b,['id'])&&isUuid(b.id),args:(b,op)=>({p_id:b.id,p_operation_id:op})},
  'billing-month':{rpc:'coaching_set_billing_month',valid:b=>only(b,['batchId','period','billing','reason'])&&isUuid(b.batchId)&&PERIOD.test(b.period??'')&&typeof b.billing==='boolean'&&typeof b.reason==='string'&&b.reason.length<=300,args:(b,op)=>({p_batch_id:b.batchId,p_period:b.period,p_billing:b.billing,p_reason:b.reason.trim(),p_operation_id:op})},
  'batch-website':{rpc:'coaching_set_batch_website',valid:b=>only(b,['batchId','visible','featured','order'])&&isUuid(b.batchId)&&typeof b.visible==='boolean'&&typeof b.featured==='boolean'&&int(b.order,0,999),args:b=>({p_batch_id:b.batchId,p_visible:b.visible,p_featured:b.featured,p_order:b.order})},

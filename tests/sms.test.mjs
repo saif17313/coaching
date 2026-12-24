@@ -28,3 +28,14 @@ test('alert texts read naturally in English and Bangla',()=>{
  assert.match(alertText({kind:'overdue_fees',overdueMinor:'150000'}).title,/৳1,500/);
  assert.equal(alertText({kind:'low_result',count:2,belowPercent:40}).tone,'warn');
 });
+
+test('payment SMS: one Bangla SMS (70 characters at most) with the ID, the month(s) and the amount',async()=>{
+ const {paymentSmsText,feeMonths,takaText}=await import('../src/server/sms/sms.mjs');
+ assert.equal(paymentSmsText({number:'28001',periods:['2026-12'],amountMinor:'100000'}),'Basic Math: ID 28001, ডিসেম্বর ফি ৳1000 জমা হয়েছে। ধন্যবাদ');
+ assert.equal(paymentSmsText({number:'28001',periods:['2026-11','2026-12'],amountMinor:'200000'}),'Basic Math: ID 28001, নভেম্বর ও ডিসেম্বর ফি ৳2000 জমা হয়েছে। ধন্যবাদ');
+ assert.equal(feeMonths(['2026-12','2026-10','2026-11']),'৩ মাসের');assert.equal(feeMonths([]),'');
+ assert.equal(takaText('150050'),'1500.50');assert.equal(takaText(100000),'1000');
+ for(const periods of [['2026-12'],['2026-11','2026-12'],['2026-01','2026-02','2026-03','2026-04']])
+  for(const number of ['28001','2026000123','']){const t=paymentSmsText({number,periods,amountMinor:'12345678'});assert.ok(t.length<=70,t);assert.equal(smsParts(t),1,t);}
+ assert.equal(paymentSmsText({number:'',periods:['2026-12'],amountMinor:'100000'}),'Basic Math: ডিসেম্বর ফি ৳1000 জমা হয়েছে। ধন্যবাদ');
+});
