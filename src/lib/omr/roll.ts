@@ -8,7 +8,8 @@
 
 export const ROLL_DIGIT_OPTIONS = [3, 4, 5, 6] as const;
 export type RollDigits = (typeof ROLL_DIGIT_OPTIONS)[number];
-export const DEFAULT_ROLL_DIGITS: RollDigits = 3;
+// Owner 2026-12-24: one number everywhere; the sheet takes the whole 5-digit Student ID (SSC year + serial).
+export const DEFAULT_ROLL_DIGITS: RollDigits = 5;
 
 /** Last `digits` digits of a student code, left-padded with zeros, or null when the code has no digits. */
 export function rollFromStudentCode(code: string | null | undefined, digits: number): string | null {
