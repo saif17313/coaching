@@ -1,0 +1,10 @@
+/* Payments → Change fees (2026-12-23). */
+.fcc{display:grid;gap:14px}
+.fcc-head h3{margin:0;color:#0b2a45}.fcc-head p{margin:4px 0 0;color:#56706c;font-size:.9rem}
+.fcc-what{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.fcc-what button{display:grid;gap:4px;text-align:left;padding:14px;border-radius:16px;border:1px solid #dbe8e4;background:#fff;cursor:pointer;min-height:44px}
+.fcc-what button strong{color:#0b2a45;font-size:.95rem}.fcc-what button small{color:#56706c;font-size:.8rem;line-height:1.35}
+.fcc-what button.is-on{border-color:#0e7c74;box-shadow:0 0 0 2px #0e7c7433;background:#f3faf8}
+.fcc-pick{display:grid;gap:6px;max-width:420px;font-weight:600;font-size:.85rem;color:#3b5361}
+.fcc-pick select{min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid #d6e2df;font-size:15px}
+.fcc-go{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px;border-radius:16px;background:#fbfdfc;border:1px solid #e6efec}.fcc-go p{margin:0;flex:1 1 260px;color:#3b5361}
