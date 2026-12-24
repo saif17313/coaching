@@ -107,7 +107,7 @@ export function WaSendQueue({noticeId,onClose}:{noticeId:string;onClose:(changed
  const head=queue&&plan.total>0?(current&&phase!=='done'?queueHeader(current.group,plan.groups.length,plan.done,plan.total):`${bnNum(plan.done)}/${bnNum(plan.total)}`):'';
  return createPortal(<div className="wq-backdrop"><div className="wq" role="dialog" aria-modal="true" aria-labelledby="wq-title" tabIndex={-1} ref={box}>
   <header className="wq-head">
-   <div><span className="portal-kicker">WhatsApp · নিজের ফোন থেকে</span><strong id="wq-title">{queue?.notice.title??'নোটিশ'}</strong></div>
+   <div><span className="wq-kicker">WhatsApp · নিজের ফোন থেকে</span><strong id="wq-title">{queue?.notice.title??'নোটিশ'}</strong></div>
    <button type="button" className="portal-secondary" onClick={close}>{phase==='done'?'বন্ধ':'থামাও'}</button>
   </header>
   {head&&<div className="wq-progress"><span className="wq-count" aria-live="polite">{head}</span>
