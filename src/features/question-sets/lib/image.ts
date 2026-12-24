@@ -4,7 +4,7 @@
  * run detection, and crop question images.
  */
 import { detectQuestions, estimateSkew, resizeGray, type Gray } from "./detect";
-import { OPTIONS, type Box, type PageDoc, type Part } from "./types";
+import { OPTIONS, isErase, type Box, type PageDoc, type Part } from "./types";
 import { cropGray, refineBoxes } from "./crop";
 import type { GrayBuf } from "./options";
 import { answerMarks, takeOutSolutions, type TextItem } from "./solution";
@@ -290,7 +290,10 @@ export function orderBoxes(page: PageDoc): Box[] {
     });
     return best;
   };
-  return [...page.boxes].map((b) => ({ ...b, col: colOf(b) })).sort((a, b) => a.col - b.col || a.y - b.y);
+  return page.boxes
+    .filter((b) => !isErase(b))
+    .map((b) => ({ ...b, col: colOf(b) }))
+    .sort((a, b) => a.col - b.col || a.y - b.y);
 }
 
 /** Text rows of a crop: runs of rows with ink, separated by blank gaps. */
@@ -475,9 +478,37 @@ export function grayToDataURL(g: GrayBuf): string {
 
 export type Cropped = Part & { gray?: GrayBuf; clean: GrayBuf; raw: GrayBuf };
 
+/**
+ * The page as the crops are cut from it: its gray, with the areas the teacher marked to erase
+ * whited out. Made again only when those areas change.
+ */
+const erasedCache = new WeakMap<HTMLCanvasElement, { key: string; g: GrayBuf }>();
+export function cropSource(page: PageDoc): GrayBuf {
+  const g = pageGray(page.canvas);
+  const er = page.boxes.filter(isErase);
+  if (!er.length) return g;
+  const key = er.map((b) => [b.x, b.y, b.w, b.h].map(Math.round).join(",")).join(";");
+  const hit = erasedCache.get(page.canvas);
+  if (hit && hit.key === key) return hit.g;
+  const out = whiteOut(g, er);
+  erasedCache.set(page.canvas, { key, g: out });
+  return out;
+}
+
+/** A copy of a gray with the given boxes filled white. */
+export function whiteOut(g: GrayBuf, boxes: Pick<Box, "x" | "y" | "w" | "h">[]): GrayBuf {
+  const data = g.data.slice();
+  for (const b of boxes) {
+    const x0 = Math.max(0, Math.floor(b.x));
+    const x1 = Math.min(g.w, Math.ceil(b.x + b.w));
+    for (let y = Math.max(0, Math.floor(b.y)); y < Math.min(g.h, Math.ceil(b.y + b.h)); y++) if (x1 > x0) data.fill(255, y * g.w + x0, y * g.w + x1);
+  }
+  return { data, w: g.w, h: g.h };
+}
+
 /** Crop a box from a page. For a question's first part, the printed number is whited out. */
 export function cropBox(page: PageDoc, box: Box, eraseNumber: boolean, findOptions = false): Cropped {
-  const r = cropGray(pageGray(page.canvas), box, eraseNumber, findOptions);
+  const r = cropGray(cropSource(page), box, eraseNumber, findOptions);
   return {
     gray: r.optsGray,
     clean: r.clean,

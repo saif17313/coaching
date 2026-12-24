@@ -24,9 +24,14 @@ export interface Box {
   answer?: Answer;
   /** for a creative question's paper: a picture printed before a question's number, which goes with that next question */
   cqNext?: boolean;
-  /** a continuation the teacher marked as the options (ক খ গ ঘ) of the question before it */
-  role?: "options";
+  /** a continuation the teacher marked as the options (ক খ গ ঘ) of the question before it; or
+   * "erase": an area the teacher marked to be whited out of every crop it overlaps (a leftover
+   * year tag, an answer, a stamp). An erase box is no part of any question. */
+  role?: "options" | "erase";
 }
+
+/** An area to white out of the crops, not a box of a question. */
+export const isErase = (b: Pick<Box, "role">) => b.role === "erase";
 
 export interface PageDoc {
   id: string;
