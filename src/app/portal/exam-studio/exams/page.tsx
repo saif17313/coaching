@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, ChevronRight, ClipboardList, ScanLine } from "lucide-react";
+import { ChevronRight, ClipboardList, Plus, ScanLine } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { listXsExams, type XsExamStatus } from "@/lib/edu/exams";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
@@ -18,8 +18,8 @@ const STATUS: Record<XsExamStatus, { label: string; tone: Tone }> = {
 };
 
 /**
- * Every exam made in the portal, newest first, with how far its OMR sheet and scans have got.
- * Exams are still made (and results published) in the portal's Exams and Results screens.
+ * Every exam, newest first, with how far its OMR sheet and scans have got.
+ * A new exam is made here (exams/new); marks and publishing are on each exam's page.
  */
 export default async function ExamStudioExamsPage() {
   const admin = createAdminClient();
@@ -46,19 +46,19 @@ export default async function ExamStudioExamsPage() {
     <div className="space-y-5">
       <DashboardPageHeader
         title="পরীক্ষা"
-        description="পোর্টালে বানানো পরীক্ষাগুলো। কোনটায় OMR শিট বসানো আছে, কত শিট স্ক্যান হয়েছে, এখানে দেখুন। নতুন পরীক্ষা বানানো আর ফল প্রকাশ আগের মতো পোর্টালেই হবে।"
+        description="সব পরীক্ষা এক জায়গায়। একটা খুলে OMR শিট বসান, নম্বর তুলুন আর ফল প্রকাশ করুন।"
         className="mb-2 pb-4"
         actions={
-          <Link href="/portal" className={btnCls("secondary")}>
-            <CalendarDays className="h-5 w-5" aria-hidden />
-            নতুন পরীক্ষা (পোর্টাল)
+          <Link href="/portal/exam-studio/exams/new" className={btnCls("primary")}>
+            <Plus className="h-5 w-5" aria-hidden />
+            নতুন পরীক্ষা
           </Link>
         }
       />
 
       {exams.length === 0 ? (
         <EmptyState icon={ClipboardList} title="এখনো কোনো পরীক্ষা নেই">
-          পোর্টালের Exams অংশে একটা পরীক্ষা বানান। তারপর এখানে এসে OMR শিট বসাতে পারবেন।
+          উপরের “নতুন পরীক্ষা” চেপে প্রথম পরীক্ষা বানান।
         </EmptyState>
       ) : (
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">

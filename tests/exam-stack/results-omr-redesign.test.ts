@@ -11,7 +11,7 @@ import { describe, it } from "node:test";
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 // EduCentre: marks are checked and published in the portal's result sheet; the exam studio shows the scanned parts.
-const RESULTS = ["src/app/portal/exam-studio/exams/[examId]/page.tsx"];
+const RESULTS = ["src/app/portal/exam-studio/exams/[examId]/page.tsx", "src/features/exam-manage/ResultEntry.tsx"];
 const EXAM_OMR = [
   "src/app/portal/exam-studio/exams/[examId]/omr/page.tsx",
   "src/app/portal/exam-studio/exams/[examId]/omr/omr-setup-form.tsx",
@@ -57,7 +57,7 @@ describe("results and OMR redesign: guides name the real buttons", () => {
     for (const old of ["Print OMR sheets", "Pair a phone", "Publish Results to Students", "Scans that need you"]) {
       assert.ok(!system.includes(`**${old}**`), `system guide still says ${old}`);
     }
-    for (const label of ["OMR শিট প্রিন্ট", "ফোন জোড়া লাগান", "Publish results"]) {
+    for (const label of ["OMR শিট প্রিন্ট", "ফোন জোড়া লাগান", "ফল প্রকাশ করুন"]) {
       assert.ok(system.includes(`**${label}**`), `system guide is missing ${label}`);
     }
   });
