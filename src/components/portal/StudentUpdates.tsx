@@ -14,9 +14,9 @@ type Mode='dashboard'|'routine'|'materials'|'billing';
 const KIND:Record<Notice['kind'],{icon:string;word:string}>={class_off:{icon:'⦸',word:'ক্লাস বন্ধ'},batch_off:{icon:'⏸',word:'ব্যাচ বন্ধ'},time_change:{icon:'◷',word:'সময় বদল'},notice:{icon:'✉',word:'নোটিশ'}};
 const ADJUST:Record<string,string>={discount:'ছাড়',exam_discount:'পরীক্ষার ফি ছাড়',admission_discount:'ভর্তি ফি ছাড়',admission_waived:'ভর্তি ফি মাফ',credit:'ক্রেডিট',break:'বিরতি',break_refund:'বিরতি (ফেরত)',refund:'ফেরত'};
 const day=(d:string,o:Intl.DateTimeFormatOptions={day:'numeric',month:'long'})=>new Date(d+'T00:00:00').toLocaleDateString('bn-BD',o);
-const month=(p:string)=>new Date(p+'-01T00:00:00').toLocaleDateString('bn-BD',{month:'long'});
-const monthYear=(p:string)=>new Date(p+'-01T00:00:00').toLocaleDateString('bn-BD',{month:'long',year:'numeric'});
-const clock12=(t:string)=>{const [h,m]=t.split(':').map(Number);if(!Number.isFinite(h)||!Number.isFinite(m))return t;return new Date(2000,0,1,h,m).toLocaleTimeString('bn-BD',{hour:'numeric',minute:'2-digit'});};
+const month=(p:string)=>new Date(p+'-01T00:00:00').toLocaleDateString('bn-BD',{timeZone:'Asia/Dhaka',month:'long'});
+const monthYear=(p:string)=>new Date(p+'-01T00:00:00').toLocaleDateString('bn-BD',{timeZone:'Asia/Dhaka',month:'long',year:'numeric'});
+const clock12=(t:string)=>{const [h,m]=t.split(':').map(Number);if(!Number.isFinite(h)||!Number.isFinite(m))return t;return new Date(2000,0,1,h,m).toLocaleTimeString('bn-BD',{timeZone:'Asia/Dhaka',hour:'numeric',minute:'2-digit'});};
 const taka=(minor:string)=>{try{const n=BigInt(minor);return '৳'+(n/100n).toLocaleString('bn-BD')+(n%100n?'.'+String(n%100n).padStart(2,'0'):'');}catch{return '—';}};
 const big=(v:string)=>{try{return BigInt(v);}catch{return 0n;}};
 

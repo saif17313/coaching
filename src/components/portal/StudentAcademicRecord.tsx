@@ -24,7 +24,7 @@ export function StudentExamHistory({batchId}:{batchId?:string}){
   {list.length===0?<p className="portal-muted">No examinations to show.</p>:<div className="student-grid">{list.map(x=>{const percent=x.marks!==null?Number(x.marks)/x.maxMarks*100:null;return <article key={x.id} className="student-record mgmt-exam-card">
    <span className="premium-badge" data-status={PARTICIPATION[x.participation].tone}>{PARTICIPATION[x.participation].label}</span>
    <h4>{x.title}</h4><p>{EXAM_TYPES[x.examType]??'Exam'} · {x.subject} · {x.batchName}</p>
-   <p>{new Date(x.scheduledAt).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})}{x.durationMinutes?` · ${x.durationMinutes} min`:''}</p>
+   <p>{new Date(x.scheduledAt).toLocaleString('en-GB',{timeZone:'Asia/Dhaka',dateStyle:'medium',timeStyle:'short'})}{x.durationMinutes?` · ${x.durationMinutes} min`:''}</p>
    <small>Total {x.maxMarks}{x.passMarks!==null?` · pass ${x.passMarks}`:''}</small>
    {x.participation==='attempted'&&x.marks!==null&&<div className="mgmt-score"><strong>{x.marks}/{x.maxMarks}</strong><span>{percent!.toFixed(1)}% · {grade(percent!)}{x.passMarks!==null?(Number(x.marks)>=x.passMarks?' · Passed':' · Below pass mark'):''}</span>{x.rank&&<span>Rank {x.rank}{x.participants?` of ${x.participants}`:''}</span>}</div>}
    {x.participation==='absent'&&<p className="mgmt-hint">You were recorded absent for this exam.</p>}

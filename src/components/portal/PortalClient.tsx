@@ -183,7 +183,7 @@ function SignIn({onLogin}:{onLogin:(user:User)=>void}){
    <Link href="/" className="lx-mobile-brand"><BrandMonogram size={32} tile/><span>Basic Math</span></Link>
    <span className="lx-eyebrow">Welcome back</span>
    <h1 className="lx-title">Sign in to your <em>portal</em></h1>
-   <p className="lx-lede">Students use their Student ID (e.g. 1003) or email. Teachers use their email address.</p>
+   <p className="lx-lede">Students use their Student ID (e.g. 28001) or email. Teachers use their email address.</p>
    <form onSubmit={submit} className="lx-form">
     <div className="lx-field"><input id="musa-email" type="text" autoCapitalize="none" spellCheck={false} autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required maxLength={254} placeholder=" "/><label htmlFor="musa-email">Email address or Student ID</label></div>
     <div className="lx-field"><input id="musa-password" type={show?'text':'password'} autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder=" "/><label htmlFor="musa-password">Password</label><button type="button" className="lx-eye" onClick={()=>setShow(v=>!v)} aria-label={show?'Hide password':'Show password'} aria-pressed={show}>{show?'Hide':'Show'}</button></div>
