@@ -20,6 +20,8 @@ const C10n=await batch('C10-27','Class 10','','2027-01-01');
 const C6=await batch('C6-26','Class 6','Session 2026');
 const LEG=await batch('LEG','SSC 2029');
 const ODD=await batch('ODD','Spoken English');
+const SPLIT=await batch('SPLIT','SSC','2026-2027');
+const SESS=await batch('SESS','','SSC 2030');
 
 const L=[];for(const n of ['Arif Hasan','Bina Akter','Chandan Roy','Dilara Khan','Emon Ali','Farhana Islam','Golam Rabbi'])L.push(await mk(n));
 const [A,B,C,D,E,F,G]=L;
@@ -48,6 +50,9 @@ assert.equal(e,'28001@student-id.invalid');
 await assert.rejects(q(`update public.student_admission_details set admission_roll='28999' where student_id=$1`,[B]),/STUDENT_NUMBER_IMMUTABLE/);
 
 // The batch page shows the batch's SSC year and the next free ID.
+const yr=async b=>(await q(`select public.coaching__batch_ssc_year($1) y`,[b]))[0].y;
+assert.equal(await yr(SPLIT),null,'"SSC" with session 2026-2027 has no SSC year (not 2026)');
+assert.equal(await yr(SESS),2030,'"SSC 2030" in the session is read');
 const st=(await as(db,T,`select public.coaching_batch_id_status($1) r`,[C9]))[0].r;
 assert.equal(st.sscYear,2028);assert.equal(st.nextId,'28004');
 console.log('v5 SSC-year student IDs: ok');
