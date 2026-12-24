@@ -9,6 +9,7 @@ import { QrSvg } from "@/components/omr/qr-svg";
 import { pairingQrText } from "@/lib/omr/pairing-qr";
 import { bnNum } from "@/lib/results/insights";
 import { Btn, Card, ConfirmDialog, EmptyState, Notice } from "@/features/question-sets/components/ui";
+import { OMR_CENTRE_CODE } from "@/lib/omr/centre-code";
 
 export interface DeviceRow {
   id: string;
@@ -109,6 +110,10 @@ export function DevicePanel({ devices }: { devices: DeviceRow[] }) {
             </p>
             <details className="text-sm text-muted">
               <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-text">হাতে লিখে দিতে চাইলে</summary>
+              <p className="mt-1">
+                কোচিংয়ের কোড: <span className="font-mono font-bold text-text">{OMR_CENTRE_CODE}</span>{" "}
+                <span className="text-muted">(পুরো সাইটের বদলে এটা লিখলেই হবে)</span>
+              </p>
               <p className="mt-1">
                 সাইট: <span className="font-mono font-bold text-text">{siteUrl}</span>
               </p>
