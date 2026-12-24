@@ -411,6 +411,46 @@ export function pageGray(c: HTMLCanvasElement): GrayBuf {
   return g;
 }
 
+/**
+ * Where to split a box in two: the middle of the blank gap between lines that lies closest to the
+ * box's middle (not in its top or bottom fifth), so neither half cuts through a line of print.
+ * Falls back to the middle when the box has no such gap. Page px.
+ */
+export function splitPoint(page: PageDoc, b: Box): number {
+  const g = pageGray(page.canvas);
+  const x0 = Math.max(0, Math.round(b.x));
+  const x1 = Math.min(g.w, Math.round(b.x + b.w));
+  const y0 = Math.max(0, Math.round(b.y));
+  const y1 = Math.min(g.h, Math.round(b.y + b.h));
+  const mid = (y0 + y1) / 2;
+  if (y1 - y0 < 10 || x1 <= x0) return Math.round(mid);
+  const blank: boolean[] = [];
+  for (let y = y0; y < y1; y++) {
+    let n = 0;
+    for (let x = x0; x < x1; x++) if (g.data[y * g.w + x] < 140) n++;
+    blank.push(n <= 1);
+  }
+  const lo = y0 + (y1 - y0) * 0.2;
+  const hi = y1 - (y1 - y0) * 0.2;
+  let best = -1;
+  let bestD = Infinity;
+  for (let i = 0; i < blank.length; ) {
+    if (!blank[i]) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < blank.length && blank[j]) j++;
+    const c = y0 + (i + j) / 2;
+    if (j - i >= 2 && c > lo && c < hi && Math.abs(c - mid) < bestD) {
+      bestD = Math.abs(c - mid);
+      best = c;
+    }
+    i = j;
+  }
+  return Math.round(best >= 0 ? best : mid);
+}
+
 /** A gray buffer as a PNG data URL. */
 export function grayToDataURL(g: GrayBuf): string {
   const c = canvasOf(g.w, g.h);
