@@ -104,6 +104,21 @@ function matches(kind,row,target,userId,page,due){
  if(page.billPeriod&&row.billPeriod!==page.billPeriod)deny(502,'UPSTREAM_DATA_INVALID');
  if(scope==='studentBatch'&&(row.status!=='published'||row.releaseAt&&Date.parse(row.releaseAt)>Date.now()||row.visibleFrom&&Date.parse(row.visibleFrom)>Date.now()))deny(502,'UPSTREAM_DATA_INVALID');
 }
+/** Audit log rows get the person's name and, where the item is a Student or a batch, its name (owner 2026-12-24).
+ * Best effort: when a lookup fails the row keeps its ids and the page still loads. */
+async function auditNames(read,items){
+ const names=new Map();
+ const ids=[...new Set(items.flatMap(x=>[x.actorId,x.entityId]).filter(id))].slice(0,100);
+ if(!ids.length)return;
+ const list=`in.(${ids.join(',')})`;
+ const [people,batches]=await Promise.all([
+  read('profiles',{select:'id,full_name',id:list,limit:'100'}).catch(()=>[]),
+  read('batches',{select:'id,name',id:list,limit:'100'}).catch(()=>[]),
+ ]);
+ for(const r of Array.isArray(people)?people:[])if(r&&id(r.id)&&typeof r.full_name==='string'&&r.full_name.trim())names.set(r.id,r.full_name.trim().slice(0,160));
+ for(const r of Array.isArray(batches)?batches:[])if(r&&id(r.id)&&typeof r.name==='string'&&r.name.trim())names.set(r.id,r.name.trim().slice(0,160));
+ for(const item of items){item.actorName=names.get(item.actorId)??null;item.entityName=names.get(item.entityId)??null;}
+}
 export function createOfficeReadEndpoint(kind,{verify,readRows}={}){
  if(!TABLES[kind]||typeof verify!=='function'||typeof readRows!=='function')throw Error('INVALID_OFFICE_PORT');
  const cfg=TABLES[kind];
@@ -126,6 +141,7 @@ export function createOfficeReadEndpoint(kind,{verify,readRows}={}){
    if(!Array.isArray(raw)||raw.length>page.limit)deny(502,'UPSTREAM_DATA_INVALID');
    const items=raw.map(x=>convert(kind,x));if(cfg.scope==='studentBatch')for(const item of items)delete item.uploadId;if(new Set(items.map(x=>x.id)).size!==items.length)deny(502,'UPSTREAM_DATA_INVALID');
    for(const item of items)matches(kind,item,target,userId,page,context.due);
+   if(cfg.scope==='audit')await auditNames(read,items);
    return send(200,{success:true,data:{...context,items,pagination:page}});
   }catch(e){if(e?.code&&[400,401,403,404,405,502].includes(e.status))return send(e.status,{success:false,error:{code:e.code}});return send(503,{success:false,error:{code:'SERVICE_UNAVAILABLE'}});}
  };

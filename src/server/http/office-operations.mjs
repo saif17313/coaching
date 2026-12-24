@@ -46,7 +46,7 @@ function bodyFor(kind,b){
 function moneyStr(v,signed=false){return typeof v==='string'&&new RegExp(signed?'^-?\\d{1,27}$':'^\\d{1,27}$').test(v)&&BigInt(v)<=10n**26n&&BigInt(v)>=-(10n**26n);}
 const reportKeys=['batchId','period','currency','unit','basis','grossCollectionsMinor','refundsMinor','netCollectionsMinor','grossExpensesMinor','reversedExpensesMinor','netExpensesMinor','netCashFlowMinor','waiversMemoMinor','billedMemoMinor','paymentCount'];
 function checkReport(v,batch,per){
- if(!object(v,reportKeys)||v.batchId!==batch||v.period!==per||v.currency!=='BDT'||v.unit!=='paisa'||v.basis!=='posted_utc'||!Number.isSafeInteger(v.paymentCount)||v.paymentCount<0)fail(502,'UPSTREAM_DATA_INVALID');
+ if(!object(v,reportKeys)||v.batchId!==batch||v.period!==per||v.currency!=='BDT'||v.unit!=='paisa'||!['posted_utc','posted_dhaka'].includes(v.basis)||!Number.isSafeInteger(v.paymentCount)||v.paymentCount<0)fail(502,'UPSTREAM_DATA_INVALID');
  const fields=['grossCollectionsMinor','refundsMinor','netCollectionsMinor','grossExpensesMinor','reversedExpensesMinor','netExpensesMinor','netCashFlowMinor','waiversMemoMinor','billedMemoMinor'];
  for(const k of fields)if(!moneyStr(v[k],['netCollectionsMinor','netExpensesMinor','netCashFlowMinor'].includes(k)))fail(502,'UPSTREAM_DATA_INVALID');
  const n=k=>BigInt(v[k]);
