@@ -10,11 +10,15 @@ import './portal-mobile.css';
 type Page={id:string;label:string;category:string};
 type Role='teacher'|'student';
 /** Primary destinations per role (4 + More). Every other page stays reachable through More and the drawer. */
-export const BOTTOM_NAV:Record<Role,{id:string;label:string;bn:string}[]>={
+export const BOTTOM_NAV:Record<Role,{id:string;label:string;bn:string;covers?:readonly string[]}[]>={
  teacher:[{id:'overview',label:'Overview',bn:'সারসংক্ষেপ'},{id:'students',label:'Students',bn:'শিক্ষার্থী'},{id:'batches',label:'Batches',bn:'ব্যাচ'},{id:'exams',label:'Exams',bn:'পরীক্ষা'}],
- student:[{id:'dashboard',label:'Home',bn:'হোম'},{id:'batches',label:'Study',bn:'পড়া'},{id:'routine',label:'Routine',bn:'রুটিন'},{id:'results',label:'Results',bn:'ফলাফল'}],
+ // Students: Home and three of the five main options (their hub pages); "My account" is the avatar at the top and in More.
+ student:[{id:'dashboard',label:'Home',bn:'হোম'},
+  {id:'hub:study',label:'Classes',bn:'ক্লাস',covers:['batches','routine','calendar','subjects','materials','announcements']},
+  {id:'hub:exams',label:'Exams',bn:'পরীক্ষা',covers:['exams','results','assignments','progress','selfexams','attendance']},
+  {id:'hub:fees',label:'Fees',bn:'ফি',covers:['dues','payments','billing']}],
 };
-const ICON:Record<string,string>={overview:'overview',dashboard:'dashboard',attendance:'routine',students:'students',ledger:'finance',collect:'finance',batches:'batches',routine:'routine',results:'results',exams:'exams'};
+const ICON:Record<string,string>={'hub:study':'batches','hub:exams':'exams','hub:fees':'finance',overview:'overview',dashboard:'dashboard',attendance:'routine',students:'students',ledger:'finance',collect:'finance',batches:'batches',routine:'routine',results:'results',exams:'exams'};
 
 /** Phone app bar actions: notifications (Alerts for staff, Notifications for Students) and the account page. */
 export function MobileTopActions({role,tab,onNavigate,avatar}:{role:Role;tab:string;onNavigate:(id:string)=>void;avatar:ReactNode}){
@@ -28,9 +32,9 @@ export function MobileTopActions({role,tab,onNavigate,avatar}:{role:Role;tab:str
 
 /** Fixed bottom navigation for phones (role-aware, 5 items including More). */
 export function MobileBottomNav({role,tab,onNavigate,onMore,moreOpen}:{role:Role;tab:string;onNavigate:(id:string)=>void;onMore:()=>void;moreOpen:boolean}){
- const items=BOTTOM_NAV[role];const inPrimary=items.some(i=>i.id===tab);
+ const items=BOTTOM_NAV[role];const on=(i:{id:string;covers?:readonly string[]})=>tab===i.id||!!i.covers?.includes(tab);const inPrimary=items.some(on);
  return <nav className="mnav" aria-label="Main">
-  {items.map(i=><button key={i.id} type="button" className={'mnav-item'+(tab===i.id?' is-on':'')} aria-current={tab===i.id?'page':undefined} onClick={()=>onNavigate(i.id)}>
+  {items.map(i=><button key={i.id} type="button" className={'mnav-item'+(on(i)?' is-on':'')} aria-current={tab===i.id?'page':undefined} onClick={()=>onNavigate(i.id)}>
    <PortalIcon name={ICON[i.id]??i.id} size={22}/><span>{i.label}</span></button>)}
   <button type="button" className={'mnav-item'+(!inPrimary||moreOpen?' is-on':'')} aria-haspopup="dialog" aria-expanded={moreOpen} onClick={onMore}>
    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>More</span></button>
