@@ -13,10 +13,7 @@ import {academicList,academicCommand,academicPublish,activeBatchRoster,type Acad
 const modes: {id:AcademicMode;label:string;description:string;symbol:string}[]=[
  {id:'subjects',label:'Subjects',description:'Organise the subjects taught in this batch.',symbol:'01'},
  {id:'syllabus',label:'Syllabus',description:'Chapters and topics per subject, with weighted completion progress.',symbol:'02'},
- {id:'routine',label:'Routine',description:'Plan weekly lessons without schedule overlap.',symbol:'03'},
- {id:'assignments',label:'Assignments',description:'Prepare and publish student assignments.',symbol:'04'},
- {id:'exams',label:'Examinations',description:'Schedule offline exams with type, pass marks, duration and syllabus coverage.',symbol:'05'},
- {id:'results',label:'Results',description:'Record attendance (attempted / absent) and marks, then publish ranked results.',symbol:'06'}
+ {id:'routine',label:'Routine',description:'Plan weekly lessons without schedule overlap.',symbol:'03'}
 ];
 type Named={id:string;title:string};
 const fieldLabels:Record<string,string>={code:'Subject',title:'Title',position:'Sequence',subjectId:'Subject',dayOfWeek:'Weekday',startMinute:'Start',endMinute:'End',room:'Room / meeting link',instructions:'Instructions',releaseAt:'Release date',dueAt:'Deadline',maxPoints:'Maximum points',allowResubmit:'Allow resubmission',scheduledAt:'Scheduled date',maxMarks:'Maximum marks',studentId:'Student',marks:'Marks'};

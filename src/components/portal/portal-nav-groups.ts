@@ -7,8 +7,7 @@ export const TEACHER_GROUPS:NavGroup[]=[
  {id:'classes',label:'Batches & classes',icon:'batches',intro:'Batches, subjects, syllabus, routine, study materials and notices.',items:[
   {id:'batches',hint:'Create and manage batches'},{id:'subjects',hint:'Subjects of a batch'},{id:'syllabus',hint:'Chapters and completion'},
   {id:'routine',hint:'Weekly class routine'},{id:'timetable',hint:'Every batch for the week, with time changes'},{id:'calendar',hint:'Holidays, exams and events'},{id:'materials',hint:'PDF notes by chapter'},{id:'announcements',hint:'Notices for a batch'},{id:'notices',hint:'Class off and other notices by portal, WhatsApp and SMS'}]},
- {id:'exams',label:'Exams & results',icon:'exams',intro:'Exams, marks, results, assignments and question papers.',items:[
-  {id:'exams',hint:'Schedule exams and enter marks'},{id:'results',hint:'Publish results'},{id:'assignments',hint:'Homework and submissions'},{id:'questions',hint:'Question bank, papers, OMR scanning and practice'}]},
+ {id:'exams',label:'Exams & results',icon:'exams',intro:'',items:[{id:'questions',hint:'Exams, marks, results, question bank, OMR scanning and practice'}]},
  {id:'payments',label:'Payments',icon:'collect',intro:'Collect fees, see every payment and what is still due.',items:[
   {id:'collect',hint:'Take a payment and print the receipt'},{id:'ledger',hint:'Every payment received, with receipts'},{id:'dues',hint:'Who still has to pay'},
   {id:'fees',hint:'Every way to change a fee, in one place'},{id:'verify-payments',hint:'Check bKash / bank payments'},{id:'plans',hint:'Monthly fee for each batch'},{id:'cashclose',hint:'Count the cash at day end'},
@@ -24,6 +23,9 @@ export const HIDDEN_TEACHER_PAGES:readonly string[]=['idcards','attendance','ale
  * The page and its data stay: an absence alert still opens it. */
 // My payments showed the same page as My dues, so the menu keeps one (My dues) for both.
 export const HIDDEN_STUDENT_PAGES:readonly string[]=['attendance','idcard','payments'];
+/** Teacher pages removed (owner 2026-12-24, "remove everything old"): the old per-batch Examinations, Results and Assignments
+ * pages. Exams, marks and results are all in Exams & results (the exam area); links that pointed to the old pages open it. */
+export const REMOVED_TEACHER_PAGES:Readonly<Record<string,string>>={exams:'questions',results:'questions',assignments:'questions'};
 /** Pages only an admin teacher sees; the server refuses their data to staff accounts too (src/server/staff-access.mjs). */
 export const ADMIN_ONLY_TEACHER_PAGES:readonly string[]=['ledger','verify-payments','plans','fees','finance','expenses','audit'];
 export type TeacherAccess='admin'|'staff';
@@ -39,7 +41,7 @@ export const STUDENT_GROUPS:NavGroup[]=[
   {id:'batches',hint:'Batches you are in'},{id:'routine',hint:'Your weekly class routine'},{id:'calendar',hint:'Holidays, exams and events'},
   {id:'subjects',hint:'Subjects, chapters and how far the class has gone'},{id:'materials',hint:'Notes and files from your teacher'},{id:'announcements',hint:'Notices for your batch'}]},
  {id:'exams',label:'Exams & results',icon:'exams',intro:'Exams, homework, results and practice.',items:[
-  {id:'exams',hint:'Upcoming and past exams'},{id:'results',hint:'Your marks and rank'},{id:'assignments',hint:'Homework to submit'},
+  {id:'exams',hint:'Upcoming and past exams'},{id:'results',hint:'Your marks and rank'},
   {id:'progress',hint:'How you are doing over time'},{id:'selfexams',hint:'Practice tests you can take yourself'}]},
  {id:'fees',label:'Fees',icon:'finance',intro:'What you owe, what you paid and your statement.',items:[
   {id:'dues',hint:'Fees to pay, pay online, and payments made'},{id:'billing',hint:'Month by month statement'}]},
