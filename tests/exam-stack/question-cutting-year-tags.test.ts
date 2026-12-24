@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 // Cutting questions from a book of past questions: the board and year printed at the right end of
 // a question ("[CUET 13-14]") is wiped, and so is the column's rule caught at the box's edge.
 // Brackets inside the question or its options stay.
-import { eraseYearTags, wipeSideRules } from "../../src/features/question-sets/lib/crop";
+import { eraseYearTags, lowMarks, wipeSideRules } from "../../src/features/question-sets/lib/crop";
 
 const W = 600;
 const H = 140;
@@ -61,7 +61,28 @@ test("the column's rule at the edge is wiped; a matrix bracket at the edge stays
   wipeSideRules(c, copy(c));
   assert.equal(inkIn(c, [590, 0, W, H]), 0, "the rule is gone");
   for (const l of lines) assert.ok(inkIn(c, l) > 0, "the text stays");
-  const m = crop([40, 20, 560, 40], [40, 70, 560, 90], [596, 0, 598, H]);
+  // two lines are enough for a rule
+  const two = crop([40, 20, 560, 44], [40, 80, 560, 104], [596, 0, 598, H]);
+  wipeSideRules(two, copy(two));
+  assert.equal(inkIn(two, [590, 0, W, H]), 0, "the rule beside a two-line question is gone");
+  // a matrix's bracket: its ticks point in at the top and bottom
+  const m = crop([400, 20, 560, 40], [400, 70, 560, 90], [596, 10, 598, 100], [588, 10, 598, 12], [588, 98, 598, 100]);
   wipeSideRules(m, copy(m));
   assert.ok(inkIn(m, [590, 0, W, H]) > 0, "a bracket closing two rows stays");
+});
+
+test("a dotted rule at the top of a crop is a band of low marks; a line of text is not", () => {
+  const dots: Rect[] = [];
+  for (let x = 20; x < 560; x += 8) dots.push([x, 4 + ((x / 80) | 0), x + 3, 7 + ((x / 80) | 0)]); // tilted a little
+  const g = crop(...dots, [565, 2, 575, 16], [40, 40, 560, 64]); // the dots, the page number, the first line
+  assert.equal(lowMarks(g, [2, 16], 1500), true, "the dotted rule");
+  assert.equal(lowMarks(g, [40, 63], 1500), false, "the question's line");
+});
+
+test("the column rule beside a question with a year tag goes, and then the tag can go", () => {
+  const c = crop(stem, ...tag(470, 580, 12, 34), ...options, [596, 0, 598, H]);
+  const raw = copy(c);
+  wipeSideRules(c, raw);
+  assert.equal(eraseYearTags(c, raw, 80, 12), true);
+  assert.equal(inkIn(c, [460, 0, W, 40]), 0);
 });

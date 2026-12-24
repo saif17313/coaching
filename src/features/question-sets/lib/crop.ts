@@ -421,6 +421,11 @@ export function cropGray(page: GrayBuf, box: Box, eraseNumber: boolean, findOpts
     wipe(segs[0]);
     segs = segs.slice(1);
   }
+  // a dotted rule at the top (under a book's running head, with the page number at its end)
+  if (segs.length > 1 && lowMarks(c, segs[0], page.w)) {
+    wipe(segs[0]);
+    segs = segs.slice(1);
+  }
   const last = segs[segs.length - 1];
   if (segs.length > 1 && last[1] >= c.h - 1 - edge && last[1] - last[0] < minLine) {
     wipe(last);
@@ -521,7 +526,8 @@ export function cropGray(page: GrayBuf, box: Box, eraseNumber: boolean, findOpts
 
 /**
  * White out a thin upright rule near a side edge of a crop that runs down nearly all of its height,
- * past three lines of text or more (the line between a book's columns, caught by the box).
+ * past two lines of text or more and beyond them (the line between a book's columns, caught by the
+ * box). A matrix's bracket, which has ticks at its ends, stays.
  */
 export function wipeSideRules(c: GrayBuf, raw: GrayBuf) {
   const { w, h } = c;
@@ -538,11 +544,34 @@ export function wipeSideRules(c: GrayBuf, raw: GrayBuf) {
   // a rule is thin: a few columns side by side
   for (const side of [hit.filter((x) => x < edge), hit.filter((x) => x >= w - edge)]) {
     if (!side.length || side.length > Math.max(3, Math.round(0.012 * w))) continue;
-    // a rule runs past several lines of text; a bracket of a matrix closes just its own rows
-    const inner = side[0] < edge ? rowSegments(c, Math.max(...side) + 2, w) : rowSegments(c, 0, Math.min(...side) - 1);
-    if (inner.length < 3) continue;
     const x0 = Math.min(...side) - 1;
     const x1 = Math.max(...side) + 1;
+    const left = side[0] < edge;
+    // a rule runs past two lines of text or more
+    const inner = left ? rowSegments(c, x1 + 1, w) : rowSegments(c, 0, x0);
+    if (inner.length < 2) continue;
+    let top = h;
+    let bot = -1;
+    for (let y = 0; y < h; y++)
+      if (side.some((x) => c.data[y * w + x] < 140)) {
+        top = Math.min(top, y);
+        bot = y;
+      }
+    // a bracket (of a matrix) has a short tick pointing in at its top or its bottom; a rule has none
+    const tick = (y0: number, step: number) => {
+      let best = 0;
+      for (let i = 0; i < 3; i++) {
+        const y = y0 + i * step;
+        if (y < 0 || y >= h) continue;
+        let n = 0;
+        if (left) while (x1 + 1 + n < w && c.data[y * w + x1 + 1 + n] < 140) n++;
+        else while (x0 - 1 - n >= 0 && c.data[y * w + x0 - 1 - n] < 140) n++;
+        best = Math.max(best, n);
+      }
+      return best;
+    };
+    // (one tick is enough: the box can cut the other end off)
+    if (tick(top, 1) >= 3 || tick(bot, -1) >= 3) continue;
     fill(c, x0, 0, x1 - x0 + 1, h);
     fill(raw, x0, 0, x1 - x0 + 1, h);
   }
@@ -599,15 +628,17 @@ export function eraseYearTags(c: GrayBuf, raw: GrayBuf, above: number, minLine: 
     if (before >= 0 ? g0 - before < 1.2 * lh : g0 < 0.4 * w) continue;
     // a bracket at each end ("[" … "]"): a thin upright stroke as tall as all the print of the tag;
     // a digit or letter at the end of a formula ("c > 0") is round, dotted or shorter than its neighbours
+    // the rows the tag's print fills (a speck of the paper above or below does not count)
     let gt = z + 1;
     let gb = a - 1;
-    for (let y = a; y <= z; y++)
-      for (let x = g0; x <= g1; x++)
-        if (dark(x, y)) {
-          gt = Math.min(gt, y);
-          gb = Math.max(gb, y);
-          break;
-        }
+    for (let y = a; y <= z; y++) {
+      let n = 0;
+      for (let x = g0; x <= g1; x++) if (dark(x, y)) n++;
+      if (n >= 3) {
+        gt = Math.min(gt, y);
+        gb = Math.max(gb, y);
+      }
+    }
     /** the bottom row of a bracket's stroke, or -1 when the end is no bracket */
     const bracket = (edge: number, dir: 1 | -1): number => {
       const xs = [edge, edge + dir, edge + 2 * dir];
@@ -618,10 +649,10 @@ export function eraseYearTags(c: GrayBuf, raw: GrayBuf, above: number, minLine: 
           top = Math.min(top, y);
           bot = Math.max(bot, y);
         }
-      if (bot - top + 1 < 0.5 * lh || top > gt + 1 || bot < gb - 1) return -1;
+      if (bot - top + 1 < 0.5 * lh || top > gt + 2 || bot < gb - 2) return -1;
       let miss = 0;
       for (let y = top; y <= bot; y++) if (!xs.some((x) => dark(x, y))) miss++;
-      if (miss > 2) return -1;
+      if (miss > Math.max(2, 0.12 * (bot - top + 1))) return -1;
       // the stroke is thin in its middle, the ticks reach in at its ends
       const reach = (y: number) => {
         let x = edge;
@@ -632,25 +663,54 @@ export function eraseYearTags(c: GrayBuf, raw: GrayBuf, above: number, minLine: 
       };
       const h = bot - top + 1;
       const mid = [Math.round(top + 0.35 * h), Math.round(top + 0.5 * h), Math.round(top + 0.65 * h)].map(reach);
-      return Math.max(...mid) <= Math.max(3, 0.2 * lh) ? bot : -1;
+      return Math.max(...mid) <= Math.max(4, 0.25 * lh) ? bot : -1;
     };
     const bl = bracket(g0, 1);
     const br = bracket(g1, -1);
     if (bl < 0 || br < 0) continue;
     // brackets reach below the baseline of the letters and digits inside them (a semicolon's tail
-    // or a comma is too small to count)
+    // or a comma is too small to count), at least one of them by a row
     let inner = a - 1;
     for (let y = a; y <= z; y++) {
       let n = 0;
       for (let x = g0 + 5; x <= g1 - 5; x++) if (dark(x, y)) n++;
       if (n >= Math.max(4, 0.004 * w + 3)) inner = y;
     }
-    if (inner > Math.min(bl, br) - 2) continue;
+    if (inner > Math.max(bl, br) - 1) continue;
     fill(c, Math.max(0, g0 - 2), Math.max(0, a - 2), g1 - g0 + 5, lh + 4);
     fill(raw, Math.max(0, g0 - 2), Math.max(0, a - 2), g1 - g0 + 5, lh + 4);
     erased = true;
   }
   return erased;
+}
+
+/**
+ * A band of rows that holds only low marks across most of the crop: a dotted rule (a photo tilts it
+ * over a few rows). Letters and digits have tall strokes; a page number at the rule's end may stand
+ * with it.
+ */
+export function lowMarks(c: GrayBuf, [a, z]: [number, number], pageW: number): boolean {
+  // (tilted over a few rows, with the page number's height at its end)
+  if (z - a + 1 > 0.025 * pageW) return false;
+  const d = Math.max(5, 0.005 * pageW);
+  let cols = 0;
+  let tall = 0;
+  let first = -1;
+  let last = -1;
+  for (let x = 0; x < c.w; x++) {
+    let run = 0;
+    let best = 0;
+    for (let y = a; y <= z; y++) {
+      run = c.data[y * c.w + x] < 140 ? run + 1 : 0;
+      best = Math.max(best, run);
+    }
+    if (!best) continue;
+    cols++;
+    if (best > d) tall++;
+    if (first < 0) first = x;
+    last = x;
+  }
+  return cols >= 0.2 * c.w && last - first >= 0.7 * c.w && tall <= 0.12 * cols;
 }
 
 /** Union of two sets of row runs, merged where they touch or overlap. */
