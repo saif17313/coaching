@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 
 const ITEMS = [
   { key: "self-exams" as const, href: "/student/self-exams", label: "সেলফ পরীক্ষা" },
+  { key: "results" as const, href: "/student/self-exams/results", label: "আমার নম্বর" },
   { key: "practice" as const, href: "/student/practice", label: "প্র্যাকটিস" },
 ];
 

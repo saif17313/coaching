@@ -70,6 +70,7 @@ export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpen
      <span className="so-date"><b>{new Date(m.date+'T00:00:00+06:00').toLocaleDateString('en-GB',{day:'2-digit',timeZone:'Asia/Dhaka'})}</b><small>{new Date(m.date+'T00:00:00+06:00').toLocaleDateString('en-GB',{month:'short',timeZone:'Asia/Dhaka'})}</small></span>
      <span className="so-main"><strong>{m.batch}{m.subject?' · '+m.subject:''}</strong><small>{clock(m.startMinute)}{m.topic?' · '+m.topic:''}{m.source==='qr'?' · QR':''}</small></span>
      <span className="so-pill" data-tone={m.status}>{STATUS[m.status]}</span></li>)}</ul>:<p className="studio-hint">No attendance has been marked for this Student yet.</p>)}
+   {tab==='results'&&<p className="so-hint"><a className="portal-text-button" href={`/portal/exam-studio/students/${studentId}`}>Self exam marks (practice) →</a></p>}
    {tab==='results'&&(data.results.length?<ul className="so-list">{data.results.map(x=>{const pct=x.marks===null?null:Math.round(Number(x.marks)/x.maxMarks*100);return <li key={x.examId}>
      <span className="so-score" data-tone={pct===null?'none':pct>=80?'good':pct>=50?'mid':'low'}>{pct===null?'—':pct+'%'}</span>
      <span className="so-main"><strong>{x.title}</strong><small>{x.batch} · {x.subject} · {day(x.scheduledAt)}</small></span>
