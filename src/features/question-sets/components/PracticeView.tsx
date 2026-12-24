@@ -54,7 +54,7 @@ interface Built extends Part {
 
 const countOf = (items: BankItem[]) => items.reduce((t, it) => t + it.questions.length, 0);
 const chaptersOf = (items: BankItem[]) => Array.from(new Set(items.map((it) => it.chapter || "অন্যান্য")));
-const bnDate = (iso: string) => new Date(iso).toLocaleDateString("bn-BD", { day: "numeric", month: "short", year: "numeric" });
+const bnDate = (iso: string) => new Date(iso).toLocaleDateString("bn-BD", {timeZone:'Asia/Dhaka', day: "numeric", month: "short", year: "numeric" });
 
 export function PracticeView({
   taxonomy,

@@ -73,7 +73,7 @@ export function TeacherDashboardAnalytics({onNavigate,onOpenBatch,version=0}:{on
    <article className="dash-card">
     <div className="dash-card-head"><h4>Examinations</h4><button type="button" className="portal-text-button" onClick={()=>onNavigate('exams')}>Exams →</button></div>
     <dl className="dash-facts is-row"><div><dt>Next 30 days</dt><dd>{data.exams.upcomingCount}</dd></div><div><dt>Awaiting results</dt><dd className={data.exams.awaitingResults?'warn':''}>{data.exams.awaitingResults}</dd></div><div><dt>Published</dt><dd>{data.exams.published}</dd></div></dl>
-    {data.exams.upcoming.length?<ul className="dash-upcoming">{data.exams.upcoming.map(x=><li key={x.id}><time dateTime={x.scheduledAt}>{new Date(x.scheduledAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</time><span><strong>{x.title}</strong><small>{x.batchName} · {new Date(x.scheduledAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</small></span></li>)}</ul>
+    {data.exams.upcoming.length?<ul className="dash-upcoming">{data.exams.upcoming.map(x=><li key={x.id}><time dateTime={x.scheduledAt}>{new Date(x.scheduledAt).toLocaleDateString('en-GB',{timeZone:'Asia/Dhaka',day:'numeric',month:'short'})}</time><span><strong>{x.title}</strong><small>{x.batchName} · {new Date(x.scheduledAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Dhaka',hour:'2-digit',minute:'2-digit'})}</small></span></li>)}</ul>
      :<p className="dash-empty">No exams scheduled in the next 30 days.</p>}
     {data.exams.awaitingResults>0&&<button type="button" className="portal-secondary dash-cta" onClick={()=>onNavigate('results')}>Record & publish results</button>}
    </article>

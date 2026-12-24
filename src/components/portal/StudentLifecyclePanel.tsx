@@ -26,7 +26,7 @@ export function StudentLifecyclePanel({studentId,onChanged}:{studentId:string;on
  return <fieldset className="mgmt-lifecycle" aria-label="Student status">
   <legend>Student status</legend>
   <div className="mgmt-lifecycle-head"><span className="premium-badge" data-status={TONE[state.status]}>{LABEL[state.status]}</span><p>{MEANING[state.status]}</p></div>
-  {state.reason&&state.status!=='active'&&<p className="mgmt-hint">Reason: {state.reason}{state.changedAt?` · ${new Date(state.changedAt).toLocaleDateString('en-GB')}`:''}</p>}
+  {state.reason&&state.status!=='active'&&<p className="mgmt-hint">Reason: {state.reason}{state.changedAt?` · ${new Date(state.changedAt).toLocaleDateString('en-GB',{timeZone:'Asia/Dhaka'})}`:''}</p>}
   {saved&&<p className="mgmt-notice" role="status">{saved}</p>}
   <div className="mgmt-quick-row">{NEXT[state.status].map(option=><button type="button" key={option.to} className={'portal-secondary'+(option.to==='cancelled'?' mgmt-danger':'')} onClick={()=>{setPending(option);setReason('');setSaved('');}}>{option.label}</button>)}</div>
   {pending&&<form className="mgmt-lifecycle-confirm" onSubmit={submit}>
@@ -35,6 +35,6 @@ export function StudentLifecyclePanel({studentId,onChanged}:{studentId:string;on
    <div className="mgmt-quick-row"><button type="button" className="portal-secondary" onClick={()=>setPending(null)} disabled={busy}>Back</button><button className="portal-primary" disabled={busy}>{busy?'Saving…':`Confirm: ${pending.label}`}</button></div>
   </form>}
   {error&&<p className="portal-alert" role="alert">{error}</p>}
-  {state.history.length>0&&<details className="mgmt-history-details"><summary>Status history ({state.history.length})</summary><ol className="mgmt-history">{state.history.map((h,i)=><li key={i}><strong>{LABEL[h.from]} → {LABEL[h.to]}</strong><small>{new Date(h.at).toLocaleString('en-GB')}{h.reason?` · ${h.reason}`:''}</small></li>)}</ol></details>}
+  {state.history.length>0&&<details className="mgmt-history-details"><summary>Status history ({state.history.length})</summary><ol className="mgmt-history">{state.history.map((h,i)=><li key={i}><strong>{LABEL[h.from]} → {LABEL[h.to]}</strong><small>{new Date(h.at).toLocaleString('en-GB',{timeZone:'Asia/Dhaka'})}{h.reason?` · ${h.reason}`:''}</small></li>)}</ol></details>}
  </fieldset>;
 }
