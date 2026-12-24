@@ -97,11 +97,13 @@ test("a passage needs its picture and a single question is one question", () => 
   assert.ok(saveItemsSchema.safeParse({ ...base, items: [{ kind: "single", questions: [{ parts: [part(1)] }] }] }).success);
 });
 
-test("moving a question to another subject clears its chapter and topic", () => {
+test("moving a question to another subject clears its chapter, topic and subtopic", () => {
   const cols = patchColumns(questionPatchSchema.parse({ subjectId: U(3) }));
-  assert.deepStrictEqual(cols, { subject_id: U(3), chapter_id: null, topic_id: null });
-  const keep = patchColumns(questionPatchSchema.parse({ chapterId: U(4), topicId: U(5) }));
-  assert.deepStrictEqual(keep, { chapter_id: U(4), topic_id: U(5) });
+  assert.deepStrictEqual(cols, { subject_id: U(3), chapter_id: null, topic_id: null, subtopic_id: null });
+  const keep = patchColumns(questionPatchSchema.parse({ chapterId: U(4), topicId: U(5), subtopicId: U(6) }));
+  assert.deepStrictEqual(keep, { chapter_id: U(4), topic_id: U(5), subtopic_id: U(6) });
+  const newTopic = patchColumns(questionPatchSchema.parse({ topicId: U(5) }));
+  assert.deepStrictEqual(newTopic, { topic_id: U(5), subtopic_id: null });
 });
 
 test("tags merge without repeats and removals win", () => {

@@ -11,9 +11,11 @@ export interface PlacementValue {
   subjectId: string | null;
   chapterId: string | null;
   topicId: string | null;
+  /** subtopic under the topic (preset syllabus); optional for older callers */
+  subtopicId?: string | null;
 }
 
-export const EMPTY_PLACEMENT: PlacementValue = { classId: null, subjectId: null, chapterId: null, topicId: null };
+export const EMPTY_PLACEMENT: PlacementValue = { classId: null, subjectId: null, chapterId: null, topicId: null, subtopicId: null };
 
 interface Props {
   taxonomy: Taxonomy | null;
@@ -33,13 +35,15 @@ export function PlacementPicker({ taxonomy, value, onChange, onAdded, allowAdd =
   const subjects = (taxonomy?.subjects ?? []).filter((s) => s.parentId === value.classId);
   const chapters = (taxonomy?.chapters ?? []).filter((c) => c.parentId === value.subjectId);
   const topics = (taxonomy?.topics ?? []).filter((t) => t.parentId === value.chapterId);
+  const subtopics = ((taxonomy as { subtopics?: TaxonomyNode[] } | null)?.subtopics ?? []).filter((s) => s.parentId === value.topicId);
+  const subtopicId = useId();
   const any = forFilter ? "সব" : "বাছুন";
 
   const set = (level: TaxonomyLevel, id: string | null) => {
-    if (level === "class") onChange({ classId: id, subjectId: null, chapterId: null, topicId: null });
-    else if (level === "subject") onChange({ ...value, subjectId: id, chapterId: null, topicId: null });
-    else if (level === "chapter") onChange({ ...value, chapterId: id, topicId: null });
-    else onChange({ ...value, topicId: id });
+    if (level === "class") onChange({ classId: id, subjectId: null, chapterId: null, topicId: null, subtopicId: null });
+    else if (level === "subject") onChange({ ...value, subjectId: id, chapterId: null, topicId: null, subtopicId: null });
+    else if (level === "chapter") onChange({ ...value, chapterId: id, topicId: null, subtopicId: null });
+    else onChange({ ...value, topicId: id, subtopicId: null });
   };
 
   return (
@@ -58,6 +62,19 @@ export function PlacementPicker({ taxonomy, value, onChange, onAdded, allowAdd =
         allowAdd={allowAdd}
       />
       <Level level="topic" nodes={topics} value={value.topicId} any={forFilter ? "সব" : "নেই"} parentId={value.chapterId} disabled={!value.chapterId} onSelect={set} onAdded={onAdded} allowAdd={allowAdd} />
+      {value.topicId && subtopics.length > 0 && (
+        <div className="grid min-w-0 gap-1.5">
+          <div className="flex min-h-6 items-center">
+            <label htmlFor={subtopicId} className="text-sm font-semibold text-muted">সাবটপিক</label>
+          </div>
+          <select id={subtopicId} className={inputCls} value={value.subtopicId ?? ""} onChange={(e) => onChange({ ...value, subtopicId: e.target.value || null })}>
+            <option value="">{forFilter ? "সব" : "নেই"}</option>
+            {subtopics.map((s) => (
+              <option key={s.id} value={s.id}>{s.name}</option>
+            ))}
+          </select>
+        </div>
+      )}
     </div>
   );
 }

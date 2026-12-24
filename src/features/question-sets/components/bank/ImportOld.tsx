@@ -64,7 +64,7 @@ export function ImportOld({ taxonomy, reloadTaxonomy, onClose, onImported }: Pro
             origin: "IMPORT",
             pageCount: null,
             qtype: "MCQ",
-            placement: { classId: place.classId, subjectId: place.subjectId, chapterId: place.chapterId, topicId: place.topicId },
+            placement: { classId: place.classId, subjectId: place.subjectId, chapterId: place.chapterId, topicId: place.topicId, subtopicId: place.subtopicId ?? null },
             labels: { difficulty: null, tags: [] },
           },
           (t) => setBusy(`"${source}": ${t}`)
