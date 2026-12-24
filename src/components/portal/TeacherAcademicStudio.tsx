@@ -23,7 +23,7 @@ const fieldLabels:Record<string,string>={code:'Subject',title:'Title',position:'
 const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const commandByMode:Record<AcademicMode,AcademicCommand>={subjects:'subject',syllabus:'syllabus',routine:'routine',assignments:'assignment',exams:'exam',results:'result'};
 const asStr=(x:unknown)=>typeof x==='string'?x:'';
-const displayDate=(x:unknown)=>typeof x==='string'&&!Number.isNaN(Date.parse(x))?new Date(x).toLocaleString('en-BD',{dateStyle:'medium',timeStyle:'short'}):'—';
+const displayDate=(x:unknown)=>typeof x==='string'&&!Number.isNaN(Date.parse(x))?new Date(x).toLocaleString('en-BD',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Dhaka'}):'—';
 const hhmm=(x:unknown)=>typeof x==='number'&&Number.isInteger(x)?`${String(Math.floor(x/60)).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`:'—';
 function localIso(value:string){const d=new Date(value);if(!value||Number.isNaN(d.getTime()))throw Error('Enter a valid date and time.');return d.toISOString();}
 function timeMinute(s:string){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(s))throw Error('Enter a valid class time.');const [h,m]=s.split(':').map(Number);return h*60+m;}

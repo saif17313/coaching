@@ -204,3 +204,8 @@ test("the teacher's question analysis adds up both sets per bank question and sk
   assert.strictEqual(byId.get(Q(3))!.correct, 2);
   assert.strictEqual(byId.get(Q(3))!.info?.chapterName, "গতিবিদ্যা");
 });
+
+test("an exam with no pass mark has no pass count (not 0 passed)", () => {
+  const s = examStats([{ attendance_status: "PRESENT", obtained_marks: 30, mcq_marks: null, cq_marks: null }], null);
+  assert.strictEqual(s.passed, null);
+});

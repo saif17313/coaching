@@ -194,7 +194,7 @@ export function OmrSetupForm({ examId, totalMarks, examStatus, hasScans, rollOpt
           <div>
             <h3 className="text-base font-bold text-text">শিটে রোল কয় অঙ্কের</h3>
             <p className="mt-0.5 text-sm leading-relaxed text-muted">
-              রোল হলো ছাত্রের কোডের শেষ কয়টা অঙ্ক (৩ অঙ্কে ST27002 হয় 002)। শুধু এই ব্যাচের ছাত্রদের মধ্যে মেলানো হয়।
+              রোল হলো ছাত্রের Student ID-র শেষ কয়টা অঙ্ক। ৫ অঙ্ক রাখলে ছাত্র পুরো ID লেখে (যেমন 28001), ৩ অঙ্ক রাখলে শেষ তিনটা (001)। শুধু এই ব্যাচের ছাত্রদের মধ্যে মেলানো হয়।
             </p>
           </div>
           <div className="flex flex-wrap gap-2" role="group" aria-label="রোলের অঙ্ক">

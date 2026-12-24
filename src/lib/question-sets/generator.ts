@@ -13,7 +13,7 @@ export const MAX_OMR_QUESTIONS = 100;
 /** Sets that can be printed without the OMR sheet. */
 export const MAX_PRINT_SETS = 8;
 
-export const DEFAULT_INSTITUTION = "Shifat's Tale";
+export const DEFAULT_INSTITUTION = "Basic Math";
 export const DEFAULT_STIMULUS_TEXT = "নিচের তথ্যের আলোকে {q} নং প্রশ্নের উত্তর দাও:";
 export const STIMULUS_PRESETS = [
   DEFAULT_STIMULUS_TEXT,
