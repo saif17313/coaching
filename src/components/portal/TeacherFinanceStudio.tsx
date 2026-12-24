@@ -14,7 +14,7 @@ const categories=['rent','salary','utilities','supplies','maintenance','marketin
 const methods=[['cash','Cash'],['bank','Bank transfer'],['mobile_banking','bKash / Nagad / other mobile banking']];
 const str=(v:unknown)=>typeof v==='string'?v:'';
 const small=(v:string)=>v.slice(0,8);
-function dateLabel(v:unknown){return typeof v==='string'&&!Number.isNaN(Date.parse(v))?new Date(v).toLocaleDateString('en-BD',{dateStyle:'medium'}):'—';}
+function dateLabel(v:unknown){return typeof v==='string'&&!Number.isNaN(Date.parse(v))?new Date(v).toLocaleDateString('en-BD',{timeZone:'Asia/Dhaka',dateStyle:'medium'}):'—';}
 const titles:Record<FinanceCommand,string>={plan:'Create fee plan',generate:'Add monthly fees',payment:'Record payment',waiver:'Waive fees',refund:'Refund payment',expense:'Record expense',reverse:'Cancel expense'};
 type Selection={kind:FinanceCommand;target:string;row?:FinanceItem};
 const toMoney=(v:unknown)=>typeof v==='number'||typeof v==='string'?minorToBDT(v):'—';

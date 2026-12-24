@@ -26,7 +26,7 @@ const DUE:Record<string,{label:string;bn:string;tone:string}>={unpaid:{label:'No
 const dhakaToday=()=>new Date(Date.now()+6*3600000).toISOString().slice(0,10);
 const monthRange=(month:string)=>{const [y,m]=month.split('-').map(Number);const last=new Date(Date.UTC(y,m,0)).getUTCDate();return {from:`${month}-01`,to:`${month}-${String(last).padStart(2,'0')}`};};
 const dayLabel=(iso:string)=>new Date(iso+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
-const shortTime=(v:unknown)=>typeof v==='string'&&!Number.isNaN(Date.parse(v))?new Date(v).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
+const shortTime=(v:unknown)=>typeof v==='string'&&!Number.isNaN(Date.parse(v))?new Date(v).toLocaleDateString('en-GB',{timeZone:'Asia/Dhaka',day:'numeric',month:'short'}):'';
 const str=(v:unknown)=>typeof v==='string'?v:'';
 const rows=(v:unknown):StudentItem[]=>Array.isArray(v)?v as StudentItem[]:v&&typeof v==='object'&&Array.isArray((v as {items?:unknown}).items)?(v as {items:StudentItem[]}).items:[];
 const isLink=(value:string)=>/^https:\/\//i.test(value);

@@ -5,7 +5,7 @@ import './dashboard-analytics.css';
 
 export type PerformanceExam={id:string;subject:string;title:string;scheduledAt:string;maxMarks:number;examType:string;upcoming:boolean;participation:'upcoming'|'attempted'|'absent'|'not_recorded';marks:number|null};
 const TYPE_LABEL:Record<string,string>={class_test:'class test',weekly:'weekly exam',monthly:'monthly exam',model_test:'model test',assignment:'assignment',final:'final exam'};
-const short=(iso:string)=>new Date(iso).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const short=(iso:string)=>new Date(iso).toLocaleDateString('en-GB',{timeZone:'Asia/Dhaka',day:'numeric',month:'short'});
 
 function Trend({points}:{points:{exam:PerformanceExam;percent:number}[]}){
  const host=useRef<HTMLDivElement>(null),[width,setWidth]=useState(520),[active,setActive]=useState<number|null>(null);

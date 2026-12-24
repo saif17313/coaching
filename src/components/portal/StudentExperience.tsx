@@ -39,7 +39,7 @@ const str=(v:unknown)=>typeof v==='string'?v:'';
 const asObject=(v:unknown):RecordData=>v&&typeof v==='object'&&!Array.isArray(v)?v as RecordData:{};
 const list=(v:unknown):StudentItem[]=>Array.isArray(v)?v as StudentItem[]:Array.isArray(asObject(v).items)?asObject(v).items as StudentItem[]:[];
 const short=(v:string)=>v.slice(0,8);
-function showTime(v:unknown){return typeof v==='string'&&!Number.isNaN(Date.parse(v))?new Date(v).toLocaleString('en-BD',{dateStyle:'medium',timeStyle:'short'}):'—';}
+function showTime(v:unknown){return typeof v==='string'&&!Number.isNaN(Date.parse(v))?new Date(v).toLocaleString('en-BD',{timeZone:'Asia/Dhaka',dateStyle:'medium',timeStyle:'short'}):'—';}
 function minorMoney(v:unknown){if(typeof v!=='string'&&!Number.isSafeInteger(v))return '—';try{const n=BigInt(String(v));return `৳${(n<0n?'-':'')}${((n<0n?-n:n)/100n).toLocaleString('en-BD')}.${String((n<0n?-n:n)%100n).padStart(2,'0')}`;}catch{return '—';}}
 function Empty({title,detail}:{title:string;detail:string}){return <div className="student-zero"><span aria-hidden="true">✧</span><h3>{title}</h3><p>{detail}</p></div>;}
 function Loading(){return <div className="student-loading"><div className="portal-spinner"/> Loading your secure records…</div>;}

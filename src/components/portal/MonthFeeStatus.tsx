@@ -64,7 +64,7 @@ export function MonthFeeStatus({batches,initialBatch='',onOpenStudent}:{batches:
     <StudentFace studentId={r.studentId} name={r.name} size={44} zoomable caption={r.studentNumber} known={{hasPhoto:r.hasPhoto,gender:r.gender}}/>
     <div className="mfs-who">{onOpenStudent?<button type="button" className="mfs-name" onClick={()=>onOpenStudent(r.studentId)}>{r.name}</button>:<strong className="mfs-name">{r.name}</strong>}
      <small>{r.studentNumber||'No ID'}{r.className?` · ${r.className}`:''}</small>{showBatch&&<small className="mfs-batch">{r.batchName}</small>}</div>
-    <div className="mfs-money">{r.status==='paid'?<><strong>{taka(r.paidMinor)}</strong><small>{r.lastPaidAt?'paid '+new Date(r.lastPaidAt).toLocaleDateString('en-GB'):'paid'}</small></>
+    <div className="mfs-money">{r.status==='paid'?<><strong>{taka(r.paidMinor)}</strong><small>{r.lastPaidAt?'paid '+new Date(r.lastPaidAt).toLocaleDateString('en-GB',{timeZone:'Asia/Dhaka'}):'paid'}</small></>
      :r.status==='unpaid'||r.status==='partial'?<><strong>{taka(r.outstandingMinor)}</strong><small>{r.status==='partial'?`due · ${taka(r.paidMinor)} paid`:'due'}{r.overdue?' · overdue':''}</small></>
      :r.status==='not_billed'?<><strong>—</strong><small>no bill yet</small></>:<small>nothing due</small>}</div>
     <span className="mfs-badge" data-tone={st.tone} title={st.bn}>{st.label}</span>
