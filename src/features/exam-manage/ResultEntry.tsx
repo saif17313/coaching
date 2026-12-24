@@ -1,11 +1,11 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Eye, FileDown, Loader2, Pencil, Send, Users } from "lucide-react";
+import { Eye, FileDown, Keyboard, Loader2, Pencil, ScanLine, Send, Smartphone, Users } from "lucide-react";
 import { managementCommand, managementRead } from "@/client/management-api";
 import { academicPublish } from "@/client/teacher-academics.mjs";
 import { inputCls } from "@/features/question-sets/components/ui";
-import { Card, EmptyState, Notice, Pill, Stat, btnCls, cx } from "@/components/results/result-ui";
+import { Card, EmptyState, MarkParts, Notice, Pill, Stat, btnCls, cx } from "@/components/results/result-ui";
 import { LIFECYCLE_BN, type Sheet, type SheetRow } from "./exam-types";
 
 type Edit = { participation: SheetRow["participation"]; marks: string; mcq: string; cq: string; remarks: string };
@@ -21,8 +21,9 @@ const editOf = (r: SheetRow): Edit => ({
 });
 
 /**
- * One exam's marks, Student by Student: who sat, the marks (MCQ + CQ when the exam has an OMR part),
- * then publish. Scanned OMR and CQ marks arrive here as drafts and can be corrected before publishing.
+ * One exam's marks, Student by Student, as the OMR Scanner app sent them: MCQ from the OMR sheet, CQ from
+ * the CQ strip (owner 2026-12-24: the app is the way marks come in). Typing marks here is an optional
+ * fallback for when the app is not at hand, behind "হাতে নম্বর লিখুন". Then publish the result.
  * Uses the portal's own result commands; nothing new in the database.
  */
 export function ResultEntry({ examId }: { examId: string }) {
@@ -33,6 +34,8 @@ export function ResultEntry({ examId }: { examId: string }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [version, setVersion] = useState(0);
+  // scanned marks are the way; typing them here is only for when the app is not at hand
+  const [manual, setManual] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -172,14 +175,17 @@ export function ResultEntry({ examId }: { examId: string }) {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           <Stat label="উপস্থিত" value={bn(stats.attempted)} />
           <Stat label="অনুপস্থিত" value={bn(stats.absent)} />
-          <Stat label="বাকি" value={bn(stats.pending)} tone={stats.pending ? "warning" : undefined} />
+          <Stat label="স্ক্যান বাকি" value={bn(stats.pending)} tone={stats.pending ? "warning" : undefined} />
           <Stat label="গড়" value={stats.average === null ? "—" : bnMark(Math.round(stats.average * 10) / 10)} />
           <Stat label="সর্বোচ্চ" value={bnMark(stats.highest)} />
           <Stat label="পাসের হার" value={stats.passRate === null ? "—" : `${bn(stats.passRate)}%`} />
         </div>
       )}
 
-      {!held && <Notice tone="info">পরীক্ষার সময় পার হলে নম্বর তোলা যাবে।</Notice>}
+      <Notice tone="info" icon={Smartphone}>
+        নম্বর আসে OMR Scanner অ্যাপ থেকে: OMR শিট স্ক্যান করলে MCQ, CQ স্ট্রিপ স্ক্যান করলে CQ নিজে বসে। অ্যাপ হাতে না থাকলে নিচের <strong>হাতে নম্বর লিখুন</strong> দিয়ে লেখা যায়।
+      </Notice>
+      {!held && <Notice tone="info">পরীক্ষার সময় পার হলে নম্বর বসবে।</Notice>}
       {published && <Notice tone="success">ফল প্রকাশ হয়ে গেছে। নম্বর আর বদলানো যাবে না।</Notice>}
       {!!sheet.pausedCount && <Notice tone="info">{bn(sheet.pausedCount)} জন এই মাসে বিরতিতে আছে, তাই তালিকায় নেই।</Notice>}
       {error && (
@@ -198,121 +204,167 @@ export function ResultEntry({ examId }: { examId: string }) {
       ) : (
         <Card className="overflow-hidden">
           <ul className="divide-y divide-line">
+            {!manual ? (
+              <>
             {sheet.rows.map((row) => {
-              const e = edits[row.studentId] ?? editOf(row);
-              const locked = published || !held || row.resultStatus === "published";
-              const absent = e.participation === "absent";
-              const dirty = !!edits[row.studentId];
-              return (
-                <li key={row.studentId} className={cx("grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center", dirty && "bg-primary-tint")}>
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-text">
-                      {row.fullName}
-                      {row.rank !== null && row.rank !== undefined && <span className="ml-2 text-sm font-normal text-muted">মেধাক্রম {bn(row.rank)}</span>}
-                    </p>
-                    <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-                      {row.admissionRoll ? `আইডি ${row.admissionRoll}` : ""}
-                      {row.omrMcq && <Pill tone="primary" className="text-xs">OMR</Pill>}
-                      {row.omrCq && <Pill tone="info" className="text-xs">CQ স্ট্রিপ</Pill>}
-                      {row.resultStatus === "published" && <Pill tone="success" className="text-xs">প্রকাশিত</Pill>}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div role="radiogroup" aria-label={`${row.fullName}: উপস্থিতি`} className="inline-flex rounded-xl border border-line-strong p-0.5">
-                      {(["attempted", "absent"] as const).map((p) => (
-                        <button
-                          key={p}
-                          type="button"
-                          role="radio"
-                          aria-checked={e.participation === p}
-                          disabled={locked}
-                          onClick={() => setEdit(row, { participation: p })}
-                          className={cx(
-                            "min-h-10 rounded-lg px-3 text-sm font-semibold",
-                            e.participation === p ? (p === "absent" ? "bg-danger-soft text-danger-ink" : "bg-primary text-on-primary") : "text-muted"
-                          )}
-                        >
-                          {p === "attempted" ? "উপস্থিত" : "অনুপস্থিত"}
-                        </button>
-                      ))}
+                const pending = row.participation === "not_recorded";
+                const absent = row.participation === "absent";
+                return (
+                  <li key={row.studentId} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-text">
+                        {row.fullName}
+                        {row.rank !== null && row.rank !== undefined && <span className="ml-2 text-sm font-normal text-muted">মেধাক্রম {bn(row.rank)}</span>}
+                      </p>
+                      <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                        {row.admissionRoll ? `আইডি ${row.admissionRoll}` : ""}
+                        {row.omrMcq && <Pill tone="primary" className="text-xs">OMR</Pill>}
+                        {row.omrCq && <Pill tone="info" className="text-xs">CQ স্ট্রিপ</Pill>}
+                        {row.resultStatus === "published" && <Pill tone="success" className="text-xs">প্রকাশিত</Pill>}
+                      </p>
                     </div>
-                    {split ? (
-                      <>
-                        <label className="flex items-center gap-1 text-sm text-muted">
-                          MCQ
-                          <input
-                            type="number"
-                            inputMode="decimal"
-                            min={0}
-                            max={split.mcq}
-                            step="0.5"
-                            className={cx(inputCls, "w-20 min-w-0")}
-                            value={absent ? "" : e.mcq}
-                            disabled={locked || absent}
-                            onChange={(ev) => setEdit(row, { mcq: ev.target.value, participation: e.participation === "not_recorded" ? "attempted" : e.participation })}
-                            aria-label={`${row.fullName}: MCQ, ${bnMark(split.mcq)}-এর মধ্যে`}
-                          />
-                          <span>/{bnMark(split.mcq)}</span>
-                        </label>
-                        <label className="flex items-center gap-1 text-sm text-muted">
-                          CQ
-                          <input
-                            type="number"
-                            inputMode="decimal"
-                            min={0}
-                            max={split.cq}
-                            step="0.5"
-                            className={cx(inputCls, "w-20 min-w-0")}
-                            value={absent ? "" : e.cq}
-                            disabled={locked || absent}
-                            onChange={(ev) => setEdit(row, { cq: ev.target.value, participation: e.participation === "not_recorded" ? "attempted" : e.participation })}
-                            aria-label={`${row.fullName}: CQ, ${bnMark(split.cq)}-এর মধ্যে`}
-                          />
-                          <span>/{bnMark(split.cq)}</span>
-                        </label>
-                        <span className="min-w-16 text-right text-base font-bold text-text">
-                          {bnMark(row.marks)}
-                          <span className="text-sm font-normal text-muted">/{bnMark(exam.maxMarks)}</span>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {pending ? (
+                        <span className="inline-flex items-center gap-1 text-sm text-muted">
+                          <ScanLine className="h-4 w-4" aria-hidden /> স্ক্যান হয়নি
                         </span>
-                      </>
-                    ) : (
-                      <label className="flex items-center gap-1 text-sm text-muted">
-                        নম্বর
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          min={0}
-                          max={exam.maxMarks}
-                          step="0.5"
-                          className={cx(inputCls, "w-24 min-w-0")}
-                          value={absent ? "" : e.marks}
-                          disabled={locked || absent}
-                          onChange={(ev) => setEdit(row, { marks: ev.target.value, participation: e.participation === "not_recorded" ? "attempted" : e.participation })}
-                          aria-label={`${row.fullName}: নম্বর, ${bnMark(exam.maxMarks)}-এর মধ্যে`}
-                        />
-                        <span>/{bnMark(exam.maxMarks)}</span>
-                      </label>
-                    )}
-                    {dirty && !locked && (
-                      <button type="button" className={btnCls("primary")} disabled={!!busy} onClick={() => void saveRows([row])}>
-                        {busy === row.studentId && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />}
-                        সেভ
-                      </button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
+                      ) : absent ? (
+                        <Pill tone="danger" className="text-xs">অনুপস্থিত</Pill>
+                      ) : (
+                        <>
+                          {split && <MarkParts compact mcq={row.mcqMarks ?? null} cq={row.cqMarks ?? null} partFull={split} />}
+                          <span className="min-w-16 text-right text-base font-bold text-text">
+                            {bnMark(row.marks)}
+                            <span className="text-sm font-normal text-muted">/{bnMark(exam.maxMarks)}</span>
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+                </>
+            ) : (
+              <>
+            {sheet.rows.map((row) => {
+                const e = edits[row.studentId] ?? editOf(row);
+                const locked = published || !held || row.resultStatus === "published";
+                const absent = e.participation === "absent";
+                const dirty = !!edits[row.studentId];
+                return (
+                  <li key={row.studentId} className={cx("grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center", dirty && "bg-primary-tint")}>
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-text">
+                        {row.fullName}
+                        {row.rank !== null && row.rank !== undefined && <span className="ml-2 text-sm font-normal text-muted">মেধাক্রম {bn(row.rank)}</span>}
+                      </p>
+                      <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                        {row.admissionRoll ? `আইডি ${row.admissionRoll}` : ""}
+                        {row.omrMcq && <Pill tone="primary" className="text-xs">OMR</Pill>}
+                        {row.omrCq && <Pill tone="info" className="text-xs">CQ স্ট্রিপ</Pill>}
+                        {row.resultStatus === "published" && <Pill tone="success" className="text-xs">প্রকাশিত</Pill>}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div role="radiogroup" aria-label={`${row.fullName}: উপস্থিতি`} className="inline-flex rounded-xl border border-line-strong p-0.5">
+                        {(["attempted", "absent"] as const).map((p) => (
+                          <button
+                            key={p}
+                            type="button"
+                            role="radio"
+                            aria-checked={e.participation === p}
+                            disabled={locked}
+                            onClick={() => setEdit(row, { participation: p })}
+                            className={cx(
+                              "min-h-10 rounded-lg px-3 text-sm font-semibold",
+                              e.participation === p ? (p === "absent" ? "bg-danger-soft text-danger-ink" : "bg-primary text-on-primary") : "text-muted"
+                            )}
+                          >
+                            {p === "attempted" ? "উপস্থিত" : "অনুপস্থিত"}
+                          </button>
+                        ))}
+                      </div>
+                      {split ? (
+                        <>
+                          <label className="flex items-center gap-1 text-sm text-muted">
+                            MCQ
+                            <input
+                              type="number"
+                              inputMode="decimal"
+                              min={0}
+                              max={split.mcq}
+                              step="0.5"
+                              className={cx(inputCls, "w-20 min-w-0")}
+                              value={absent ? "" : e.mcq}
+                              disabled={locked || absent}
+                              onChange={(ev) => setEdit(row, { mcq: ev.target.value, participation: e.participation === "not_recorded" ? "attempted" : e.participation })}
+                              aria-label={`${row.fullName}: MCQ, ${bnMark(split.mcq)}-এর মধ্যে`}
+                            />
+                            <span>/{bnMark(split.mcq)}</span>
+                          </label>
+                          <label className="flex items-center gap-1 text-sm text-muted">
+                            CQ
+                            <input
+                              type="number"
+                              inputMode="decimal"
+                              min={0}
+                              max={split.cq}
+                              step="0.5"
+                              className={cx(inputCls, "w-20 min-w-0")}
+                              value={absent ? "" : e.cq}
+                              disabled={locked || absent}
+                              onChange={(ev) => setEdit(row, { cq: ev.target.value, participation: e.participation === "not_recorded" ? "attempted" : e.participation })}
+                              aria-label={`${row.fullName}: CQ, ${bnMark(split.cq)}-এর মধ্যে`}
+                            />
+                            <span>/{bnMark(split.cq)}</span>
+                          </label>
+                          <span className="min-w-16 text-right text-base font-bold text-text">
+                            {bnMark(row.marks)}
+                            <span className="text-sm font-normal text-muted">/{bnMark(exam.maxMarks)}</span>
+                          </span>
+                        </>
+                      ) : (
+                        <label className="flex items-center gap-1 text-sm text-muted">
+                          নম্বর
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            min={0}
+                            max={exam.maxMarks}
+                            step="0.5"
+                            className={cx(inputCls, "w-24 min-w-0")}
+                            value={absent ? "" : e.marks}
+                            disabled={locked || absent}
+                            onChange={(ev) => setEdit(row, { marks: ev.target.value, participation: e.participation === "not_recorded" ? "attempted" : e.participation })}
+                            aria-label={`${row.fullName}: নম্বর, ${bnMark(exam.maxMarks)}-এর মধ্যে`}
+                          />
+                          <span>/{bnMark(exam.maxMarks)}</span>
+                        </label>
+                      )}
+                      {dirty && !locked && (
+                        <button type="button" className={btnCls("primary")} disabled={!!busy} onClick={() => void saveRows([row])}>
+                          {busy === row.studentId && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />}
+                          সেভ
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+                </>
+            )}
           </ul>
         </Card>
       )}
 
       {!published && held && (
         <div className="xs-no-print sticky bottom-24 z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-card/95 p-3 shadow-card backdrop-blur sm:bottom-4">
-          <button type="button" className={btnCls("primary")} disabled={!!busy || dirtyRows.length === 0} onClick={() => void saveRows(dirtyRows)}>
+          {manual ? (
+            <button type="button" className={btnCls("primary")} disabled={!!busy || dirtyRows.length === 0} onClick={() => void saveRows(dirtyRows)}>
             {busy === "all" && <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden />}
             {dirtyRows.length ? `${bn(dirtyRows.length)} জনের নম্বর সেভ করুন` : "সব সেভ করা আছে"}
-          </button>
+            </button>
+          ) : null}
           <button
             type="button"
             className={btnCls("secondary")}
@@ -322,7 +374,22 @@ export function ResultEntry({ examId }: { examId: string }) {
             {busy === "results" ? <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden /> : <Send className="h-5 w-5" aria-hidden />}
             ফল প্রকাশ করুন
           </button>
-          {exam.lifecycle === "draft" && <span className="text-sm text-muted">ফল প্রকাশের আগে পরীক্ষাটা ছাত্রদের দেখান।</span>}
+          <button
+            type="button"
+            className={btnCls("ghost")}
+            disabled={!!busy}
+            onClick={() => {
+              if (manual && dirtyRows.length && !window.confirm("সেভ না করা নম্বর বাদ দিয়ে ফিরবেন?")) return;
+              setEdits({});
+              setManual((m) => !m);
+            }}
+          >
+            {manual ? <ScanLine className="h-5 w-5" aria-hidden /> : <Keyboard className="h-5 w-5" aria-hidden />}
+            {manual ? "স্ক্যানের নম্বর দেখুন" : "হাতে নম্বর লিখুন"}
+          </button>
+          <span className="text-sm text-muted">
+            {exam.lifecycle === "draft" ? "ফল প্রকাশের আগে পরীক্ষাটা ছাত্রদের দেখান।" : stats?.pending ? `${bn(stats.pending)} জনের নম্বর এখনো আসেনি; তাদের ফল এখন প্রকাশ হবে না।` : "সবার নম্বর এসেছে।"}
+          </span>
         </div>
       )}
     </div>
