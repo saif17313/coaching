@@ -1,9 +1,11 @@
 "use client";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ArrowRight, CheckCircle2, Combine, FileUp, Loader2, MousePointer2, PlusSquare, RefreshCw, Scissors, SplitSquareVertical, Trash2, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Combine, Crop, FileUp, Loader2, MousePointer2, PlusSquare, RefreshCw, Scissors, SplitSquareVertical, Trash2, type LucideIcon } from "lucide-react";
 import { BOX_COLORS, BoxEditor, type BoxLabel } from "./BoxEditor";
+import { CornerEditor } from "./CornerEditor";
 import { Btn, Card, Check, ConfirmDialog, Field, Notice, Pill, Segmented, SelectField, StatusChip, Tabs, cx, inputCls } from "./ui";
-import { applyCq, applySolutions, autoHeadY, detectOnCanvas, loadFileAsCanvases, looksLikeCq, newId, orderBoxes, resetBoxes, straighten } from "../lib/image";
+import { applyCq, applySolutions, autoHeadY, detectOnCanvas, flattenCanvas, loadFileAsCanvases, looksLikeCq, newId, orderBoxes, pageCorners, pageText, resetBoxes, straighten } from "../lib/image";
+import type { Quad } from "../lib/flatten";
 import type { Box, PageDoc } from "../lib/types";
 import { toBn } from "../lib/layout";
 import { EMPTY_PLACEMENT, PlacementPicker, type PlacementValue } from "./bank/PlacementPicker";
@@ -70,6 +72,7 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
   const [expected, setExpected] = useState<string>("");
   const [dragOver, setDragOver] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [cornerMode, setCornerMode] = useState(false);
 
   const page = pages[active];
 
@@ -89,22 +92,26 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
           const canvases = await loadFileAsCanvases(f);
           for (let i = 0; i < canvases.length; i++) {
             setBusy(`${f.name}${canvases.length > 1 ? ` (পেজ ${toBn(i + 1)})` : ""}: প্রশ্ন খুঁজছি...`);
-            const { canvas, skew } = await straighten(canvases[i]);
+            const source = canvases[i];
+            // a photo of a sheet on a desk: its corners are found and it is pulled out flat and
+            // cleaned, as a phone scanner app does (a PDF with its own text is already flat)
+            const quad = pageText(source).length ? null : pageCorners(source);
+            const scan = !!quad;
+            const flat = quad ? flattenCanvas(source, quad, scan) : source;
+            const { canvas, skew } = await straighten(flat);
             const { boxes, cols } = await detectOnCanvas(canvas, exp && list.length === 1 && canvases.length === 1 ? exp : null);
-            const thumbScale = Math.min(1, 1800 / canvas.width);
-            const t = document.createElement("canvas");
-            t.width = Math.round(canvas.width * thumbScale);
-            t.height = Math.round(canvas.height * thumbScale);
-            t.getContext("2d")!.drawImage(canvas, 0, 0, t.width, t.height);
             out.push({
               id: newId("page"),
               name: canvases.length > 1 ? `${f.name} · ${i + 1}` : f.name,
               canvas,
-              thumb: t.toDataURL("image/jpeg", 0.85),
+              thumb: thumbOf(canvas),
               cols,
               boxes,
               skew,
               detected: boxes.map((b) => ({ ...b })),
+              source,
+              quad,
+              scan,
             });
           }
         }
@@ -143,6 +150,33 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
     setPages(laid.pages);
     setSelected(null);
     setBusy(null);
+  };
+
+  /** The page pulled out flat between the corners the teacher set, and its questions found again. */
+  const applyCorners = async (quad: Quad | null, scan: boolean) => {
+    if (!page) return;
+    setBusy("পাতা সোজা করছি...");
+    try {
+      const source = page.source ?? page.canvas;
+      const flat = flattenCanvas(source, quad, scan);
+      const { canvas, skew } = await straighten(flat);
+      const exp = Number(expected) > 0 ? Number(expected) : null;
+      const { boxes, cols } = await detectOnCanvas(canvas, exp);
+      const np: PageDoc = { ...page, canvas, thumb: thumbOf(canvas), cols, boxes, skew, detected: boxes.map((b) => ({ ...b })), source, quad, scan };
+      const laid = layOut(
+        pages.map((p) => (p.id === page.id ? np : p)),
+        meta.qtype === "CQ",
+        new Set([page.id]),
+      );
+      setPages(laid.pages);
+      setSelected(null);
+      setCornerMode(false);
+    } catch (e) {
+      console.error(e);
+      setError("পাতাটা সোজা করা গেল না। কোনাগুলো আবার দেখে নাও।");
+    } finally {
+      setBusy(null);
+    }
   };
 
   /** Changing to or from সৃজনশীল lays the boxes out again for the new type. */
@@ -338,6 +372,9 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
               <Btn icon={RefreshCw} onClick={redetect} disabled={!!busy}>
                 এই পেজে আবার খোঁজো
               </Btn>
+              <Btn icon={Crop} variant={cornerMode ? "primary" : "secondary"} aria-pressed={cornerMode} onClick={() => setCornerMode((v) => !v)} disabled={!!busy || !page}>
+                পাতার কোনা ঠিক করো
+              </Btn>
               <StatusChip tone={mismatch ? "danger" : "success"} icon={mismatch ? AlertTriangle : CheckCircle2}>
                 {toolbarNote}
               </StatusChip>
@@ -366,11 +403,24 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
               onChange={(id) => {
                 setActive(Math.max(0, pages.findIndex((p) => p.id === id)));
                 setSelected(null);
+                setCornerMode(false);
               }}
             />
           )}
 
-          {page && (
+          {page && cornerMode && (
+            <CornerEditor
+              key={page.id}
+              source={page.source ?? page.canvas}
+              quad={page.quad ?? null}
+              scan={page.scan ?? false}
+              busy={!!busy}
+              onApply={applyCorners}
+              onCancel={() => setCornerMode(false)}
+            />
+          )}
+
+          {page && !cornerMode && (
             <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
               <div className="overflow-hidden rounded-2xl border border-line bg-card p-2 shadow-card">
                 <BoxEditor
@@ -462,6 +512,7 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
                       {t === "continuation" && " (অন্য কলামে চলে গেলে, ড্যাশ দাগ)"}
                     </p>
                   ))}
+                  {page.quad && <p className="border-t border-line pt-2">ছবিতে পাতার চার কোনা খুঁজে পাতাটা টেনে সোজা করা হয়েছে{page.scan ? ", ছায়াও সরানো হয়েছে" : ""}। ঠিক না হলে &ldquo;পাতার কোনা ঠিক করো&rdquo; চাপো।</p>}
                   {page.skew !== 0 && <p className="border-t border-line pt-2">পেজটা {toBn(Math.abs(page.skew))}° বাঁকা ছিল, সোজা করে নেওয়া হয়েছে।</p>}
                 </Card>
                 <Btn variant="danger" icon={Trash2} className="w-full" onClick={() => setConfirmRemove(true)}>
@@ -505,4 +556,14 @@ function ToolBtn({ onClick, icon: Icon, label, danger }: { onClick: () => void; 
       {label}
     </button>
   );
+}
+
+/** The editor's picture of a page: a JPEG at most 1800 px wide. */
+function thumbOf(canvas: HTMLCanvasElement): string {
+  const k = Math.min(1, 1800 / canvas.width);
+  const t = document.createElement("canvas");
+  t.width = Math.round(canvas.width * k);
+  t.height = Math.round(canvas.height * k);
+  t.getContext("2d")!.drawImage(canvas, 0, 0, t.width, t.height);
+  return t.toDataURL("image/jpeg", 0.85);
 }
