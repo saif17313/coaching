@@ -20,15 +20,20 @@ export const BOX_COLORS: Record<Box["type"], string> = {
 /** The options (ক খ গ ঘ) of a question, drawn as a box of their own: green. */
 export const OPTIONS_COLOR = "#16a34a";
 
-/** What the teacher can draw or set a box as. "options" is a continuation that holds the question's ক খ গ ঘ. */
-export type BoxKind = Box["type"] | "options";
+/** An area to white out of the crops: gray, drawn as a white veil. */
+export const ERASE_COLOR = "#475569";
 
-export const kindOf = (b: Box): BoxKind => (b.type === "continuation" && b.role === "options" ? "options" : b.type);
-export const colorOf = (b: Box) => (kindOf(b) === "options" ? OPTIONS_COLOR : BOX_COLORS[b.type]);
-export const kindColor = (k: BoxKind) => (k === "options" ? OPTIONS_COLOR : BOX_COLORS[k]);
+/** What the teacher can draw or set a box as. "options" is a continuation that holds the question's
+ * ক খ গ ঘ; "erase" an area whited out of the crops. */
+export type BoxKind = Box["type"] | "options" | "erase";
+
+export const kindOf = (b: Box): BoxKind => (b.role === "erase" ? "erase" : b.type === "continuation" && b.role === "options" ? "options" : b.type);
+export const kindColor = (k: BoxKind) => (k === "options" ? OPTIONS_COLOR : k === "erase" ? ERASE_COLOR : BOX_COLORS[k]);
+export const colorOf = (b: Box) => kindColor(kindOf(b));
 
 /** A box's fields for a kind (type and role). */
-export const asKind = (k: BoxKind): Pick<Box, "type" | "role"> => (k === "options" ? { type: "continuation", role: "options" } : { type: k, role: undefined });
+export const asKind = (k: BoxKind): Pick<Box, "type" | "role"> =>
+  k === "options" ? { type: "continuation", role: "options" } : k === "erase" ? { type: "continuation", role: "erase" } : { type: k, role: undefined };
 
 export interface BoxLabel {
   text: string;
@@ -169,6 +174,7 @@ export function BoxEditor({ page, labels, selectedId, drawAs, onSelect, onChange
         {page.boxes.map((b) => {
           const sel = b.id === selectedId;
           const col = colorOf(b);
+          const er = kindOf(b) === "erase";
           const lab = labels[b.id];
           const fs = Math.max(22, W * 0.014);
           return (
@@ -178,11 +184,12 @@ export function BoxEditor({ page, labels, selectedId, drawAs, onSelect, onChange
                 y={b.y}
                 width={b.w}
                 height={b.h}
-                fill={col}
-                fillOpacity={sel ? 0.12 : 0.05}
+                // an erase box shows the page under it nearly white, as the crops will have it
+                fill={er ? "#fff" : col}
+                fillOpacity={er ? 0.85 : sel ? 0.12 : 0.05}
                 stroke={col}
                 strokeWidth={sel ? sw * 2 : sw}
-                strokeDasharray={kindOf(b) === "continuation" ? `${sw * 6} ${sw * 4}` : undefined}
+                strokeDasharray={kindOf(b) === "continuation" ? `${sw * 6} ${sw * 4}` : er ? `${sw * 2} ${sw * 2}` : undefined}
                 style={{ cursor: drawMode ? "crosshair" : "move" }}
                 onPointerDown={(e) => (drawMode ? onDown(e, null, "bg") : onDown(e, b.id, "move"))}
               />

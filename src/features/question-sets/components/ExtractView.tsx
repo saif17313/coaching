@@ -6,7 +6,7 @@ import { CornerEditor } from "./CornerEditor";
 import { Btn, Card, Check, ConfirmDialog, Field, Notice, Pill, Segmented, SelectField, StatusChip, Tabs, cx, inputCls } from "./ui";
 import { applyCq, applySolutions, autoHeadY, cropBox, detectOnCanvas, flattenCanvas, loadFileAsCanvases, looksLikeCq, newId, orderBoxes, pageCorners, pageText, resetBoxes, splitPoint, straighten } from "../lib/image";
 import type { Quad } from "../lib/flatten";
-import type { Box, PageDoc } from "../lib/types";
+import { isErase, type Box, type PageDoc } from "../lib/types";
 import { toBn } from "../lib/layout";
 import { EMPTY_PLACEMENT, PlacementPicker, type PlacementValue } from "./bank/PlacementPicker";
 import { DifficultyPicker, TagsPicker } from "./bank/LabelsPicker";
@@ -33,13 +33,13 @@ interface Props {
   onCrop: () => void;
 }
 
-const KIND_LABEL: Record<BoxKind, string> = { question: "প্রশ্ন", stimulus: "উদ্দীপক", options: "অপশন (ক খ গ ঘ)", continuation: "আগের প্রশ্নের বাকি অংশ" };
+const KIND_LABEL: Record<BoxKind, string> = { question: "প্রশ্ন", stimulus: "উদ্দীপক", options: "অপশন (ক খ গ ঘ)", continuation: "আগের প্রশ্নের বাকি অংশ", erase: "মুছে ফেলার জায়গা" };
 /** an MCQ is built of up to three boxes: its উদ্দীপক, the question, and its options; a box can also be the rest of a question cut by a column or page */
-const MCQ_KINDS: BoxKind[] = ["question", "stimulus", "options", "continuation"];
+const MCQ_KINDS: BoxKind[] = ["question", "stimulus", "options", "continuation", "erase"];
 /** what a drag on the page draws: the three parts of an MCQ */
-const DRAW_KINDS: BoxKind[] = ["stimulus", "question", "options"];
+const DRAW_KINDS: BoxKind[] = ["stimulus", "question", "options", "erase"];
 /** a creative question is one box (stem, picture and ক–ঘ together), so it has no separate উদ্দীপক */
-const CQ_KINDS: BoxKind[] = ["question", "continuation"];
+const CQ_KINDS: BoxKind[] = ["question", "continuation", "erase"];
 
 /** Copies of the pages (so state is not changed in place) with the boxes laid out for the question type. */
 function layOut(pages: PageDoc[], cq: boolean, only?: Set<string>): { pages: PageDoc[]; note: string | null } {
@@ -212,6 +212,7 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
         else if (b.role === "options") labels[b.id] = { text: q ? `${toBn(q)} এর অপশন` : "অপশন", bad: !q };
         else labels[b.id] = { text: q ? `${toBn(q)} এর বাকি` : "বাকি অংশ", bad: !q };
       }
+      for (const b of p.boxes) if (isErase(b)) labels[b.id] = { text: "মুছবে" };
     }
     return { labels, counts: { q, st } };
   }, [pages, noOpts]);
@@ -308,7 +309,7 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
 
   const isCq = meta.qtype === "CQ";
   const boxKinds = isCq ? CQ_KINDS : MCQ_KINDS;
-  const drawKinds: BoxKind[] = isCq ? ["question"] : DRAW_KINDS;
+  const drawKinds: BoxKind[] = isCq ? ["question", "erase"] : DRAW_KINDS;
   const expN = Number(expected) || 0;
   const mismatch = expN > 0 && expN !== counts.q;
 
@@ -444,7 +445,7 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
                 drawKinds.map((k) => (
                   <Btn key={k} icon={PlusSquare} onClick={() => setDrawAs(k)}>
                     <span className="h-3 w-3 shrink-0 rounded-sm" style={{ backgroundColor: kindColor(k) }} aria-hidden />
-                    {isCq ? "নতুন বক্স" : k === "options" ? "অপশন" : KIND_LABEL[k]} আঁকো
+                    {k === "erase" ? "মুছে ফেলার বক্স" : isCq ? "নতুন বক্স" : k === "options" ? "অপশন" : KIND_LABEL[k]} আঁকো
                   </Btn>
                 ))
               )}
@@ -459,7 +460,7 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
             <Tabs
               label="পেজ"
               value={page?.id ?? ""}
-              tabs={pages.map((p, i) => ({ id: p.id, label: `পেজ ${toBn(i + 1)}`, badge: toBn(p.boxes.length) }))}
+              tabs={pages.map((p, i) => ({ id: p.id, label: `পেজ ${toBn(i + 1)}`, badge: toBn(p.boxes.filter((b) => !isErase(b)).length) }))}
               onChange={(id) => {
                 setActive(Math.max(0, pages.findIndex((p) => p.id === id)));
                 setSelected(null);
@@ -547,6 +548,9 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
                           {sel.numx == null && " নম্বর খুঁজে পাওয়া যায়নি, বাঁ দিকের কিছু অংশ আপনা থেকে মোছা হবে।"}
                         </p>
                       )}
+                      {kindOf(sel) === "erase" && (
+                        <p className="text-sm leading-relaxed text-muted">এই বক্সের নিচের অংশটা প্রশ্নের ছবি থেকে সাদা হয়ে যাবে, যেমন বাকি থাকা সাল, উত্তর বা দাগ। এটা কোনো প্রশ্ন না।</p>
+                      )}
                       {kindOf(sel) === "options" && (
                         <p className="text-sm leading-relaxed text-muted">এই বক্সের ক খ গ ঘ ঠিক আগের প্রশ্নের সাথে জোড়া লাগবে, প্রশ্ন আর অপশন মিলে একটা ছবি হবে।</p>
                       )}
@@ -555,18 +559,25 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
                           এই প্রশ্নে ক খ গ ঘ খুঁজে পাওয়া যায়নি। বক্সটা বড় করে অপশনগুলো ভেতরে আনো, বা অপশনের উপর &ldquo;অপশন আঁকো&rdquo; দিয়ে আলাদা বক্স দাও।
                         </Notice>
                       )}
-                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                        <ToolBtn onClick={splitSel} icon={SplitSquareVertical} label="ভাগ করো" />
-                        <ToolBtn onClick={mergePrev} icon={Combine} label="আগেরটার সাথে জোড়ো" />
-                        <ToolBtn onClick={mergeNext} icon={Combine} label="পরেরটার সাথে জোড়ো" />
-                        <ToolBtn onClick={deleteSel} icon={Trash2} label="মুছে ফেলো" danger />
-                      </div>
+                      {kindOf(sel) === "erase" ? (
+                        <div className="grid grid-cols-2 gap-2">
+                          <ToolBtn onClick={deleteSel} icon={Trash2} label="বক্সটা সরাও" danger />
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          <ToolBtn onClick={splitSel} icon={SplitSquareVertical} label="ভাগ করো" />
+                          <ToolBtn onClick={mergePrev} icon={Combine} label="আগেরটার সাথে জোড়ো" />
+                          <ToolBtn onClick={mergeNext} icon={Combine} label="পরেরটার সাথে জোড়ো" />
+                          <ToolBtn onClick={deleteSel} icon={Trash2} label="মুছে ফেলো" danger />
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="space-y-2 text-[15px] leading-relaxed text-muted">
                       <p className="text-base font-bold text-text">কীভাবে ঠিক করবে</p>
                       <p>বক্সে চেপে বাছাই করো। ভেতরে টেনে সরাও, কোণার সাদা চৌকো টেনে বড়-ছোট করো।</p>
                       <p>যেটা ভুল কেটেছে শুধু সেটা ঠিক করো। দরকার হলে &ldquo;উদ্দীপক আঁকো&rdquo;, &ldquo;প্রশ্ন আঁকো&rdquo; বা &ldquo;অপশন আঁকো&rdquo; চেপে পাতার উপর টেনে বক্স বানাও। উদ্দীপক পরের প্রশ্নগুলোর সাথে, আর অপশন আগের প্রশ্নের সাথে জোড়া লাগবে।</p>
+                      <p>প্রশ্নের ভেতরে বাড়তি কিছু (সাল, উত্তর, দাগ) থেকে গেলে &ldquo;মুছে ফেলার বক্স আঁকো&rdquo; চেপে তার উপর টানো, ওই অংশটা সাদা হয়ে যাবে।</p>
                       {noOpts.size > 0 && <p className="font-medium text-danger-ink">কালো নম্বরের {toBn(noOpts.size)}টা প্রশ্নে ক খ গ ঘ খুঁজে পাওয়া যায়নি, ওগুলো আগে দেখো।</p>}
                       <p>কিবোর্ডের Delete চাপলে বাছাই করা বক্স মুছবে।</p>
                     </div>
@@ -581,6 +592,7 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
                       {t === "stimulus" && " (→ কয়টা প্রশ্নের)"}
                       {t === "options" && " (আগের প্রশ্নের)"}
                       {t === "continuation" && " (অন্য কলামে চলে গেলে, ড্যাশ দাগ)"}
+                      {t === "erase" && " (প্রশ্নের ছবি থেকে সাদা হবে)"}
                     </p>
                   ))}
                   {page.quad && <p className="border-t border-line pt-2">ছবিতে পাতার চার কোনা খুঁজে পাতাটা টেনে সোজা করা হয়েছে{page.scan ? ", ছায়াও সরানো হয়েছে" : ""}। ঠিক না হলে &ldquo;পাতার কোনা ঠিক করো&rdquo; চাপো।</p>}
