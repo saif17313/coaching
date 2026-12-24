@@ -15,6 +15,7 @@ test('admin-only pages: money records, fee setup, settings writes and staff acco
   ['GET','/api/v1/teacher/management/dashboard'],['GET','/api/v1/teacher/management/finance-trend'],
   ['POST','/api/v1/teacher/management/claim-review'],['POST','/api/v1/teacher/management/settings-write'],['POST','/api/v1/teacher/management/billing-month'],
   ['POST','/api/v1/teacher/management/month-fee-adjust'],
+  ['GET','/api/v1/teacher/management/payment-sms-log'],['POST','/api/v1/teacher/management/payment-sms-switch'],
  ])assert.equal(adminOnlyTeacherRequest(method,path),true,`${method} ${path}`);
 });
 test('staff keep admission, students, fee collection, dues, cash close, batches, exams and the whole website',()=>{

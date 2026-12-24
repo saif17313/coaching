@@ -45,5 +45,27 @@ export const smsText={
  guardian:({name,origin,token})=>`Basic Math: ${name}'s progress (attendance, results, fees, alerts): ${origin}/share/student/${token}`,
  alert:({name,title})=>`Basic Math: ${name} - ${title}. Please contact the office.`,
 };
+const BN_MONTHS=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+const bnDigits=n=>String(n).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]);
+/** Taka from paisa: 100000 → "1000", 150050 → "1500.50". */
+export const takaText=minor=>{const m=BigInt(String(minor??'0').replace(/\D/g,'')||'0');const t=m/100n,p=m%100n;return p?`${t}.${String(p).padStart(2,'0')}`:String(t);};
+/** "2026-12" → "ডিসেম্বর"; two months "নভেম্বর ও ডিসেম্বর"; three or more "৩ মাসের". */
+export function feeMonths(periods){
+ const list=[...new Set((Array.isArray(periods)?periods:[]).filter(p=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(p))))].sort();
+ const name=p=>BN_MONTHS[Number(p.slice(5,7))-1];
+ if(!list.length)return '';if(list.length===1)return name(list[0]);if(list.length===2)return `${name(list[0])} ও ${name(list[1])}`;
+ return `${bnDigits(list.length)} মাসের`;
+}
+/**
+ * Payment SMS for the guardian, one Bangla SMS (70 characters at most), e.g.
+ * "Basic Math: ID 28001, ডিসেম্বর ফি ৳1000 জমা হয়েছে। ধন্যবাদ". Shorter forms are used when a longer one does not fit.
+ */
+export function paymentSmsText({number,periods,amountMinor}){
+ const id=String(number??'').replace(/[^0-9A-Za-z-]/g,'').slice(0,20),taka=takaText(amountMinor),months=feeMonths(periods);
+ const head=id?`Basic Math: ID ${id}, `:'Basic Math: ',fee=months?`${months} ফি`:'ফি';
+ const many=Array.isArray(periods)&&periods.length>1?`${bnDigits(new Set(periods).size)} মাসের ফি`:fee;
+ const options=[`${head}${fee} ৳${taka} জমা হয়েছে। ধন্যবাদ`,`${head}${fee} ৳${taka} জমা হয়েছে।`,`${head}${many} ৳${taka} জমা হয়েছে।`,`${head}৳${taka} জমা হয়েছে।`];
+ return options.find(t=>t.length<=70)??options.at(-1).slice(0,70);
+}
 /** Mask a password inside a body before it is logged. */
 export const redact=(body,secret)=>secret?String(body).split(secret).join('••••'):String(body);

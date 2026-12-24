@@ -149,6 +149,10 @@ test('student break commands validate strictly',()=>{
  assert.deepEqual(parseCommand('notice-withdraw',{id},op).args,{p_id:id,p_operation_id:op});
  assert.deepEqual(parseRead(TEACHER_READS,'notice-deliveries',new URLSearchParams({noticeId:id})).args,{p_notice_id:id});
  assert.equal(parseRead(TEACHER_READS,'notices',new URLSearchParams({})).rpc,'coaching_notices');
+ // Payment SMS: the admin switch takes one boolean; the log takes nothing.
+ assert.deepEqual(parseCommand('payment-sms-switch',{enabled:false},op),{rpc:'coaching_payment_sms_switch',args:{p_enabled:false}});
+ for(const bad of [{enabled:'no'},{},{enabled:true,extra:1}])assert.throws(()=>parseCommand('payment-sms-switch',bad,op),/INVALID_INPUT/);
+ assert.deepEqual(parseRead(TEACHER_READS,'payment-sms-log',new URLSearchParams({})),{rpc:'coaching_payment_sms_log',args:{p_limit:30}});
  // WhatsApp send list (wa.me links): exact keys, a uuid and one of three states.
  assert.deepEqual(parseRead(TEACHER_READS,'notice-wa-queue',new URLSearchParams({noticeId:id})),{rpc:'coaching_notice_wa_queue',args:{p_notice_id:id}});
  assert.throws(()=>parseRead(TEACHER_READS,'notice-wa-queue',new URLSearchParams({noticeId:'x'})),/INVALID_FILTER/);

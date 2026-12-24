@@ -1,6 +1,8 @@
 import {verifyActiveActor} from '@/server/http/production-read-adapter';
 import {allowedBrowserMutation,safeSupabaseAuthConfig} from '@/server/browser-session.mjs';
+import {after} from 'next/server';
 import {BODY_LIMITS,STUDENT_READS,TEACHER_READS,managementFailure,parseCommand,parseRead} from '@/server/management-commands.mjs';
+import {dispatchPaymentSmsQuietly} from '@/server/sms/payment-sms';
 
 const headers={'Cache-Control':'private, no-store','Vary':'Authorization','X-Content-Type-Options':'nosniff'};
 const deny=(status:number,code:string)=>Response.json({success:false,error:{code}},{status,headers});
@@ -41,6 +43,9 @@ export function managementRead(role:'teacher'|'student'){
  };
 }
 
+/** Commands that can record a payment (office collection, a verified payment report). */
+const PAYMENT_ACTIONS=new Set(['collect-payment','claim-review']);
+
 /** Teacher command: CSRF marker, idempotency key, JSON body, write gate, then one audited RPC. */
 export async function managementCommand(request:Request,context:Context){
  if(!allowedBrowserMutation({method:'POST',origin:request.headers.get('origin'),url:request.url,marker:request.headers.get('x-musa-ui'),fetchSite:request.headers.get('sec-fetch-site')}))return deny(403,'CSRF_CHECK_FAILED');
@@ -53,6 +58,9 @@ export async function managementCommand(request:Request,context:Context){
   let body:unknown;try{body=JSON.parse(raw);}catch{return deny(400,'INVALID_INPUT');}
   const {rpc:name,args}=parseCommand(action,body,request.headers.get('idempotency-key')??'');
   const actor=await verifyActiveActor(auth.slice(7));if(actor.role!=='teacher')return deny(403,'TEACHER_ONLY');
-  return await rpc(auth,name,args);
+  const response=await rpc(auth,name,args);
+  // A recorded payment: send the guardian's payment SMS after the answer (quietly does nothing without an SMS key).
+  if(response.ok&&PAYMENT_ACTIONS.has(action))after(dispatchPaymentSmsQuietly);
+  return response;
  }catch(e){return thrown(e);}
 }

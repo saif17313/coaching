@@ -6,6 +6,7 @@ import {firstLoginPassword} from '../../shared/student-password.mjs';
 import {alertText} from '../../shared/alert-text.mjs';
 import {bdMobile,emailConfig,redact,sendEmail,sendSms,smsConfig,smsText} from './sms.mjs';
 import {sendWhatsApp,whatsappConfig} from './whatsapp.mjs';
+import {dispatchPaymentSms} from './payment-sms';
 
 const send=(status:number,body:unknown)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const deny=(status:number,code:string)=>send(status,{success:false,error:{code}});
@@ -90,8 +91,10 @@ export async function alertSmsCronRoute(request:Request){
  // Daily housekeeping: batches past the last day of their term become Completed (a no-op until the migration is applied).
  const term=await rpc<{completed:number}>('coaching_complete_ended_batches','',{},true).catch(()=>null);
  const batchesCompleted=typeof term?.completed==='number'?term.completed:null;
+ // Payment SMS that could not go right after the payment (a no-op without an SMS key or before the migration).
+ const payments=await dispatchPaymentSms().catch(()=>null);
  const smsOn=smsConfig(process.env).ready,waOn=whatsappConfig(process.env).ready;
- if(!smsOn&&!waOn)return send(200,{success:true,data:{sent:0,skipped:'SMS_NOT_CONFIGURED',batchesCompleted}});
+ if(!smsOn&&!waOn)return send(200,{success:true,data:{sent:0,skipped:'SMS_NOT_CONFIGURED',batchesCompleted,payments}});
  type Cand={studentId:string;name:string;alert:Record<string,unknown>&{kind:string};guardianMobile:string;studentMobile:string;sms?:boolean;whatsapp?:boolean};
  const list=await rpc<Cand[]>('coaching_alert_sms_candidates','',{},true).catch(()=>null);if(!Array.isArray(list))return deny(503,'ALERTS_UNAVAILABLE');
  let sent=0,whatsapp=0,failed=0;
@@ -102,7 +105,7 @@ export async function alertSmsCronRoute(request:Request){
     await record('',{kind:'alert',studentId:c.studentId,alertKind:c.alert.kind,to,body:text,status:r.status,provider:r.provider,ref:r.ref,error:r.error},true);}
    const w=c.whatsapp===false?null:await whatsappToo('',{kind:'alert',studentId:c.studentId,alertKind:c.alert.kind,to,body:text,logBody:text},true);
    if(w?.status==='sent')whatsapp++;else if(w)failed++;}}
- return send(200,{success:true,data:{candidates:list.length,sent,whatsapp,failed,batchesCompleted}});
+ return send(200,{success:true,data:{candidates:list.length,sent,whatsapp,failed,batchesCompleted,payments}});
 }
 
 /** Staff: send a notice's WhatsApp/SMS messages (POST {retry?:boolean}). Each call sends up to 40 and returns how many
