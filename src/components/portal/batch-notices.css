@@ -35,3 +35,5 @@
 .nt-report li[data-status=failed] b,.nt-report li[data-status=no_number] b{color:#9b2c22}
 .nt-report li[data-status=sent] b{color:#116f60}
 @media (min-width:1100px){.nt{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.nt>.v4-head{grid-column:1/-1}}
+.nt-sample summary{cursor:pointer;font-size:13px;font-weight:700;color:#35525e}
+.nt-sample p{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#f1f8f5;font-size:13.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}

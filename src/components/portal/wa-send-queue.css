@@ -1,0 +1,39 @@
+/* WhatsApp send list (wa.me links). Full screen on a phone, a centred panel on a computer. */
+.wq-backdrop{position:fixed;inset:0;z-index:80;display:grid;place-items:stretch;background:rgba(11,44,64,.45)}
+.wq{display:flex;flex-direction:column;gap:12px;width:100%;height:100%;overflow-y:auto;padding:14px 14px calc(18px + env(safe-area-inset-bottom));background:var(--v4-soft,#f6faf8);color:var(--v4-ink,#0b2c40);outline:none}
+.wq-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.wq-head>div{display:grid;gap:2px;min-width:0}
+.wq-head strong{font-size:15px;overflow-wrap:anywhere}
+.wq-progress{display:grid;gap:6px}
+.wq-count{font-size:18px;font-weight:800;letter-spacing:.2px}
+.wq-bar{height:8px;border-radius:999px;background:#dcebe7;overflow:hidden}
+.wq-bar i{display:block;height:100%;border-radius:inherit;background:#1f8a5b;transition:width .3s ease}
+.wq-card{display:grid;gap:12px;padding:18px 16px;border:1px solid var(--v4-line,#dcebe7);border-radius:18px;background:#fff}
+.wq-card h4{margin:0;font-size:18px;line-height:1.4}
+.wq-card p{margin:0;line-height:1.6}
+.wq-steps{margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.6}
+.wq-big{min-height:54px;font-size:1.05rem}
+.wq-batch{justify-self:start;padding:3px 10px;border-radius:999px;background:#e4f3ed;color:#116f60;font-size:12.5px;font-weight:800}
+.wq-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 4px;font-size:22px!important;overflow-wrap:anywhere}
+.wq-name small{font-size:15px;font-weight:600;color:var(--v4-muted,#5a7682)}
+.wq-number{font-size:15px;font-variant-numeric:tabular-nums;color:#35525e}
+.wq-open{display:flex;align-items:center;justify-content:center;min-height:64px;padding:10px 18px;border-radius:16px;background:#1f8a5b;color:#fff!important;font-size:1.2rem;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(31,138,91,.28)}
+.wq-open:hover{background:#18784e}
+.wq-open:focus-visible{outline:3px solid #0b2c40;outline-offset:3px}
+.wq-text summary{cursor:pointer;font-size:13px;font-weight:700;color:#35525e}
+.wq-text p{margin-top:8px;padding:10px 12px;border-radius:12px;background:#f1f8f5;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.wq-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.wq-last{padding:8px 12px;border-radius:12px;background:#f7faf9;font-size:13px;color:#35525e}
+.wq-tick{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#e4f3ed;color:#1f8a5b;font-size:26px;font-weight:900}
+.wq-break,.wq-done{justify-items:start}
+.wq-break .wq-big,.wq-done .wq-big,.wq-intro .wq-big{width:100%}
+.wq-nonum,.wq-skipped{display:grid;gap:6px;width:100%}
+.wq-nonum ul,.wq-skipped ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:240px;overflow-y:auto}
+.wq-nonum li,.wq-skipped li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:#fbf6ea;font-size:13.5px}
+.wq-skipped li{background:#f7faf9}
+.wq-nonum small,.wq-skipped small{color:var(--v4-muted,#5a7682)}
+@media (min-width:700px){
+ .wq-backdrop{place-items:center;padding:24px}
+ .wq{width:min(520px,100%);height:auto;max-height:calc(100vh - 48px);border-radius:22px;padding:20px;box-shadow:0 24px 60px rgba(11,44,64,.25)}
+}
+@media (prefers-reduced-motion:reduce){.wq-bar i{transition:none}}
