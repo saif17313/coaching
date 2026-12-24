@@ -62,7 +62,7 @@ test("a paper can go on the OMR sheet only with 4 sets or fewer named ক খ �
 test("full marks and the instruction line follow the marks; a teacher's own line is kept", () => {
   const cfg = defaultConfig({ questionCount: 25, subject: "পদার্থ", className: "দ্বাদশ", chapters: ["ভেক্টর"], seed: 7 });
   assert.equal(cfg.title, "সাপ্তাহিক পরীক্ষা: ভেক্টর");
-  assert.equal(cfg.institution, "Shifat's Tale");
+  assert.equal(cfg.institution, "Basic Math");
   assert.equal(cfg.duration, "২৫ মিনিট");
   assert.equal(cfg.setCount, 4);
   const two = withDerived({ ...cfg, marksPerQuestion: 2, negativeMarks: 0.25 }, 25, true);

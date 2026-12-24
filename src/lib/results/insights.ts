@@ -196,7 +196,8 @@ export interface ExamStats {
   average: number | null;
   highest: number | null;
   lowest: number | null;
-  passed: number;
+  /** how many reached the pass mark, or null when the exam has no pass mark */
+  passed: number | null;
   averageMcq: number | null;
   averageCq: number | null;
 }
@@ -231,7 +232,7 @@ export function examStats(results: ResultLike[], passMarks: number | null): Exam
     average: avg(totals),
     highest: totals.length ? Math.max(...totals) : null,
     lowest: totals.length ? Math.min(...totals) : null,
-    passed,
+    passed: passMarks === null ? null : passed,
     averageMcq: avg(mcq),
     averageCq: avg(cq),
   };

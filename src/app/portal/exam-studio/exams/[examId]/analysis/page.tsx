@@ -74,7 +74,9 @@ export default async function ExamAnalysisPage({ params, searchParams }: PagePro
             sub={stats.averageMcq !== null || stats.averageCq !== null ? `MCQ ${bnMark(stats.averageMcq)} · CQ ${bnMark(stats.averageCq)}` : `মোট ${bnMark(Number(exam.total_marks))}`}
           />
           <Stat label="সর্বোচ্চ / সর্বনিম্ন" value={`${bnMark(stats.highest)} / ${bnMark(stats.lowest)}`} />
-          <Stat label="পাস" value={stats.present ? `${bnNum(stats.passed)} জন` : "–"} tone={stats.present && stats.passed < stats.present ? "warning" : undefined} />
+          {stats.passed !== null && (
+            <Stat label="পাস" value={stats.present ? `${bnNum(stats.passed)} জন` : "–"} tone={stats.present && stats.passed < stats.present ? "warning" : undefined} />
+          )}
         </div>
       )}
 
