@@ -75,6 +75,9 @@ export const TEACHER_READS={
   const days=(Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000;if(!(days>=0&&days<=41))fail(400,'INVALID_FILTER');return {p_from:from,p_to:to};}},
  notices:{rpc:'coaching_notices',keys:[],args:()=>({p_limit:30})},
  'notice-deliveries':{rpc:'coaching_notice_deliveries',keys:['noticeId'],args:q=>({p_notice_id:requiredUuid(q,'noticeId')})},
+ // WhatsApp from the office's own phone (wa.me links, no API): the send list of a notice and the progress of the latest lists.
+ 'notice-wa-queue':{rpc:'coaching_notice_wa_queue',keys:['noticeId'],args:q=>({p_notice_id:requiredUuid(q,'noticeId')})},
+ 'notice-wa-progress':{rpc:'coaching_notice_wa_progress',keys:[],args:()=>({})},
  'attendance-day':{rpc:'coaching_attendance_day',keys:['date'],args:q=>({p_date:filter(q,'date',v=>DATE.test(v))})},
  'attendance-roster':{rpc:'coaching_attendance_roster',keys:['sessionId'],args:q=>({p_session_id:requiredUuid(q,'sessionId')})},
  'attendance-summary':{rpc:'coaching_attendance_summary',keys:['studentId'],args:q=>({p_student_id:requiredUuid(q,'studentId')})},
@@ -205,6 +208,8 @@ export const TEACHER_COMMANDS={
    &&typeof b.whatsapp==='boolean'&&typeof b.sms==='boolean'&&typeof b.includeStudents==='boolean'&&typeof b.cancelClasses==='boolean'&&(!b.cancelClasses||b.kind==='class_off'||b.kind==='batch_off'),
   args:(b,op)=>({p_batch_ids:b.batchIds,p_kind:b.kind,p_from:b.from,p_to:b.to,p_title:b.title.trim(),p_body:b.body.trim(),p_whatsapp:b.whatsapp,p_sms:b.sms,p_include_students:b.includeStudents,p_cancel_classes:b.cancelClasses,p_operation_id:op})},
  'notice-withdraw':{rpc:'coaching_notice_withdraw',valid:b=>only(b,['id'])&&isUuid(b.id),args:(b,op)=>({p_id:b.id,p_operation_id:op})},
+ 'notice-wa-start':{rpc:'coaching_notice_wa_start',valid:b=>only(b,['noticeId'])&&isUuid(b.noticeId),args:b=>({p_notice_id:b.noticeId})},
+ 'notice-wa-mark':{rpc:'coaching_notice_wa_mark',valid:b=>only(b,['id','status'])&&isUuid(b.id)&&oneOf(b.status,['opened','skipped','waiting']),args:b=>({p_item_id:b.id,p_status:b.status})},
  'schedule-override-cancel':{rpc:'coaching_cancel_schedule_override',valid:b=>only(b,['id'])&&isUuid(b.id),args:(b,op)=>({p_id:b.id,p_operation_id:op})},
  'billing-month':{rpc:'coaching_set_billing_month',valid:b=>only(b,['batchId','period','billing','reason'])&&isUuid(b.batchId)&&PERIOD.test(b.period??'')&&typeof b.billing==='boolean'&&typeof b.reason==='string'&&b.reason.length<=300,args:(b,op)=>({p_batch_id:b.batchId,p_period:b.period,p_billing:b.billing,p_reason:b.reason.trim(),p_operation_id:op})},
  'batch-website':{rpc:'coaching_set_batch_website',valid:b=>only(b,['batchId','visible','featured','order'])&&isUuid(b.batchId)&&typeof b.visible==='boolean'&&typeof b.featured==='boolean'&&int(b.order,0,999),args:b=>({p_batch_id:b.batchId,p_visible:b.visible,p_featured:b.featured,p_order:b.order})},

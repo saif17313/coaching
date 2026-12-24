@@ -1,0 +1,12 @@
+export type WaItem={id:string;batchId:string;position:number;to:string;status:'waiting'|'opened'|'skipped'|'no_number';names:string[]};
+export type WaGroup={batchId:string;name:string;items:WaItem[]};
+export type WaPlan={groups:WaGroup[];noNumber:(WaItem&{batchName:string})[];total:number;opened:number;skipped:number;done:number;
+ next:{group:number;index:number;item:WaItem}|null;skippedItems:WaItem[]};
+export const NAME_TOKEN:string;
+export function bnNum(n:number|string):string;
+export function joinNames(names:readonly string[]|null|undefined):string;
+export function waText(body:string,names:readonly string[]|null|undefined):string;
+export function waLink(number:string,text:string):string;
+export function showNumber(number:string):string;
+export function planQueue(items:readonly WaItem[]|null|undefined,batches:readonly {id:string;name:string}[]|null|undefined):WaPlan;
+export function queueHeader(groupIndex:number,groupCount:number,done:number,total:number):string;
