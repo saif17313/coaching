@@ -7,7 +7,7 @@ import {AssignmentReview} from './AssignmentReview';
 import {ExamDetailsLoader,ExamResultsSheet,SyllabusPlanner} from './TeacherAcademicPlanner';
 import {useCallback,useEffect,useState,type FormEvent} from 'react';
 import {managementRead} from '@/client/management-api';
-import {ALL_SUBJECTS,addableSubjects} from '@/client/batch-subjects.mjs';
+import {ALL_SUBJECTS,addableSubjects,findSubject} from '@/client/batch-subjects.mjs';
 import {academicList,academicCommand,academicPublish,activeBatchRoster,type AcademicMode,type AcademicCommand,type AcademicItem} from '@/client/teacher-academics.mjs';
 
 const modes: {id:AcademicMode;label:string;description:string;symbol:string}[]=[
@@ -31,8 +31,8 @@ function short(id:string){return id.slice(0,8);}
 function recordDescription(mode:AcademicMode,row:AcademicItem,subjects:Named[]){
  const subject=subjects.find(s=>s.id===row.subjectId)?.title;
  switch(mode){
-  case 'subjects':return `Code ${asStr(row.code)} · ${short(row.id)}`;
-  case 'syllabus':return `Unit ${row.position} · ${short(row.id)}`;
+  case 'subjects':{const s=findSubject(asStr(row.title))??findSubject(asStr(row.code));return s?s.bn:'Not in the subject list; add it again from the list';}
+  case 'syllabus':return `Unit ${row.position}`;
   case 'routine':return `${days[Number(row.dayOfWeek)]||'Day'} · ${hhmm(row.startMinute)}–${hhmm(row.endMinute)}${subject?' · '+subject:''}`;
   case 'assignments':return `${subject||'Subject'} · Deadline ${displayDate(row.dueAt)}`;
   case 'exams':return `${subject||'Subject'} · ${displayDate(row.scheduledAt)}`;
