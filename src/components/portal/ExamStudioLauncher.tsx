@@ -7,7 +7,7 @@ import './portal-nav-hub.css';
 const TEACHER_LINKS=[
  {href:'/portal/exam-studio?tab=bank',title:'প্রশ্ন ব্যাংক',hint:'প্রশ্নপত্রের ছবি বা PDF থেকে প্রশ্ন কেটে রাখুন, শ্রেণি, অধ্যায় আর টপিক দিয়ে সাজান।',icon:'▤'},
  {href:'/portal/exam-studio?tab=generate',title:'প্রশ্নপত্র বানান',hint:'ব্যাংক থেকে প্রশ্ন বেছে সেট A, B, C… সহ প্রশ্নপত্র আর OMR একসাথে।',icon:'✎'},
- {href:'/portal/exam-studio/exams',title:'পরীক্ষা ও OMR',hint:'পরীক্ষায় OMR শিট আর CQ স্ট্রিপ বসান, প্রিন্ট করুন, স্ক্যানের নম্বর দেখুন।',icon:'◎'},
+ {href:'/portal/exam-studio/exams',title:'পরীক্ষা ও OMR',hint:'পরীক্ষা বানান, OMR শিট আর CQ স্ট্রিপ বসান, নম্বর তুলে ফল প্রকাশ আর প্রিন্ট করুন।',icon:'◎'},
  {href:'/portal/exam-studio/scanner',title:'স্ক্যানার অ্যাপ',hint:'ফোনের OMR Scanner অ্যাপ যুক্ত করুন, যে শিট মেলেনি তা দেখুন।',icon:'⌁'},
  {href:'/portal/exam-studio?tab=practice',title:'প্র্যাকটিস ও সেলফ পরীক্ষা',hint:'ব্যাচে প্র্যাকটিস PDF বা সেলফ পরীক্ষা পাঠান, কে কত পেল দেখুন।',icon:'☰'},
  {href:'/portal/exam-studio/guide',title:'পুরো সিস্টেম কীভাবে চলে',hint:'প্রশ্ন তোলা থেকে ছাত্রের নম্বর পর্যন্ত ধাপে ধাপে গাইড।',icon:'?'},

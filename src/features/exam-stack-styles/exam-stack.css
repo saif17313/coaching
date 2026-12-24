@@ -13,6 +13,7 @@
 @source "../question-sets";
 @source "../self-exams";
 @source "../exam-stack-shell";
+@source "../exam-manage";
 @source "../../components/omr";
 @source "../../components/results";
 @source "../../components/guide";
