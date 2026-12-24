@@ -153,6 +153,15 @@ test('student break commands validate strictly',()=>{
  assert.deepEqual(parseCommand('payment-sms-switch',{enabled:false},op),{rpc:'coaching_payment_sms_switch',args:{p_enabled:false}});
  for(const bad of [{enabled:'no'},{},{enabled:true,extra:1}])assert.throws(()=>parseCommand('payment-sms-switch',bad,op),/INVALID_INPUT/);
  assert.deepEqual(parseRead(TEACHER_READS,'payment-sms-log',new URLSearchParams({})),{rpc:'coaching_payment_sms_log',args:{p_limit:30}});
+ // WhatsApp send list (wa.me links): exact keys, a uuid and one of three states.
+ assert.deepEqual(parseRead(TEACHER_READS,'notice-wa-queue',new URLSearchParams({noticeId:id})),{rpc:'coaching_notice_wa_queue',args:{p_notice_id:id}});
+ assert.throws(()=>parseRead(TEACHER_READS,'notice-wa-queue',new URLSearchParams({noticeId:'x'})),/INVALID_FILTER/);
+ assert.equal(parseRead(TEACHER_READS,'notice-wa-progress',new URLSearchParams({})).rpc,'coaching_notice_wa_progress');
+ assert.deepEqual(parseCommand('notice-wa-start',{noticeId:id},op),{rpc:'coaching_notice_wa_start',args:{p_notice_id:id}});
+ assert.deepEqual(parseCommand('notice-wa-mark',{id,status:'opened'},op).args,{p_item_id:id,p_status:'opened'});
+ for(const bad of [{id,status:'sent'},{id:'x',status:'opened'},{id,status:'opened',extra:1},{id}])
+  assert.throws(()=>parseCommand('notice-wa-mark',bad,op),/INVALID_INPUT/);
+ assert.throws(()=>parseCommand('notice-wa-start',{noticeId:id,batchIds:[id]},op),/INVALID_INPUT/);
  assert.equal(parseRead(STUDENT_READS,'my-updates',new URLSearchParams({})).rpc,'coaching_student_my_updates');
  assert.throws(()=>parseRead(STUDENT_READS,'my-updates',new URLSearchParams({studentId:id})),'a Student reads only their own updates');
  assert.equal(TEACHER_READS['my-updates'],undefined);
