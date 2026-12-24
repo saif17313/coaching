@@ -20,9 +20,10 @@ export const TEACHER_GROUPS:NavGroup[]=[
  * Their pages, routes and data stay: links from other pages (Overview shortcuts, Today panel, ID scan links, the phone alerts bell) still open them.
  * Kept here so they can be reviewed later: ID cards & QR, Attendance, Alerts & follow-up. */
 export const HIDDEN_TEACHER_PAGES:readonly string[]=['idcards','attendance','alerts'];
-/** Student pages taken out of the Student menu (owner 2026-12-24: hide My attendance, like the teacher side).
+/** Student pages taken out of the Student menu (owner 2026-12-24: hide My attendance and My ID card, like the teacher side).
  * The page and its data stay: an absence alert still opens it. */
-export const HIDDEN_STUDENT_PAGES:readonly string[]=['attendance'];
+// My payments showed the same page as My dues, so the menu keeps one (My dues) for both.
+export const HIDDEN_STUDENT_PAGES:readonly string[]=['attendance','idcard','payments'];
 /** Pages only an admin teacher sees; the server refuses their data to staff accounts too (src/server/staff-access.mjs). */
 export const ADMIN_ONLY_TEACHER_PAGES:readonly string[]=['ledger','verify-payments','plans','fees','finance','expenses','audit'];
 export type TeacherAccess='admin'|'staff';
@@ -41,9 +42,9 @@ export const STUDENT_GROUPS:NavGroup[]=[
   {id:'exams',hint:'Upcoming and past exams'},{id:'results',hint:'Your marks and rank'},{id:'assignments',hint:'Homework to submit'},
   {id:'progress',hint:'How you are doing over time'},{id:'selfexams',hint:'Practice tests you can take yourself'}]},
  {id:'fees',label:'Fees',icon:'finance',intro:'What you owe, what you paid and your statement.',items:[
-  {id:'dues',hint:'Fees still to pay, and pay online'},{id:'payments',hint:'Payments and receipts'},{id:'billing',hint:'Month by month statement'}]},
- {id:'me',label:'My account',icon:'profile',intro:'Your profile, admission form, ID card and messages.',items:[
-  {id:'profile',hint:'Your name and password'},{id:'myform',hint:'Your admission information'},{id:'idcard',hint:'Your Student ID card'},{id:'notifications',hint:'Messages from the centre'}]},
+  {id:'dues',hint:'Fees to pay, pay online, and payments made'},{id:'billing',hint:'Month by month statement'}]},
+ {id:'me',label:'My account',icon:'profile',intro:'Your profile, admission form and messages.',items:[
+  {id:'profile',hint:'Your name and password'},{id:'myform',hint:'Your admission information'},{id:'notifications',hint:'Messages from the centre'}]},
 ];
 /** The main option a page sits under, in this menu. */
 export const groupIn=(groups:readonly NavGroup[],pageId:string)=>groups.find(g=>g.items.some(i=>i.id===pageId));
