@@ -20,7 +20,7 @@ import {validateTeacherAccount,type TeacherAccount} from '@/client/teacher-accou
 import {CMS_FORMS} from '@/client/cms-fields.mjs';
 import {MobileBottomNav,MobileTopActions,MoreSheet} from './MobileShell';
 import {WEBSITE_MENU,getWebsiteTarget} from '@/client/reference-website-nav.mjs';
-import {ADMIN_ONLY_TEACHER_PAGES,HIDDEN_TEACHER_PAGES,STUDENT_GROUPS,groupIn,teacherGroupsFor,type TeacherAccess} from './portal-nav-groups';
+import {ADMIN_ONLY_TEACHER_PAGES,HIDDEN_STUDENT_PAGES,HIDDEN_TEACHER_PAGES,STUDENT_GROUPS,groupIn,teacherGroupsFor,type TeacherAccess} from './portal-nav-groups';
 import {StaffAccounts} from './StaffAccounts';
 import {PortalNavHub} from './PortalNavHub';
 import './portal-nav-hub.css';
@@ -271,7 +271,7 @@ export function PortalClient(){
    </PortalScreenSlot></main></div>
   {signOutFailed&&<div className="signout-failed" role="alert"><span>You are still signed in. Check your internet connection and try again.</span><button type="button" onClick={()=>void logout()}>Sign out again</button><button type="button" aria-label="Close message" onClick={()=>setSignOutFailed(false)}>×</button></div>}
   {mobile&&<MobileBottomNav role={user.role} tab={tab||pages[0].id} moreOpen={more} onNavigate={id=>{setMore(false);changeTab(id);}} onMore={()=>setMore(m=>!m)}/>}
-  {mobile&&more&&<MoreSheet role={user.role} pages={user.role==='teacher'?pages.filter(p=>!HIDDEN_TEACHER_PAGES.includes(p.id)&&!(isStaff&&ADMIN_ONLY_TEACHER_PAGES.includes(p.id))):pages} groupOf={navCategory} tab={tab} onNavigate={changeTab} onClose={()=>setMore(false)} onLogout={()=>{setMore(false);void logout();}}
+  {mobile&&more&&<MoreSheet role={user.role} pages={user.role==='teacher'?pages.filter(p=>!HIDDEN_TEACHER_PAGES.includes(p.id)&&!(isStaff&&ADMIN_ONLY_TEACHER_PAGES.includes(p.id))):pages.filter(p=>!HIDDEN_STUDENT_PAGES.includes(p.id))} groupOf={navCategory} tab={tab} onNavigate={changeTab} onClose={()=>setMore(false)} onLogout={()=>{setMore(false);void logout();}}
    onWebsite={user.role==='teacher'?()=>navigateWebsite('website-overview-all-published-pages'):undefined}
    onOpenStudent={user.role==='teacher'?id=>{try{sessionStorage.setItem('v4.openStudent',id);}catch{}window.dispatchEvent(new CustomEvent('educentre:open-student',{detail:id}));changeTab('idcards');}:undefined}/>}
  </div>;

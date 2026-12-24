@@ -20,6 +20,9 @@ export const TEACHER_GROUPS:NavGroup[]=[
  * Their pages, routes and data stay: links from other pages (Overview shortcuts, Today panel, ID scan links, the phone alerts bell) still open them.
  * Kept here so they can be reviewed later: ID cards & QR, Attendance, Alerts & follow-up. */
 export const HIDDEN_TEACHER_PAGES:readonly string[]=['idcards','attendance','alerts'];
+/** Student pages taken out of the Student menu (owner 2026-12-24: hide My attendance, like the teacher side).
+ * The page and its data stay: an absence alert still opens it. */
+export const HIDDEN_STUDENT_PAGES:readonly string[]=['attendance'];
 /** Pages only an admin teacher sees; the server refuses their data to staff accounts too (src/server/staff-access.mjs). */
 export const ADMIN_ONLY_TEACHER_PAGES:readonly string[]=['ledger','verify-payments','plans','fees','finance','expenses','audit'];
 export type TeacherAccess='admin'|'staff';
@@ -36,7 +39,7 @@ export const STUDENT_GROUPS:NavGroup[]=[
   {id:'subjects',hint:'Subjects, chapters and how far the class has gone'},{id:'materials',hint:'Notes and files from your teacher'},{id:'announcements',hint:'Notices for your batch'}]},
  {id:'exams',label:'Exams & results',icon:'exams',intro:'Exams, homework, results and practice.',items:[
   {id:'exams',hint:'Upcoming and past exams'},{id:'results',hint:'Your marks and rank'},{id:'assignments',hint:'Homework to submit'},
-  {id:'progress',hint:'How you are doing over time'},{id:'selfexams',hint:'Practice tests you can take yourself'},{id:'attendance',hint:'Days present and absent'}]},
+  {id:'progress',hint:'How you are doing over time'},{id:'selfexams',hint:'Practice tests you can take yourself'}]},
  {id:'fees',label:'Fees',icon:'finance',intro:'What you owe, what you paid and your statement.',items:[
   {id:'dues',hint:'Fees still to pay, and pay online'},{id:'payments',hint:'Payments and receipts'},{id:'billing',hint:'Month by month statement'}]},
  {id:'me',label:'My account',icon:'profile',intro:'Your profile, admission form, ID card and messages.',items:[
