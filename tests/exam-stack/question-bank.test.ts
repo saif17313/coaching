@@ -39,7 +39,7 @@ function part(n: number) {
 async function bankWithTree() {
   const db = new FakeDb();
   db.unique = { qb_classes: [["name"]], qb_subjects: [["class_id", "name"]], qb_chapters: [["subject_id", "name"]], qb_topics: [["chapter_id", "name"]] };
-  const cls = await saveTaxonomyNode(db, { level: "class", name: "একাদশ-দ্বাদশ (HSC)" });
+  const cls = await saveTaxonomyNode(db, { level: "class", name: "নবম-দশম (SSC)" });
   const sub = await saveTaxonomyNode(db, { level: "subject", parentId: cls.id, name: "পদার্থবিজ্ঞান ১ম পত্র" });
   const ch = await saveTaxonomyNode(db, { level: "chapter", parentId: sub.id, name: "ভেক্টর", chapterNo: 2 });
   const tp = await saveTaxonomyNode(db, { level: "topic", parentId: ch.id, name: "ডট গুণন" });

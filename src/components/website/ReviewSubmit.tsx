@@ -18,7 +18,7 @@ export function ReviewSubmit({compact=false,showAllLink=true}:{compact?:boolean;
  function open(){started.current=Date.now();setError('');dialog.current?.showModal();}
  const valid=f.author.trim().length>=2&&f.rating>0&&f.body.trim().length>=20;
  async function submit(e:FormEvent){e.preventDefault();if(busy)return;if(!valid){setError(MESSAGES.INVALID_REVIEW);return;}setBusy(true);setError('');
-  // Batch and achievement are shown together under the name, e.g. “HSC Batch 2025 | BUET CSE”.
+  // Batch and achievement are shown together under the name, e.g. “SSC Batch 2027 | GPA 5.00”.
   const context=[f.batch.trim().slice(0,40),f.achievement.trim().slice(0,38)].filter(Boolean).join(' | ');
   try{const r=await fetch('/api/v1/public/reviews',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','x-musa-ui':'1'},
     body:JSON.stringify({author:f.author,relationship:f.role,studentContext:context,rating:f.rating,title:'',body:f.body,contact:'',website:f.website,startedAt:started.current})});
@@ -43,8 +43,8 @@ export function ReviewSubmit({compact=false,showAllLink=true}:{compact?:boolean;
     <label className="rs-field"><span>FULL NAME</span><input value={f.author} maxLength={80} autoComplete="name" placeholder="e.g. Adib Hasan" required onChange={e=>set('author',e.target.value)}/></label>
     <label className="rs-field"><span>REVIEW MESSAGE</span><textarea value={f.body} maxLength={800} rows={4} placeholder="Write your honest review here..." required onChange={e=>set('body',e.target.value)}/><small>{f.body.trim().length<20?`At least 20 characters (${f.body.trim().length}/20)`:`${f.body.length}/800`}</small></label>
     <div className="rs-row">
-     <label className="rs-field"><span>BATCH</span><input value={f.batch} maxLength={40} placeholder="e.g. HSC Batch 2025" onChange={e=>set('batch',e.target.value)}/></label>
-     <label className="rs-field"><span>ACHIEVEMENT (OPTIONAL)</span><input value={f.achievement} maxLength={38} placeholder="e.g. BUET CSE / board A+" onChange={e=>set('achievement',e.target.value)}/></label>
+     <label className="rs-field"><span>BATCH</span><input value={f.batch} maxLength={40} placeholder="e.g. SSC Batch 2027" onChange={e=>set('batch',e.target.value)}/></label>
+     <label className="rs-field"><span>ACHIEVEMENT (OPTIONAL)</span><input value={f.achievement} maxLength={38} placeholder="e.g. SSC GPA 5.00 / board A+" onChange={e=>set('achievement',e.target.value)}/></label>
     </div>
     <label className="rs-hp" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={f.website} onChange={e=>set('website',e.target.value)}/></label>
     {error&&<p className="rs-error" role="alert">{error}</p>}

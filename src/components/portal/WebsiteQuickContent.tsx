@@ -135,9 +135,9 @@ function StudentForm({onDone}:{onDone:()=>void}){
    return done(r.published&&home,'The student',r.published?'Home':r.pageTitle);})){setF(blank());setPhoto(null);onDone();}}}>
   <div className="wq-two"><label className="wq-field">Student name *<input required maxLength={160} value={f.name} onChange={e=>setF({...f,name:e.target.value})}/></label>
    <label className="wq-field">Result / achievement *<input required maxLength={1000} value={f.achievement} placeholder="e.g. GPA 5.00, Higher Math A+" onChange={e=>setF({...f,achievement:e.target.value})}/></label></div>
-  <div className="wq-three"><label className="wq-field">Exam<input maxLength={160} list="wq-exams" value={f.examType} onChange={e=>setF({...f,examType:e.target.value})}/><datalist id="wq-exams">{['SSC','HSC','JSC','Admission','Olympiad','Board scholarship'].map(x=><option key={x} value={x}/>)}</datalist></label>
+  <div className="wq-three"><label className="wq-field">Exam<input maxLength={160} list="wq-exams" value={f.examType} onChange={e=>setF({...f,examType:e.target.value})}/><datalist id="wq-exams">{['SSC','JSC','Olympiad','Board scholarship'].map(x=><option key={x} value={x}/>)}</datalist></label>
    <label className="wq-field">Year<input maxLength={160} inputMode="numeric" value={f.year} onChange={e=>setF({...f,year:e.target.value})}/></label>
-   <label className="wq-field">School / college<input maxLength={160} value={f.institution} onChange={e=>setF({...f,institution:e.target.value})}/></label></div>
+   <label className="wq-field">School<input maxLength={160} value={f.institution} onChange={e=>setF({...f,institution:e.target.value})}/></label></div>
   <label className="wq-field">Wall of Fame period (home page)<input maxLength={160} list="wq-periods" value={f.period} placeholder={periods[0]?`e.g. ${periods[0]} — leave empty to skip`:'e.g. SSC 2026 — leave empty to skip'} onChange={e=>setF({...f,period:e.target.value})}/><datalist id="wq-periods">{periods.map(x=><option key={x} value={x}/>)}</datalist><small>Pick an existing period or type a new one.</small></label>
   <label className="wq-check"><input type="checkbox" checked={f.carousel} onChange={e=>setF({...f,carousel:e.target.checked})}/>Also show in the home page success carousel</label>
   <Photo onFile={setPhoto}/>

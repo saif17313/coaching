@@ -9,7 +9,7 @@ const MEDIA_ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9
 const text=(v:unknown)=>typeof v==='string'?v.trim():'';
 const stepFor=(at:number,active:number,total:number)=>((at-active+total+Math.floor(total/2))%total)-Math.floor(total/2);
 const initials=(n:string)=>n.split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase()||'★';
-/** Published result record → card. The highlight is the achievement (e.g. "BUET merit 112", "HSC GPA 5.00"). */
+/** Published result record → card. The highlight is the achievement (e.g. "SSC GPA 5.00", "Board scholarship"). */
 function storyOf(item:SiteItem){
  const m=item.metadata??{};
  return {id:item.id,name:item.title.replace(/^\[SAMPLE\] /,''),highlight:text(m.achievement)||item.description.split('\n')[0],detail:text(m.achievement)?item.description:'',
