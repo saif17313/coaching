@@ -540,7 +540,35 @@ export function findColumns(ink: Uint8Array, W: number, H: number): [number, num
     out[i] = [s, cut];
     out[i + 1] = [cut + 1, nx[1]];
   }
-  return out.filter(([s, e]) => e - s >= 0.15 * W);
+  // options spread along the line can leave a blank channel down the page before the last option
+  // (ঘ, or (c) (d) on a book page): that option column is too narrow to be a column of its own, and
+  // dropped it would be cut off every question. It joins the column it sits closer to: the one on
+  // its left, unless the gap to the right is the smaller (a column's own number gutter).
+  return joinNarrow(out, ink, W, H, 0.15 * W);
+}
+
+/** Narrow segments (narrower than `min`) that print on several lines join their nearer neighbour. */
+export function joinNarrow(segs: Run[], ink: Uint8Array, W: number, H: number, min: number): Run[] {
+  const out = segs.map(([s, e]) => [s, e] as Run);
+  const lineCount = ([s, e]: Run) => {
+    const on: boolean[] = new Array(H).fill(false);
+    for (let y = 0; y < H; y++) for (let x = s; x < e && !on[y]; x++) if (ink[y * W + x]) on[y] = true;
+    return runs(on).filter(([p, q]) => q - p >= 0.004 * H).length;
+  };
+  for (;;) {
+    const i = out.findIndex(([s, e]) => e - s < min);
+    if (i < 0 || out.length < 2) break;
+    const gl = i > 0 ? out[i][0] - out[i - 1][1] : Infinity;
+    const gr = i + 1 < out.length ? out[i + 1][0] - out[i][1] : Infinity;
+    // stray marks (a page number, a punch hole) are not an option column: they stay out
+    if (lineCount(out[i]) < 3) {
+      out.splice(i, 1);
+      continue;
+    }
+    if (gl <= gr) out.splice(i - 1, 2, [out[i - 1][0], out[i][1]]);
+    else out.splice(i, 2, [out[i][0], out[i + 1][1]]);
+  }
+  return out.filter(([s, e]) => e - s >= min);
 }
 
 function bodyRange(ink: Uint8Array, W: number, H: number, cols: Run[]): Run {
