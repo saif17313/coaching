@@ -402,6 +402,14 @@ export function cropGray(page: GrayBuf, box: Box, eraseNumber: boolean, findOpts
     fill(c, 0, 0, Math.round(numberW), c.h);
     fill(raw, 0, 0, Math.round(numberW), c.h);
   }
+  // the column's rule caught at the box's side edge: a thin upright line down most of the crop
+  wipeSideRules(c, raw);
+  // the board and year a question was set in ("[CUET 13-14; RUET 12-13]"), printed at the right
+  // end of its first lines in a book of past questions, is not part of the question
+  if (eraseNumber && findOpts && box.type === "question") {
+    const o = findOptions(c, raw, page.w, faintIsPrint(c, darkenFaint(raw))).opts;
+    if (o && o.markers.length) eraseYearTags(c, raw, Math.min(...o.markers.map((m) => m[1])), minLine);
+  }
   let segs = rowSegments(c);
   // slivers of the neighbouring line cut by the box edge are whited out
   const edge = Math.max(3, Math.round(page.w * 0.002));
@@ -509,6 +517,140 @@ export function cropGray(page: GrayBuf, box: Box, eraseNumber: boolean, findOpts
     optsGray = f.gray;
   }
   return { clean: c, raw, numberW, lineTop: line.top, lineH: line.height, opts, optsGray, bands };
+}
+
+/**
+ * White out a thin upright rule near a side edge of a crop that runs down nearly all of its height,
+ * past three lines of text or more (the line between a book's columns, caught by the box).
+ */
+export function wipeSideRules(c: GrayBuf, raw: GrayBuf) {
+  const { w, h } = c;
+  if (h < 20) return;
+  const edge = Math.max(4, Math.round(0.04 * w));
+  const tall = (x: number) => {
+    let n = 0;
+    for (let y = 0; y < h; y++) if (c.data[y * w + x] < 140) n++;
+    return n >= 0.85 * h;
+  };
+  const xs = [...Array.from({ length: edge }, (_, i) => i), ...Array.from({ length: edge }, (_, i) => w - 1 - i)].filter((x) => x >= 0 && x < w);
+  const hit = xs.filter(tall);
+  if (!hit.length) return;
+  // a rule is thin: a few columns side by side
+  for (const side of [hit.filter((x) => x < edge), hit.filter((x) => x >= w - edge)]) {
+    if (!side.length || side.length > Math.max(3, Math.round(0.012 * w))) continue;
+    // a rule runs past several lines of text; a bracket of a matrix closes just its own rows
+    const inner = side[0] < edge ? rowSegments(c, Math.max(...side) + 2, w) : rowSegments(c, 0, Math.min(...side) - 1);
+    if (inner.length < 3) continue;
+    const x0 = Math.min(...side) - 1;
+    const x1 = Math.max(...side) + 1;
+    fill(c, x0, 0, x1 - x0 + 1, h);
+    fill(raw, x0, 0, x1 - x0 + 1, h);
+  }
+}
+
+/**
+ * White out a year tag: on a text line above the options (`above`), the last group of print when it
+ * stands at the right end of the lines, after a wide blank gap (or alone on its line), and is closed
+ * by brackets at both ends. Returns whether any was erased.
+ */
+export function eraseYearTags(c: GrayBuf, raw: GrayBuf, above: number, minLine: number): boolean {
+  const { w } = c;
+  const dark = (x: number, y: number) => c.data[y * w + x] < 140;
+  /** groups of print on a line, split by gaps wider than a word space; a thin mark at the end of
+   * the line (the column's rule, a speck) is no group */
+  const groupsOf = (a: number, z: number): [number, number][] => {
+    const lh = z - a + 1;
+    const col = new Array(w).fill(false);
+    for (let y = a; y <= z; y++) for (let x = 0; x < w; x++) if (dark(x, y)) col[x] = true;
+    const gapMin = Math.max(4, Math.round(0.6 * lh));
+    const groups: [number, number][] = [];
+    let s0 = -1;
+    let last = -1;
+    for (let x = 0; x < w; x++) {
+      if (!col[x]) continue;
+      if (s0 < 0) s0 = x;
+      else if (x - last - 1 > gapMin) {
+        groups.push([s0, last]);
+        s0 = x;
+      }
+      last = x;
+    }
+    if (s0 >= 0) groups.push([s0, last]);
+    while (groups.length && groups[groups.length - 1][1] - groups[groups.length - 1][0] < Math.max(3, 0.25 * lh)) groups.pop();
+    return groups;
+  };
+  const all = rowSegments(c).filter(([a, z]) => z - a + 1 >= minLine * 0.8);
+  const lines = all.filter(([a]) => a < above);
+  if (!lines.length) return false;
+  // the right end of the print of the lines: a tag is set flush with it
+  let right = 0;
+  for (const [a, z] of all) {
+    const gs = groupsOf(a, z);
+    if (gs.length) right = Math.max(right, gs[gs.length - 1][1]);
+  }
+  let erased = false;
+  for (const [a, z] of lines) {
+    const lh = z - a + 1;
+    const groups = groupsOf(a, z);
+    if (!groups.length) continue;
+    const [g0, g1] = groups[groups.length - 1];
+    if (g1 < right - Math.max(6, 0.03 * w) || g1 - g0 > 0.45 * w) continue;
+    const before = groups.length > 1 ? groups[groups.length - 2][1] : -1;
+    if (before >= 0 ? g0 - before < 1.2 * lh : g0 < 0.4 * w) continue;
+    // a bracket at each end ("[" … "]"): a thin upright stroke as tall as all the print of the tag;
+    // a digit or letter at the end of a formula ("c > 0") is round, dotted or shorter than its neighbours
+    let gt = z + 1;
+    let gb = a - 1;
+    for (let y = a; y <= z; y++)
+      for (let x = g0; x <= g1; x++)
+        if (dark(x, y)) {
+          gt = Math.min(gt, y);
+          gb = Math.max(gb, y);
+          break;
+        }
+    /** the bottom row of a bracket's stroke, or -1 when the end is no bracket */
+    const bracket = (edge: number, dir: 1 | -1): number => {
+      const xs = [edge, edge + dir, edge + 2 * dir];
+      let top = z + 1;
+      let bot = a - 1;
+      for (let y = a; y <= z; y++)
+        if (xs.some((x) => dark(x, y))) {
+          top = Math.min(top, y);
+          bot = Math.max(bot, y);
+        }
+      if (bot - top + 1 < 0.5 * lh || top > gt + 1 || bot < gb - 1) return -1;
+      let miss = 0;
+      for (let y = top; y <= bot; y++) if (!xs.some((x) => dark(x, y))) miss++;
+      if (miss > 2) return -1;
+      // the stroke is thin in its middle, the ticks reach in at its ends
+      const reach = (y: number) => {
+        let x = edge;
+        while (x !== edge + dir * 12 && !dark(x, y)) x += dir;
+        let n = 0;
+        while (n < 12 && dark(x + n * dir, y)) n++;
+        return n;
+      };
+      const h = bot - top + 1;
+      const mid = [Math.round(top + 0.35 * h), Math.round(top + 0.5 * h), Math.round(top + 0.65 * h)].map(reach);
+      return Math.max(...mid) <= Math.max(3, 0.2 * lh) ? bot : -1;
+    };
+    const bl = bracket(g0, 1);
+    const br = bracket(g1, -1);
+    if (bl < 0 || br < 0) continue;
+    // brackets reach below the baseline of the letters and digits inside them (a semicolon's tail
+    // or a comma is too small to count)
+    let inner = a - 1;
+    for (let y = a; y <= z; y++) {
+      let n = 0;
+      for (let x = g0 + 5; x <= g1 - 5; x++) if (dark(x, y)) n++;
+      if (n >= Math.max(4, 0.004 * w + 3)) inner = y;
+    }
+    if (inner > Math.min(bl, br) - 2) continue;
+    fill(c, Math.max(0, g0 - 2), Math.max(0, a - 2), g1 - g0 + 5, lh + 4);
+    fill(raw, Math.max(0, g0 - 2), Math.max(0, a - 2), g1 - g0 + 5, lh + 4);
+    erased = true;
+  }
+  return erased;
 }
 
 /** Union of two sets of row runs, merged where they touch or overlap. */
