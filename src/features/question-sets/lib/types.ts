@@ -24,6 +24,8 @@ export interface Box {
   answer?: Answer;
   /** for a creative question's paper: a picture printed before a question's number, which goes with that next question */
   cqNext?: boolean;
+  /** a continuation the teacher marked as the options (ক খ গ ঘ) of the question before it */
+  role?: "options";
 }
 
 export interface PageDoc {

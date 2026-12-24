@@ -1,10 +1,10 @@
 "use client";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowRight, CheckCircle2, Combine, Crop, FileUp, Loader2, MousePointer2, PlusSquare, RefreshCw, Scissors, SplitSquareVertical, Trash2, type LucideIcon } from "lucide-react";
-import { BOX_COLORS, BoxEditor, type BoxLabel } from "./BoxEditor";
+import { BoxEditor, asKind, kindColor, kindOf, type BoxKind, type BoxLabel } from "./BoxEditor";
 import { CornerEditor } from "./CornerEditor";
 import { Btn, Card, Check, ConfirmDialog, Field, Notice, Pill, Segmented, SelectField, StatusChip, Tabs, cx, inputCls } from "./ui";
-import { applyCq, applySolutions, autoHeadY, detectOnCanvas, flattenCanvas, loadFileAsCanvases, looksLikeCq, newId, orderBoxes, pageCorners, pageText, resetBoxes, straighten } from "../lib/image";
+import { applyCq, applySolutions, autoHeadY, cropBox, detectOnCanvas, flattenCanvas, loadFileAsCanvases, looksLikeCq, newId, orderBoxes, pageCorners, pageText, resetBoxes, splitPoint, straighten } from "../lib/image";
 import type { Quad } from "../lib/flatten";
 import type { Box, PageDoc } from "../lib/types";
 import { toBn } from "../lib/layout";
@@ -33,9 +33,13 @@ interface Props {
   onCrop: () => void;
 }
 
-const TYPE_LABEL: Record<Box["type"], string> = { question: "প্রশ্ন", stimulus: "উদ্দীপক", continuation: "আগের প্রশ্নের বাকি অংশ" };
+const KIND_LABEL: Record<BoxKind, string> = { question: "প্রশ্ন", stimulus: "উদ্দীপক", options: "অপশন (ক খ গ ঘ)", continuation: "আগের প্রশ্নের বাকি অংশ" };
+/** an MCQ is built of up to three boxes: its উদ্দীপক, the question, and its options; a box can also be the rest of a question cut by a column or page */
+const MCQ_KINDS: BoxKind[] = ["question", "stimulus", "options", "continuation"];
+/** what a drag on the page draws: the three parts of an MCQ */
+const DRAW_KINDS: BoxKind[] = ["stimulus", "question", "options"];
 /** a creative question is one box (stem, picture and ক–ঘ together), so it has no separate উদ্দীপক */
-const CQ_TYPES: Box["type"][] = ["question", "continuation"];
+const CQ_KINDS: BoxKind[] = ["question", "continuation"];
 
 /** Copies of the pages (so state is not changed in place) with the boxes laid out for the question type. */
 function layOut(pages: PageDoc[], cq: boolean, only?: Set<string>): { pages: PageDoc[]; note: string | null } {
@@ -68,7 +72,8 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
   const [solutionNote, setSolutionNote] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
-  const [drawMode, setDrawMode] = useState(false);
+  const [drawAs, setDrawAs] = useState<BoxKind | null>(null);
+  const [noOpts, setNoOpts] = useState<Set<string>>(new Set());
   const [expected, setExpected] = useState<string>("");
   const [dragOver, setDragOver] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -199,16 +204,48 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
     let st = 0;
     for (const p of pages) {
       for (const b of orderBoxes(p)) {
-        if (b.type === "question") labels[b.id] = { text: toBn(++q) };
+        if (b.type === "question") labels[b.id] = { text: toBn(++q), bad: noOpts.has(b.id) };
         else if (b.type === "stimulus") {
           st++;
           labels[b.id] = { text: `উদ্দীপক→${toBn(b.groupSize)}` };
         } else if (b.cqNext) labels[b.id] = { text: `${toBn(q + 1)} এর চিত্র` };
+        else if (b.role === "options") labels[b.id] = { text: q ? `${toBn(q)} এর অপশন` : "অপশন", bad: !q };
         else labels[b.id] = { text: q ? `${toBn(q)} এর বাকি` : "বাকি অংশ", bad: !q };
       }
     }
     return { labels, counts: { q, st } };
-  }, [pages]);
+  }, [pages, noOpts]);
+
+  // questions of this page whose ক খ গ ঘ cannot be found (looked for a moment after the boxes stop
+  // changing): their numbers turn black, so the teacher knows which to fix. A question followed by
+  // an options box or the rest of it is left alone: its options are found once the parts are joined.
+  useEffect(() => {
+    if (!page || meta.qtype === "CQ") {
+      setNoOpts(new Set());
+      return;
+    }
+    let stop = false;
+    const t = setTimeout(async () => {
+      const order = orderBoxes(page);
+      const miss = new Set<string>();
+      for (let i = 0; i < order.length; i++) {
+        const b = order[i];
+        if (stop) return;
+        if (b.type !== "question" || order[i + 1]?.type === "continuation") continue;
+        try {
+          if (!cropBox(page, b, true, true).opts) miss.add(b.id);
+        } catch {
+          // a box off the page is checked again once it is moved back
+        }
+        if (i % 4 === 3) await new Promise((r) => setTimeout(r, 0));
+      }
+      if (!stop) setNoOpts(miss);
+    }, 600);
+    return () => {
+      stop = true;
+      clearTimeout(t);
+    };
+  }, [page, meta.qtype]);
 
   const sel = page?.boxes.find((b) => b.id === selected) || null;
   const ordered = page ? orderBoxes(page) : [];
@@ -221,7 +258,8 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
   }, [sel, page, setPages]);
   const splitSel = () => {
     if (!sel) return;
-    const h1 = Math.round(sel.h / 2);
+    // at the blank gap between lines nearest the middle, so no line of print is cut in two
+    const h1 = Math.max(10, Math.min(sel.h - 10, splitPoint(page, sel) - Math.round(sel.y)));
     const a: Box = { ...sel, h: h1 };
     const b: Box = { ...sel, id: newId("box"), y: sel.y + h1, h: sel.h - h1, numx: null };
     setBoxes(page.boxes.flatMap((x) => (x.id === sel.id ? [a, b] : [x])));
@@ -236,6 +274,18 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
     const m: Box = { ...sel, x, y, w: Math.max(sel.x + sel.w, nx.x + nx.w) - x, h: Math.max(sel.y + sel.h, nx.y + nx.h) - y };
     setBoxes(page.boxes.filter((b) => b.id !== nx.id).map((b) => (b.id === sel.id ? m : b)));
   };
+  /** Join the selected box into the one before it (that box keeps its kind). */
+  const mergePrev = () => {
+    if (!sel) return;
+    const i = ordered.findIndex((b) => b.id === sel.id);
+    const pv = ordered[i - 1];
+    if (!pv) return;
+    const x = Math.min(sel.x, pv.x);
+    const y = Math.min(sel.y, pv.y);
+    const m: Box = { ...pv, x, y, w: Math.max(sel.x + sel.w, pv.x + pv.w) - x, h: Math.max(sel.y + sel.h, pv.y + pv.h) - y };
+    setBoxes(page.boxes.filter((b) => b.id !== sel.id).map((b) => (b.id === pv.id ? m : b)));
+    setSelected(pv.id);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -249,7 +299,7 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
       }
       if (e.key === "Escape") {
         setSelected(null);
-        setDrawMode(false);
+        setDrawAs(null);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -257,7 +307,8 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
   }, [sel, deleteSel]);
 
   const isCq = meta.qtype === "CQ";
-  const boxTypes = isCq ? CQ_TYPES : (Object.keys(TYPE_LABEL) as Box["type"][]);
+  const boxKinds = isCq ? CQ_KINDS : MCQ_KINDS;
+  const drawKinds: BoxKind[] = isCq ? ["question"] : DRAW_KINDS;
   const expN = Number(expected) || 0;
   const mismatch = expN > 0 && expN !== counts.q;
 
@@ -385,9 +436,18 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
               </Notice>
             )}
             <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-              <Btn variant={drawMode ? "primary" : "secondary"} icon={drawMode ? MousePointer2 : PlusSquare} aria-pressed={drawMode} onClick={() => setDrawMode((d) => !d)}>
-                {drawMode ? "আঁকা শেষ" : "নতুন বক্স আঁকো"}
-              </Btn>
+              {drawAs ? (
+                <Btn variant="primary" icon={MousePointer2} aria-pressed onClick={() => setDrawAs(null)}>
+                  {KIND_LABEL[drawAs]} আঁকা শেষ
+                </Btn>
+              ) : (
+                drawKinds.map((k) => (
+                  <Btn key={k} icon={PlusSquare} onClick={() => setDrawAs(k)}>
+                    <span className="h-3 w-3 shrink-0 rounded-sm" style={{ backgroundColor: kindColor(k) }} aria-hidden />
+                    {isCq ? "নতুন বক্স" : k === "options" ? "অপশন" : KIND_LABEL[k]} আঁকো
+                  </Btn>
+                ))
+              )}
               <Btn variant="primary" icon={Scissors} onClick={onCrop} disabled={!counts.q} className="ml-auto">
                 কাটো ও উত্তর দাও
                 <ArrowRight className="h-5 w-5" aria-hidden />
@@ -427,10 +487,10 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
                   page={page}
                   labels={labels}
                   selectedId={selected}
-                  drawMode={drawMode}
+                  drawAs={drawAs}
                   onSelect={setSelected}
                   onChange={setBoxes}
-                  onDrawn={() => setDrawMode(false)}
+                  onDrawn={() => setDrawAs(null)}
                 />
               </div>
               <aside className="space-y-3 xl:sticky xl:top-4 xl:self-start">
@@ -439,22 +499,22 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
                     <div className="space-y-4">
                       <p className="text-base font-bold text-text">বাছাই করা বক্স: {labels[sel.id]?.text}</p>
                       <div role="radiogroup" aria-label="বক্সের ধরন" className="grid gap-2">
-                        {boxTypes.map((t) => {
-                          const on = sel.type === t;
+                        {boxKinds.map((t) => {
+                          const on = kindOf(sel) === t;
                           return (
                             <button
                               key={t}
                               type="button"
                               role="radio"
                               aria-checked={on}
-                              onClick={() => patchSel((b) => ({ ...b, type: t, cqNext: t === "continuation" ? b.cqNext : undefined, headY: t === "stimulus" ? (b.headY ?? autoHeadY(page, b)) : b.headY }))}
+                              onClick={() => patchSel((b) => ({ ...b, ...asKind(t), cqNext: t === "continuation" ? b.cqNext : undefined, headY: t === "stimulus" ? (b.headY ?? autoHeadY(page, b)) : b.headY }))}
                               className={cx(
                                 "flex min-h-12 items-center gap-3 rounded-xl border px-3 text-left text-base font-medium transition-colors duration-150 ease-out sm:min-h-10",
                                 on ? "border-primary bg-primary-soft text-primary" : "border-line-strong text-text hover:bg-sunken"
                               )}
                             >
-                              <span className="h-3 w-3 shrink-0 rounded-sm" style={{ backgroundColor: BOX_COLORS[t] }} aria-hidden />
-                              {TYPE_LABEL[t]}
+                              <span className="h-3 w-3 shrink-0 rounded-sm" style={{ backgroundColor: kindColor(t) }} aria-hidden />
+                              {KIND_LABEL[t]}
                             </button>
                           );
                         })}
@@ -487,8 +547,17 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
                           {sel.numx == null && " নম্বর খুঁজে পাওয়া যায়নি, বাঁ দিকের কিছু অংশ আপনা থেকে মোছা হবে।"}
                         </p>
                       )}
-                      <div className="grid grid-cols-3 gap-2">
+                      {kindOf(sel) === "options" && (
+                        <p className="text-sm leading-relaxed text-muted">এই বক্সের ক খ গ ঘ ঠিক আগের প্রশ্নের সাথে জোড়া লাগবে, প্রশ্ন আর অপশন মিলে একটা ছবি হবে।</p>
+                      )}
+                      {noOpts.has(sel.id) && (
+                        <Notice tone="warning" icon={AlertTriangle}>
+                          এই প্রশ্নে ক খ গ ঘ খুঁজে পাওয়া যায়নি। বক্সটা বড় করে অপশনগুলো ভেতরে আনো, বা অপশনের উপর &ldquo;অপশন আঁকো&rdquo; দিয়ে আলাদা বক্স দাও।
+                        </Notice>
+                      )}
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                         <ToolBtn onClick={splitSel} icon={SplitSquareVertical} label="ভাগ করো" />
+                        <ToolBtn onClick={mergePrev} icon={Combine} label="আগেরটার সাথে জোড়ো" />
                         <ToolBtn onClick={mergeNext} icon={Combine} label="পরেরটার সাথে জোড়ো" />
                         <ToolBtn onClick={deleteSel} icon={Trash2} label="মুছে ফেলো" danger />
                       </div>
@@ -497,18 +566,20 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
                     <div className="space-y-2 text-[15px] leading-relaxed text-muted">
                       <p className="text-base font-bold text-text">কীভাবে ঠিক করবে</p>
                       <p>বক্সে চেপে বাছাই করো। ভেতরে টেনে সরাও, কোণার সাদা চৌকো টেনে বড়-ছোট করো।</p>
-                      <p>কোনো প্রশ্ন বাদ পড়লে &ldquo;নতুন বক্স আঁকো&rdquo; চেপে টেনে বক্স বানাও।</p>
+                      <p>যেটা ভুল কেটেছে শুধু সেটা ঠিক করো। দরকার হলে &ldquo;উদ্দীপক আঁকো&rdquo;, &ldquo;প্রশ্ন আঁকো&rdquo; বা &ldquo;অপশন আঁকো&rdquo; চেপে পাতার উপর টেনে বক্স বানাও। উদ্দীপক পরের প্রশ্নগুলোর সাথে, আর অপশন আগের প্রশ্নের সাথে জোড়া লাগবে।</p>
+                      {noOpts.size > 0 && <p className="font-medium text-danger-ink">কালো নম্বরের {toBn(noOpts.size)}টা প্রশ্নে ক খ গ ঘ খুঁজে পাওয়া যায়নি, ওগুলো আগে দেখো।</p>}
                       <p>কিবোর্ডের Delete চাপলে বাছাই করা বক্স মুছবে।</p>
                     </div>
                   )}
                 </Card>
                 <Card className="space-y-2 p-4 text-[15px] leading-relaxed text-muted">
                   <p className="text-base font-bold text-text">রঙের মানে</p>
-                  {boxTypes.map((t) => (
+                  {boxKinds.map((t) => (
                     <p key={t} className="flex items-center gap-2">
-                      <span className={cx("h-3 w-6 shrink-0 rounded-sm", t === "continuation" && "opacity-70")} style={{ backgroundColor: BOX_COLORS[t] }} aria-hidden />
-                      {TYPE_LABEL[t]}
+                      <span className={cx("h-3 w-6 shrink-0 rounded-sm", t === "continuation" && "opacity-70")} style={{ backgroundColor: kindColor(t) }} aria-hidden />
+                      {KIND_LABEL[t]}
                       {t === "stimulus" && " (→ কয়টা প্রশ্নের)"}
+                      {t === "options" && " (আগের প্রশ্নের)"}
                       {t === "continuation" && " (অন্য কলামে চলে গেলে, ড্যাশ দাগ)"}
                     </p>
                   ))}

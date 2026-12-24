@@ -17,6 +17,19 @@ export const BOX_COLORS: Record<Box["type"], string> = {
   continuation: "#7c3aed",
 };
 
+/** The options (ক খ গ ঘ) of a question, drawn as a box of their own: green. */
+export const OPTIONS_COLOR = "#16a34a";
+
+/** What the teacher can draw or set a box as. "options" is a continuation that holds the question's ক খ গ ঘ. */
+export type BoxKind = Box["type"] | "options";
+
+export const kindOf = (b: Box): BoxKind => (b.type === "continuation" && b.role === "options" ? "options" : b.type);
+export const colorOf = (b: Box) => (kindOf(b) === "options" ? OPTIONS_COLOR : BOX_COLORS[b.type]);
+export const kindColor = (k: BoxKind) => (k === "options" ? OPTIONS_COLOR : BOX_COLORS[k]);
+
+/** A box's fields for a kind (type and role). */
+export const asKind = (k: BoxKind): Pick<Box, "type" | "role"> => (k === "options" ? { type: "continuation", role: "options" } : { type: k, role: undefined });
+
 export interface BoxLabel {
   text: string;
   bad?: boolean;
@@ -26,13 +39,15 @@ interface Props {
   page: PageDoc;
   labels: Record<string, BoxLabel>;
   selectedId: string | null;
-  drawMode: boolean;
+  /** the kind of box a drag on the page draws, or null when the page is not in drawing mode */
+  drawAs: BoxKind | null;
   onSelect: (id: string | null) => void;
   onChange: (boxes: Box[]) => void;
   onDrawn: () => void;
 }
 
-export function BoxEditor({ page, labels, selectedId, drawMode, onSelect, onChange, onDrawn }: Props) {
+export function BoxEditor({ page, labels, selectedId, drawAs, onSelect, onChange, onDrawn }: Props) {
+  const drawMode = drawAs != null;
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
   const W = page.canvas.width;
@@ -58,7 +73,7 @@ export function BoxEditor({ page, labels, selectedId, drawMode, onSelect, onChan
     svgRef.current?.setPointerCapture(e.pointerId);
     if (kind === "bg") {
       if (drawMode) {
-        const nb: Box = { id: newId("box"), x: p.x, y: p.y, w: 1, h: 1, type: "question", numx: null, groupSize: 2, col: 0 };
+        const nb: Box = { id: newId("box"), x: p.x, y: p.y, w: 1, h: 1, ...asKind(drawAs ?? "question"), numx: null, groupSize: 2, col: 0 };
         onChange([...page.boxes, nb]);
         onSelect(nb.id);
         drag.current = { kind: "draw", id: nb.id, sx: p.x, sy: p.y };
@@ -153,7 +168,7 @@ export function BoxEditor({ page, labels, selectedId, drawMode, onSelect, onChan
       >
         {page.boxes.map((b) => {
           const sel = b.id === selectedId;
-          const col = BOX_COLORS[b.type];
+          const col = colorOf(b);
           const lab = labels[b.id];
           const fs = Math.max(22, W * 0.014);
           return (
@@ -167,7 +182,7 @@ export function BoxEditor({ page, labels, selectedId, drawMode, onSelect, onChan
                 fillOpacity={sel ? 0.12 : 0.05}
                 stroke={col}
                 strokeWidth={sel ? sw * 2 : sw}
-                strokeDasharray={b.type === "continuation" ? `${sw * 6} ${sw * 4}` : undefined}
+                strokeDasharray={kindOf(b) === "continuation" ? `${sw * 6} ${sw * 4}` : undefined}
                 style={{ cursor: drawMode ? "crosshair" : "move" }}
                 onPointerDown={(e) => (drawMode ? onDown(e, null, "bg") : onDown(e, b.id, "move"))}
               />
