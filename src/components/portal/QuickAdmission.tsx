@@ -8,6 +8,7 @@ import {teacherCommand} from '@/client/teacher-management.mjs';
 import {CollectionCounter} from './OfficeFinance';
 import {OneStepAdmission} from './OneStepAdmission';
 import {WebsiteApplications,prefillOf,type Application} from './WebsiteApplications';
+import {WEBSITE_ADMISSION_FORM} from '@/shared/website-admission.mjs';
 import './v4-workspace.css';
 import './office-finance.css';
 import './quick-admission.css';
@@ -54,7 +55,7 @@ export function QuickAdmission({onOpenIdCard}:{onOpenIdCard?:(studentId:string)=
   <header className="v4-head"><div><span className="portal-kicker">NEW ADMISSION · নতুন ভর্তি</span><h3 id="qa-title">Admit a new Student</h3>
    <p>Fill the form and press <b>Admit Student</b>. The Student ID, batch, admission fee and any payment are done together.</p></div></header>
   {collectFor?<div className="qa-step"><CollectionCounter initialStudentId={collectFor} onDone={()=>{setCollectFor(null);refresh();}}/><button type="button" className="portal-secondary" onClick={()=>setCollectFor(null)}>← Back to admission</button></div>
-   :<><WebsiteApplications version={appsVersion} onAdmit={a=>{setApp(a);setAppNote(`From the website: ${a.studentName}. Check the details with the guardian, then press Admit Student.`);window.setTimeout(()=>document.getElementById('osa-from-app')?.scrollIntoView({behavior:'smooth',block:'start'}),50);}}/>
+   :<>{WEBSITE_ADMISSION_FORM&&<WebsiteApplications version={appsVersion} onAdmit={a=>{setApp(a);setAppNote(`From the website: ${a.studentName}. Check the details with the guardian, then press Admit Student.`);window.setTimeout(()=>document.getElementById('osa-from-app')?.scrollIntoView({behavior:'smooth',block:'start'}),50);}}/>}
     <div id="osa-from-app">{app&&appNote&&<p className="mgmt-hint" role="status">{appNote} <button type="button" className="portal-text-button" onClick={()=>{setApp(null);setAppNote('');}}>Clear</button></p>}
     <OneStepAdmission key={app?.id??'new'} prefill={app?prefillOf(app):undefined} onOpenIdCard={onOpenIdCard} onCollect={setCollectFor}
      onAdmitted={studentId=>{if(!app)return;const a=app;void managementCommand('admission-application-decide',{applicationId:a.id,action:'admitted',studentId})

@@ -1,4 +1,5 @@
 import Link from '@/components/common/ProgressLink';
+import {WEBSITE_ADMISSION_FORM} from '@/shared/website-admission.mjs';
 import type {ReactNode} from 'react';
 import './site-footer.css';
 
@@ -38,7 +39,7 @@ export function SiteFooter({name,mark,description,note,email,phone,explore,pages
     <div className="sf-col"><h3>{ui.footerContact??'Get in touch'}</h3><ul>
      {has('contact')&&<li><Link href="/site/contact">{ui.footerContactPage??'Contact page'}<Arrow/></Link></li>}
      {has('reviews')&&<li><Link href="/site/reviews">Student reviews<Arrow/></Link></li>}
-     <li><Link prefetch={false} href="/apply">Apply for admission<Arrow/></Link></li>
+     {WEBSITE_ADMISSION_FORM&&<li><Link prefetch={false} href="/apply">Apply for admission<Arrow/></Link></li>}
      <li><Link prefetch={false} href="/portal">{ui.portalLink??'Student / Teacher portal'}<Arrow/></Link></li>
     </ul>
      <Link prefetch={false} href="/portal" className="sf-portal-card"><span className="sf-portal-dot" aria-hidden="true"/><span><b>{ui.dashboardButton??'My dashboard'}</b><small>Results, routine and payments</small></span><Arrow/></Link>
