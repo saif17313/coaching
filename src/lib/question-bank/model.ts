@@ -25,7 +25,7 @@ export type QStatus = (typeof STATUSES)[number];
 export const STATUS_LABEL: Record<QStatus, string> = { DRAFT: "খসড়া", READY: "প্রস্তুত" };
 
 /** Tags offered on every question; teachers can type their own as well. */
-export const SUGGESTED_TAGS = ["বোর্ড", "মডেল টেস্ট", "ক্লাস টেস্ট", "ভর্তি পরীক্ষা", "গুরুত্বপূর্ণ"] as const;
+export const SUGGESTED_TAGS = ["বোর্ড", "মডেল টেস্ট", "ক্লাস টেস্ট", "গুরুত্বপূর্ণ"] as const;
 
 export const ANSWER_LETTERS = ["ক", "খ", "গ", "ঘ"] as const;
 export const CQ_LABELS = ["ক", "খ", "গ", "ঘ"] as const;

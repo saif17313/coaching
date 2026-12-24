@@ -3,6 +3,7 @@
  * test double) so the server actions stay thin and the rules here are tested.
  * Every caller has already checked that the user is an active teacher.
  */
+import { centreTaxonomy } from "./class-scope";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { dhakaDate } from "@/lib/edu/exams";
@@ -99,13 +100,13 @@ export async function loadTaxonomy(db: Db): Promise<TaxonomyWithSubtopics> {
   // Subtopics (preset syllabus, 20261228090000): read when the table exists, otherwise the list just has none.
   const sub = await db.from("qb_subtopics").select("id, topic_id, name, sort_order");
   const subtopics = sub.error ? [] : sortNodes((sub.data ?? []).map((r: any) => ({ id: r.id, parentId: r.topic_id, name: r.name, chapterNo: null, sortOrder: Number(r.sort_order ?? 0), questionCount: 0 })));
-  return {
+  return centreTaxonomy({
     subtopics,
     classes: sortNodes((classes.data ?? []).map((r: any) => node(r, null, "class_id"))),
     subjects: sortNodes((subjects.data ?? []).map((r: any) => node(r, "class_id", "subject_id"))),
     chapters: sortNodes((chapters.data ?? []).map((r: any) => node(r, "subject_id", "chapter_id"))),
     topics: sortNodes((topics.data ?? []).map((r: any) => node(r, "chapter_id", "topic_id"))),
-  };
+  });
 }
 
 const PARENT_LEVEL: Record<TaxonomyLevel, TaxonomyLevel | null> = { class: null, subject: "class", chapter: "subject", topic: "chapter" };

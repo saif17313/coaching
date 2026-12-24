@@ -113,8 +113,8 @@ function BatchEditor({state,levels,onClose,onSaved}:{state:{id:string|null;form:
   <div className="teacher-ops-modal-head"><div><span className="portal-kicker">BATCH PROFILE</span><h3 id="batch-editor-heading">{create?'Create a batch':`Edit ${state.form.name}`}</h3></div><button type="button" className="portal-secondary" onClick={onClose} aria-label="Close batch editor">✕</button></div>
   {!create&&state.locked&&<p className="mgmt-hint">The batch code is locked because this batch already has enrollments or is past the draft stage.</p>}
   <div className="mgmt-form-grid">
-   <label>Batch name<input required minLength={1} maxLength={160} value={form.name} onChange={e=>set('name',e.target.value)} placeholder="e.g. HSC 2027 Physics Batch A"/></label>
-   <label>Batch code<input required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{1,31}" maxLength={32} value={form.code} disabled={!create&&state.locked} onChange={e=>set('code',e.target.value.toUpperCase())} placeholder="PHY-HSC27-A"/></label>
+   <label>Batch name<input required minLength={1} maxLength={160} value={form.name} onChange={e=>set('name',e.target.value)} placeholder="e.g. Class 9 Math Batch A"/></label>
+   <label>Batch code<input required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{1,31}" maxLength={32} value={form.code} disabled={!create&&state.locked} onChange={e=>set('code',e.target.value.toUpperCase())} placeholder="MATH-C9-A"/></label>
    <ClassField value={form.academicLevel} known={levels} onChange={v=>setForm(f=>({...f,academicLevel:v,subject:batchSubjectChoices(v,state.form.subject).includes(f.subject)?f.subject:''}))}/>
    <label>Subject<select value={form.subject} onChange={e=>set('subject',e.target.value)}><option value="">Choose a subject</option>{batchSubjectChoices(form.academicLevel,state.form.subject).map(s=><option key={s} value={s}>{s}{s===state.form.subject&&!batchSubjectChoices(form.academicLevel).includes(s)?' (earlier name)':''}</option>)}</select></label>
    <label>Academic session<input maxLength={80} value={form.academicSession} onChange={e=>set('academicSession',e.target.value)} placeholder="2026-27"/></label>
