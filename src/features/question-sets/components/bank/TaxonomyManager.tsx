@@ -6,6 +6,7 @@ import { Modal } from "./Modal";
 import { Btn, ConfirmDialog, EmptyState, IconBtn, Skeleton, cx, inputCls } from "../ui";
 import { deleteTaxonomyNodeAction, saveTaxonomyNodeAction } from "@/app/actions/question-bank";
 import { TAXONOMY_LABEL, chapterLabel, type Taxonomy, type TaxonomyLevel, type TaxonomyNode } from "@/lib/question-bank/model";
+import { topicLabel } from "@/shared/topic-numbers.mjs";
 import { toBn } from "../../lib/layout";
 import { toAscii } from "./QuestionEditor";
 
@@ -128,7 +129,7 @@ function NodeRow({ level, node, taxonomy, reload, depth }: { level: TaxonomyLeve
             <span className="w-12 shrink-0 sm:w-10" />
           )}
           <button type="button" disabled={!child} onClick={() => setOpen((o) => !o)} className="min-w-0 flex-1 py-2 text-left disabled:cursor-default">
-            <span className="block truncate text-base font-semibold text-text">{level === "chapter" ? chapterLabel(node) : node.name}</span>
+            <span className="block truncate text-base font-semibold text-text">{level === "chapter" ? chapterLabel(node) : level === "topic" ? topicLabel(taxonomy, node) : node.name}</span>
             <span className="block text-sm text-muted">
               {toBn(node.questionCount)}টা প্রশ্ন
               {child && childCount > 0 ? ` · ${toBn(childCount)}টা ${TAXONOMY_LABEL[child]}` : ""}

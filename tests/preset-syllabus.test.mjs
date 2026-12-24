@@ -21,6 +21,6 @@ test('only chapters and topics not yet in the syllabus are offered; subtopics sh
  assert.deepEqual(missingChapters(book,[{title:'পূর্ণসংখ্যা'}]).map(c=>c.id),['ch1']);
  const ch=matchChapter(book,'অধ্যায় ১: স্বাভাবিক সংখ্যা ও ভগ্নাংশ');
  assert.equal(missingTopics(ch,[]).length,1);assert.equal(missingTopics(ch,[{title:'১.৩ গ.সা.গু. ও ল.সা.গু.'}]).length,0);
- assert.deepEqual(subtopicsOf(ch,'১.৩ গ.সা.গু. ও ল.সা.গু.'),['গ.সা.গু.','ল.সা.গু.']);
+ assert.deepEqual(subtopicsOf(ch,'১.৩ গ.সা.গু. ও ল.সা.গু.'),['১.৩.১ গ.সা.গু.','১.৩.২ ল.সা.গু.']);
  assert.equal(chapterTitle({name:'সেট',chapterNo:7}),'অধ্যায় ৭: সেট');
 });

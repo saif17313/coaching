@@ -5,6 +5,7 @@ import { Plus, Check, X } from "lucide-react";
 import { IconBtn, cx, inputCls } from "../ui";
 import { saveTaxonomyNodeAction } from "@/app/actions/question-bank";
 import { TAXONOMY_LABEL, chapterLabel, type Taxonomy, type TaxonomyLevel, type TaxonomyNode } from "@/lib/question-bank/model";
+import { subtopicLabel, topicLabel } from "@/shared/topic-numbers.mjs";
 
 export interface PlacementValue {
   classId: string | null;
@@ -61,7 +62,7 @@ export function PlacementPicker({ taxonomy, value, onChange, onAdded, allowAdd =
         onAdded={onAdded}
         allowAdd={allowAdd}
       />
-      <Level level="topic" nodes={topics} value={value.topicId} any={forFilter ? "সব" : "নেই"} parentId={value.chapterId} disabled={!value.chapterId} onSelect={set} onAdded={onAdded} allowAdd={allowAdd} />
+      <Level level="topic" nodes={topics} labelOf={(n) => topicLabel(taxonomy, n)} value={value.topicId} any={forFilter ? "সব" : "নেই"} parentId={value.chapterId} disabled={!value.chapterId} onSelect={set} onAdded={onAdded} allowAdd={allowAdd} />
       {value.topicId && subtopics.length > 0 && (
         <div className="grid min-w-0 gap-1.5">
           <div className="flex min-h-6 items-center">
@@ -70,7 +71,7 @@ export function PlacementPicker({ taxonomy, value, onChange, onAdded, allowAdd =
           <select id={subtopicId} className={inputCls} value={value.subtopicId ?? ""} onChange={(e) => onChange({ ...value, subtopicId: e.target.value || null })}>
             <option value="">{forFilter ? "সব" : "নেই"}</option>
             {subtopics.map((s) => (
-              <option key={s.id} value={s.id}>{s.name}</option>
+              <option key={s.id} value={s.id}>{subtopicLabel(taxonomy, s)}</option>
             ))}
           </select>
         </div>
@@ -89,9 +90,12 @@ function Level({
   onSelect,
   onAdded,
   allowAdd,
+  labelOf,
 }: {
   level: TaxonomyLevel;
   nodes: TaxonomyNode[];
+  /** how an item reads in the list (topics carry their chapter number) */
+  labelOf?: (n: TaxonomyNode) => string;
   value: string | null;
   any: string;
   parentId: string | null;
@@ -168,7 +172,7 @@ function Level({
           <option value="">{any}</option>
           {nodes.map((n) => (
             <option key={n.id} value={n.id}>
-              {level === "chapter" ? chapterLabel(n) : n.name}
+              {level === "chapter" ? chapterLabel(n) : labelOf ? labelOf(n) : n.name}
               {n.questionCount ? ` (${n.questionCount.toLocaleString("bn-BD")})` : ""}
             </option>
           ))}
