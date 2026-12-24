@@ -3,6 +3,7 @@ import {allowedBrowserMutation,safeSupabaseAuthConfig} from '@/server/browser-se
 import {authAdminHeaders} from '@/server/auth-admin-headers.mjs';
 import {parseApplication} from '@/server/admission-application.mjs';
 import {rateLimited} from '@/server/public-verify';
+import {WEBSITE_ADMISSION_FORM} from '@/shared/website-admission.mjs';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
@@ -12,6 +13,7 @@ const KNOWN=new Set(['APPLICATIONS_CLOSED','TOO_MANY_APPLICATIONS','APPLICATION_
 
 /** Website admission application. Nothing is admitted here: it waits in the office's Admission → Website applications list. */
 export async function POST(request:Request){
+ if(!WEBSITE_ADMISSION_FORM)return deny(404,'NOT_AVAILABLE');
  if(!allowedBrowserMutation({method:'POST',origin:request.headers.get('origin'),url:request.url,marker:request.headers.get('x-musa-ui'),fetchSite:request.headers.get('sec-fetch-site')}))return deny(403,'CSRF_CHECK_FAILED');
  if(!/^application\/json(?:;\s*charset=utf-8)?$/i.test(request.headers.get('content-type')||''))return deny(415,'INVALID_CONTENT_TYPE');
  if(process.env.COACHING_ENABLE_MUTATION_APIS!=='enabled-after-db-verification')return deny(503,'WRITE_SERVICE_UNAVAILABLE');
