@@ -7,7 +7,7 @@ import {StudentFeeGrid} from './StudentFeeGrid';
 import './fee-change-center.css';
 
 type Batch={id:string;code:string;name:string;isArchived:boolean;academicLevel?:string};
-type Roster={students?:{id:string;fullName:string;admissionRoll?:string|null}[]};
+type Roster={students?:{studentId:string;fullName:string;admissionRoll?:string|null;enrollmentStatus?:string}[]};
 const WHAT=[
  {id:'student',title:'One Student’s fee',hint:'Discount, a set fee or no fee for chosen months, for one Student.'},
  {id:'month',title:'A whole batch, some months',hint:'Lower or switch off a month (for example Ramadan or a holiday), the exam fee and admission fee relief.'},
@@ -36,7 +36,7 @@ export function FeeChangeCenter({onNavigate}:{onNavigate:(tab:string)=>void}){
    <strong>{w.title}</strong><small>{w.hint}</small></button>)}</div>
   {what==='one-bill'&&<div className="fcc-go"><p>Open <b>Dues</b>, find the bill and choose <b>Waive</b> or <b>Adjust</b> on it.</p><button type="button" className="portal-primary" onClick={()=>onNavigate('dues')}>Open Dues</button></div>}
   {needsBatch&&<label className="fcc-pick">Batch<select value={batchId} onChange={e=>pickBatch(e.target.value)}><option value="">Choose a batch</option>{batches.map(b=><option key={b.id} value={b.id}>{b.name}{b.academicLevel?` · ${b.academicLevel}`:''}</option>)}</select></label>}
-  {what==='student'&&batchId&&<label className="fcc-pick">Student<select value={studentId} onChange={e=>setStudentId(e.target.value)}><option value="">Choose a Student</option>{(students??[]).map(s=><option key={s.id} value={s.id}>{s.fullName}{s.admissionRoll?` · ${s.admissionRoll}`:''}</option>)}</select></label>}
+  {what==='student'&&batchId&&<label className="fcc-pick">Student<select value={studentId} onChange={e=>setStudentId(e.target.value)}><option value="">Choose a Student</option>{(students??[]).filter(s=>s.enrollmentStatus!=='rejected').map(s=><option key={s.studentId} value={s.studentId}>{s.fullName}{s.admissionRoll?` · ${s.admissionRoll}`:''}</option>)}</select></label>}
   {what==='student'&&studentId&&<StudentFeeGrid key={studentId} studentId={studentId}/>}
   {what==='month'&&batchId&&<FeeAdjustPanel key={batchId} batchId={batchId}/>}
   {what==='calendar'&&batchId&&<BillingCalendar key={batchId} batchId={batchId} onHistory={()=>onNavigate('ledger')}/>}
