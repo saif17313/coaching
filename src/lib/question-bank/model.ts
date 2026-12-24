@@ -572,6 +572,11 @@ export interface Taxonomy {
   topics: TaxonomyNode[];
 }
 
+/** The list with the items under each topic (preset syllabus). Read-only; empty until 20261228090000 has run. */
+export interface TaxonomyWithSubtopics extends Taxonomy {
+  subtopics: TaxonomyNode[];
+}
+
 /** Sort order: the teacher's order, then chapter number, then name. */
 export function sortNodes(nodes: TaxonomyNode[]): TaxonomyNode[] {
   return [...nodes].sort(

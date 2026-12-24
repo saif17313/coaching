@@ -39,6 +39,7 @@ import {
   type QuestionPatch,
   type SaveItemsInput,
   type Taxonomy,
+  type TaxonomyWithSubtopics,
   type TaxonomyLevel,
   type TaxonomyNode,
   type TaxonomyNodeInput,
@@ -71,7 +72,7 @@ function dbFail(what: string, error: { message?: string; code?: string } | null)
 // How the bank is organised
 // ---------------------------------------------------------------------------
 
-export async function loadTaxonomy(db: Db): Promise<Taxonomy> {
+export async function loadTaxonomy(db: Db): Promise<TaxonomyWithSubtopics> {
   const [classes, subjects, chapters, topics, questions] = await Promise.all([
     db.from("qb_classes").select("id, name, sort_order"),
     db.from("qb_subjects").select("id, class_id, name, sort_order"),
@@ -95,7 +96,11 @@ export async function loadTaxonomy(db: Db): Promise<Taxonomy> {
     sortOrder: Number(r.sort_order ?? 0),
     questionCount: counts[countCol].get(r.id) ?? 0,
   });
+  // Subtopics (preset syllabus, 20261228090000): read when the table exists, otherwise the list just has none.
+  const sub = await db.from("qb_subtopics").select("id, topic_id, name, sort_order");
+  const subtopics = sub.error ? [] : sortNodes((sub.data ?? []).map((r: any) => ({ id: r.id, parentId: r.topic_id, name: r.name, chapterNo: null, sortOrder: Number(r.sort_order ?? 0), questionCount: 0 })));
   return {
+    subtopics,
     classes: sortNodes((classes.data ?? []).map((r: any) => node(r, null, "class_id"))),
     subjects: sortNodes((subjects.data ?? []).map((r: any) => node(r, "class_id", "subject_id"))),
     chapters: sortNodes((chapters.data ?? []).map((r: any) => node(r, "subject_id", "chapter_id"))),

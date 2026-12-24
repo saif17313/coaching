@@ -1,0 +1,14 @@
+export type PresetTopic={id:string;title:string;subtopics:string[]};
+export type PresetChapter={id:string;name:string;chapterNo:number|null;title:string;topics:PresetTopic[]};
+export type PresetBook={className:string;book:string;chapters:PresetChapter[]};
+type Node={id:string;parentId:string|null;name:string;chapterNo:number|null};
+export type ListTaxonomy={classes:Node[];subjects:Node[];chapters:Node[];topics:Node[];subtopics?:Node[]};
+export function bnNumber(n:number|string):string;
+export function bookFor(subject:{title?:string;code?:string}|null|undefined):string;
+export function listClassFor(level:unknown):string;
+export function chapterTitle(chapter:{name:string;chapterNo:number|null}):string;
+export function presetBook(taxonomy:ListTaxonomy|null|undefined,level:unknown,subject:{title?:string;code?:string}):PresetBook|null;
+export function matchChapter(book:PresetBook|null|undefined,title:string):PresetChapter|null;
+export function missingChapters(book:PresetBook|null|undefined,saved?:readonly {title:string}[]):PresetChapter[];
+export function missingTopics(chapter:PresetChapter|null|undefined,saved?:readonly {title:string}[]):PresetTopic[];
+export function subtopicsOf(chapter:PresetChapter|null|undefined,topicTitle:string):string[];

@@ -40,7 +40,8 @@ const count=async()=>(await q(`select s.name,count(distinct ch.id)::int ch,count
 const before=await count();
 assert.deepEqual(before.map(r=>[r.name,r.ch]),[['উচ্চতর গণিত',14],['সাধারণ গণিত',17]]);
 assert.equal(before.reduce((a,r)=>a+r.t,0),207);
-assert.equal((await q(`select count(*)::int n from public.qb_chapters ch where not exists(select 1 from public.qb_topics t where t.chapter_id=ch.id)`))[0].n,0);
+// (Class 6-8 chapters from 20261228090000 may have no topics yet; this checks the SSC books.)
+assert.equal((await q(`select count(*)::int n from public.qb_chapters ch join public.qb_subjects s on s.id=ch.subject_id join public.qb_classes c on c.id=s.class_id and c.name='নবম-দশম (SSC)' where not exists(select 1 from public.qb_topics t where t.chapter_id=ch.id)`))[0].n,0);
 assert.equal((await q(`select count(*)::int n from public.qb_questions`))[0].n,0,'the bank starts empty');
 await db.exec(readFileSync(join(ROOT,'supabase/migrations/20261226090400_qb_ssc_math_taxonomy.sql'),'utf8'));
 assert.deepEqual(await count(),before,'re-running the seed changes nothing');
