@@ -30,7 +30,9 @@ test('My full profile uses the admission reader independent of legacy profile an
  const detail=readFileSync(new URL('../src/components/portal/StudentAdmissionProfile.tsx',import.meta.url),'utf8');
  assert.match(experience,/\['profile','billing','dues','payments','routine'\]\.includes\(mode\)/);
  assert.match(experience,/setData\(\{\}\);setLoading\(false\)/);
- assert.match(experience,/'billing','profile'\]\.includes\(s\.id\)/);
+ // My full profile is reached from the side menu (My account), the one way between Student pages.
+ assert.match(readFileSync(new URL('../src/components/portal/portal-nav-groups.ts',import.meta.url),'utf8'),/\{id:'profile',hint:/);
+ assert.ok(!experience.includes('student-quicknav'),'no second row of shortcuts beside the side menu');
  for(const field of ['Student phone','School / college','Class / group','Academic session','Guardian phone','Not provided']) assert.ok(detail.includes(field));
  assert.match(detail,/api\/v1\/student\/admission-profile/);
 });
