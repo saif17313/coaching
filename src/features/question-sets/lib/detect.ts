@@ -28,6 +28,10 @@ export interface DetectedBlock {
   numx: number | null;
   /** option rows at the top of a column, before its first question: the end of a question from the column or page before */
   carried?: boolean;
+  /** for a question on a page that prints its answers: the option the "উত্তর:" line after it names (0 = ক … 3 = ঘ) */
+  answer?: number;
+  /** a printed answer line starts here (y): the box must not grow down into it */
+  stopAt?: number;
 }
 
 export interface DetectResult {
@@ -825,7 +829,8 @@ function detectPass(g: Gray, inkFull: Uint8Array, topCut: number | null, expecte
           const colon = comps.some((o) => o !== c2 && cc.w[o] <= 0.4 * oh && cc.h[o] <= 0.4 * oh && cc.y[o] + cc.h[o] <= cc.y[c2] && Math.abs(cc.cx[o] - cc.cx[c2]) <= Math.max(2, w_));
           const dot = !colon && w_ <= 0.4 * oh && h_ <= 0.4 * oh && h_ <= 1.8 * w_ + 2 && cc.y[c2] + h_ <= ob + Math.max(3, 0.12 * oh) && cc.cy[c2] > (ot + ob) / 2;
           // "২।" style: a dari, a thin upright bar standing on the digits' baseline
-          const dari = w_ <= 0.22 * oh && h_ >= 0.45 * oh && h_ <= 1.15 * oh && h_ >= 3 * w_ && Math.abs(cc.y[c2] + h_ - ob) <= 0.15 * oh;
+          // (a photo blurs it a little wider)
+          const dari = w_ <= 0.3 * oh && h_ >= 0.45 * oh && h_ <= 1.15 * oh && h_ >= 3 * w_ && Math.abs(cc.y[c2] + h_ - ob) <= 0.15 * oh;
           // a solid square bullet ("■ উদ্দীপকটি পড়ে...") with a speck of print noise beside it is a
           // stimulus heading: no digit is a filled square, and a full stop sits close to its digits
           const bullet = prev.length === 1 && cc.area[prev[0]] >= 0.75 * cc.w[prev[0]] * cc.h[prev[0]] && cc.w[prev[0]] >= 0.7 * oh;
@@ -962,6 +967,38 @@ function detectPass(g: Gray, inkFull: Uint8Array, topCut: number | null, expecte
   return { cols, blocks, top, head: y0b };
 }
 
+/** Option-marker helpers for a page: a block's crop, the ring views of a crop, a block's option grid. */
+function ringTools(g: Gray) {
+  const subOf = (b: DetectedBlock) => {
+    const w = b.x1 - b.x0;
+    const h = b.y1 - b.y0;
+    if (w <= 0 || h <= 0) return null;
+    const sub = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) sub.set(g.data.subarray((b.y0 + y) * g.w + b.x0, (b.y0 + y) * g.w + b.x1), y * w);
+    return { data: sub, w, h };
+  };
+  // option markers of a block, as printed (bold, then thin rings) and with faint print darkened
+  // (rings printed light gray): the first view that gives any
+  const ringViews = (sg: { data: Uint8Array; w: number; h: number }): (() => Rect[])[] => [
+    () => findRings(sg, g.w, false).filter((r) => leftClear(sg, r)),
+    () => findRings(sg, g.w, true).filter((r) => leftClear(sg, r)),
+    () => {
+      const f = darkenFaint(sg);
+      return findRings(f, g.w, false).filter((r) => leftClear(f, r));
+    },
+  ];
+  const gridOf = (b: DetectedBlock) => {
+    const sg = subOf(b);
+    if (!sg) return null;
+    for (const v of ringViews(sg)) {
+      const grid = pickGrid(v());
+      if (grid) return grid;
+    }
+    return null;
+  };
+  return { subOf, ringViews, gridOf };
+}
+
 /** Full detection. `expected` = number of questions the teacher says the page has (optional). */
 export function detectQuestions(g: Gray, expected: number | null = null): DetectResult {
   const ink = inkMask(g);
@@ -1025,33 +1062,9 @@ export function detectQuestions(g: Gray, expected: number | null = null): Detect
   }
   // a "question" found only by its indent must carry options (ক খ গ ঘ); without them it is a
   // heading or instruction line ("❖ নিচের তথ্যের ভিত্তিতে ...")
-  const subOf = (b: DetectedBlock) => {
-    const w = b.x1 - b.x0;
-    const h = b.y1 - b.y0;
-    if (w <= 0 || h <= 0) return null;
-    const sub = new Uint8Array(w * h);
-    for (let y = 0; y < h; y++) sub.set(g.data.subarray((b.y0 + y) * g.w + b.x0, (b.y0 + y) * g.w + b.x1), y * w);
-    return { data: sub, w, h };
-  };
-  // option markers of a block, as printed (bold, then thin rings) and with faint print darkened
-  // (rings printed light gray): the first view that gives any
-  const ringViews = (sg: { data: Uint8Array; w: number; h: number }): (() => Rect[])[] => [
-    () => findRings(sg, g.w, false).filter((r) => leftClear(sg, r)),
-    () => findRings(sg, g.w, true).filter((r) => leftClear(sg, r)),
-    () => {
-      const f = darkenFaint(sg);
-      return findRings(f, g.w, false).filter((r) => leftClear(f, r));
-    },
-  ];
-  const gridOf = (b: DetectedBlock) => {
-    const sg = subOf(b);
-    if (!sg) return null;
-    for (const v of ringViews(sg)) {
-      const grid = pickGrid(v());
-      if (grid) return grid;
-    }
-    return null;
-  };
+  // a "question" found only by its indent must carry options (ক খ গ ঘ); without them it is a
+  // heading or instruction line ("❖ নিচের তথ্যের ভিত্তিতে ...")
+  const { subOf, ringViews, gridOf } = ringTools(g);
   // a "question" found only by its indent must carry options (ক খ গ ঘ); without them it is a
   // heading or instruction line ("❖ নিচের তথ্যের ভিত্তিতে ...")
   const hasOptions = (b: DetectedBlock) => {
@@ -1152,11 +1165,229 @@ export function detectQuestions(g: Gray, expected: number | null = null): Detect
     if (b.type === "stimulus" && (b.y1 - b.y0 <= 0.026 * H || textLines(b) <= 1) && (!p || p.col !== b.col)) mb.splice(k, 1);
   }
   carriedRows(g, res.cols, mb, ringViews);
+  answerLines(g, ink, mb);
   // leading continuation with nothing before it is header noise
   while (mb.length && mb[0].type === "continuation" && !mb[0].carried) mb.shift();
   // trailing stimulus with nothing after it
   while (mb.length && mb[mb.length - 1].type === "stimulus") mb.pop();
   return { cols: res.cols, blocks: mb };
+}
+
+/** Rows of a block's region that hold ink, as runs [y0, y1) in page px (runs at least `minH` tall). */
+function inkLines(ink: Uint8Array, W: number, x0: number, x1: number, y0: number, y1: number, minH: number): Run[] {
+  const on: boolean[] = [];
+  for (let y = y0; y < y1; y++) {
+    let a = false;
+    for (let x = x0; x < x1 && !a; x++) if (ink[y * W + x]) a = true;
+    on.push(a);
+  }
+  return runs(on)
+    .filter(([p, q]) => q - p >= minH)
+    .map(([p, q]) => [y0 + p, y0 + q] as Run);
+}
+
+/** Normalised cross-correlation of two gray patches, both resampled to n×n. */
+function patchNcc(a: Gray, ra: Rect, b: Gray, rb: Rect, n = 20): number {
+  const sample = (g: Gray, r: Rect) => {
+    const out = new Float64Array(n * n);
+    const w = r[2] - r[0];
+    const h = r[3] - r[1];
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const sx = Math.min(g.w - 1, Math.max(0, Math.floor(r[0] + ((x + 0.5) * w) / n)));
+        const sy = Math.min(g.h - 1, Math.max(0, Math.floor(r[1] + ((y + 0.5) * h) / n)));
+        out[y * n + x] = g.data[sy * g.w + sx];
+      }
+    return out;
+  };
+  const pa = sample(a, ra);
+  const pb = sample(b, rb);
+  const mean = (v: Float64Array) => v.reduce((s, x) => s + x, 0) / v.length;
+  const ma = mean(pa);
+  const mbb = mean(pb);
+  let num = 0;
+  let da = 0;
+  let db = 0;
+  for (let i = 0; i < pa.length; i++) {
+    num += (pa[i] - ma) * (pb[i] - mbb);
+    da += (pa[i] - ma) ** 2;
+    db += (pb[i] - mbb) ** 2;
+  }
+  return da && db ? num / Math.sqrt(da * db) : 0;
+}
+
+/**
+ * A page that prints its answers as a picture (a photo or scan of a book with solutions): after a
+ * question's options comes "উত্তর: ⓚ ...", often with a "ব্যাখ্যা: ..." under it. Such a line is
+ * known by the one option marker near its start (a stimulus never starts so). The answer and the
+ * explanation under it are cut away: out of the question's box, or dropped where they were found as
+ * a block of their own. The option the line names is matched against the question's own markers and
+ * kept as the question's answer. Print after a wide gap below the answer stays (the next question,
+ * when its number was missed).
+ */
+export function answerLines(g: Gray, ink: Uint8Array, mb: DetectedBlock[]) {
+  const { ringViews, gridOf } = ringTools(g);
+  const W = g.w;
+  const minH = Math.max(3, Math.round(0.006 * W));
+  const sub = (x0: number, y0: number, x1: number, y1: number): Gray => {
+    const w = Math.max(1, x1 - x0);
+    const h = Math.max(1, y1 - y0);
+    const data = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) data.set(g.data.subarray((y0 + y) * W + x0, (y0 + y) * W + x0 + w), y * w);
+    return { data, w, h };
+  };
+  /** the one marker near the start of a line, or null */
+  const markerOf = (b: DetectedBlock, [p, q]: Run): Rect | null => {
+    const lh = q - p;
+    // the line must start at the block's left edge (an answer line is not indented like the options)
+    let lx = -1;
+    for (let x = b.x0; x < b.x1 && lx < 0; x++) for (let y = p; y < q; y++) if (ink[y * W + x]) { lx = x; break; }
+    if (lx < 0 || lx - b.x0 > 0.08 * (b.x1 - b.x0)) return null;
+    const pad = Math.round(0.3 * lh);
+    const ya = Math.max(0, p - pad);
+    const yb = Math.min(g.h, q + pad);
+    // the whole line: an answer has its one marker, a row of options has more
+    const sg = sub(b.x0, ya, b.x1, yb);
+    for (const v of ringViews(sg)) {
+      const rings = v().filter(([, y0, , y1]) => y1 - y0 >= 0.5 * lh && y1 - y0 <= 1.8 * lh);
+      if (!rings.length) continue;
+      if (rings.length > 1) return null;
+      const r = rings[0];
+      // the marker follows a short word ("উত্তর:"); it does not open the line (an option does),
+      // and it is not far along it (the second option of a row whose first ring was missed)
+      const off = r[0] + b.x0 - lx;
+      if (off < 1.2 * lh || off > 0.18 * (b.x1 - b.x0)) return null;
+      return [r[0] + b.x0, r[1] + ya, r[2] + b.x0, r[3] + ya];
+    }
+    return null;
+  };
+  const letterOf = (q: DetectedBlock | undefined, m: Rect): number | undefined => {
+    if (!q) return undefined;
+    const grid = gridOf(q);
+    if (!grid || grid.order.length !== 4) return undefined;
+    const qg = sub(q.x0, q.y0, q.x1, q.y1);
+    // the letter inside the ring tells the options apart; the ring itself is the same in all four
+    const inner = (r: Rect, ox = 0, oy = 0): Rect => {
+      const dx = (r[2] - r[0]) * 0.22;
+      const dy = (r[3] - r[1]) * 0.22;
+      return [Math.round(r[0] + ox + dx), Math.round(r[1] + oy + dy), Math.round(r[2] + ox - dx), Math.round(r[3] + oy - dy)];
+    };
+    // best over small shifts: the ring boxes are found a pixel or two apart
+    const sc = grid.order.map((r) => {
+      let best = -1;
+      for (const sx of [-2, 0, 2]) for (const sy of [-2, 0, 2]) best = Math.max(best, patchNcc(g, inner(m, sx, sy), qg, inner(r), 16));
+      return best;
+    });
+    const best = sc.indexOf(Math.max(...sc));
+    const second = Math.max(...sc.filter((_, i) => i !== best));
+    // a wrong answer is worse than none: only a clear match counts
+    return sc[best] > 0.8 && sc[best] - second > 0.045 ? best : undefined;
+  };
+  // the start of an answer line ("উত্তর:") looks the same all over the page: the lines whose
+  // marker was found teach how it looks, and find the lines whose marker was missed (a faint ring)
+  const startOf = (b: DetectedBlock, [p, q]: Run): number => {
+    for (let x = b.x0; x < b.x1; x++) for (let y = p; y < q; y++) if (ink[y * W + x]) return x;
+    return -1;
+  };
+  const words: { g: Gray; r: Rect }[] = [];
+  for (const b of mb)
+    for (const ln of inkLines(ink, W, b.x0, b.x1, b.y0, b.y1, minH)) {
+      const m = markerOf(b, ln);
+      const lx = startOf(b, ln);
+      if (m && lx >= 0 && m[0] - lx > 4 && words.length < 8) words.push({ g, r: [lx, ln[0], m[0] - 2, ln[1]] });
+    }
+  // a page that prints its answers prints one after every question: a stray match is not one
+  if (words.length < 3) return;
+  const looksLikeAnswer = (b: DetectedBlock, ln: Run): boolean => {
+    const lx = startOf(b, ln);
+    if (lx < 0 || lx - b.x0 > 0.08 * (b.x1 - b.x0)) return false;
+    let best = -1;
+    for (const w of words) {
+      const ww = w.r[2] - w.r[0];
+      const lh = ln[1] - ln[0];
+      if (Math.abs(lh - (w.r[3] - w.r[1])) > 0.35 * lh) continue;
+      best = Math.max(best, patchNcc(g, [lx, ln[0], Math.min(b.x1, lx + ww), ln[1]], w.g, w.r));
+    }
+    return best > 0.6;
+  };
+  // where the last answer cut away in each column ended: a "ব্যাখ্যা:" block right under it goes too
+  const ansEnd = new Map<number, number>();
+  for (let k = 0; k < mb.length; k++) {
+    const b = mb[k];
+    const lines = inkLines(ink, W, b.x0, b.x1, b.y0, b.y1, minH);
+    if (!lines.length) continue;
+    const prevEnd = ansEnd.get(b.col);
+    ansEnd.delete(b.col);
+    if (b.type === "stimulus" && prevEnd != null && lines[0][0] - prevEnd < 2.2 * median(lines.map(([p, q]) => q - p))) {
+      const lh = median(lines.map(([p, q]) => q - p));
+      let end = 0;
+      while (end + 1 < lines.length && lines[end + 1][0] - lines[end][1] < 1.0 * lh) end++;
+      const restTop = end + 1 < lines.length ? lines[end + 1][0] : -1;
+      const rest: DetectedBlock | null = restTop >= 0 ? { ...b, y0: restTop, type: "question", weak: true, numx: null, carried: false, answer: undefined, stopAt: undefined } : null;
+      mb.splice(k, 1, ...(rest ? [rest] : []));
+      if (!rest) ansEnd.set(b.col, lines[end][1]);
+      k--;
+      continue;
+    }
+    // a question's answer comes after its first line; a block of its own starts with it
+    const from = b.type === "stimulus" ? 0 : 1;
+    const upto = b.type === "stimulus" ? 1 : lines.length;
+    let at = -1;
+    let mark: Rect | null = null;
+    for (let i = from; i < upto && at < 0; i++) {
+      const m = markerOf(b, lines[i]);
+      if (m || looksLikeAnswer(b, lines[i])) {
+        at = i;
+        mark = m;
+      }
+    }
+    if (at < 0) {
+      // the answer line can sit just under the question's box, outside every block
+      if (b.type === "stimulus") continue;
+      const lh0 = median(lines.map(([p, q]) => q - p));
+      const next = mb.slice(k + 1).find((o) => o.col === b.col);
+      const below = inkLines(ink, W, b.x0, b.x1, b.y1, Math.min(g.h, next ? next.y0 : b.y1 + Math.round(4 * lh0)), minH);
+      const ln = below[0];
+      if (!ln || ln[0] - b.y1 > 1.2 * lh0) continue;
+      const m = markerOf(b, ln);
+      if (!m && !looksLikeAnswer(b, ln)) continue;
+      b.stopAt = Math.min(b.stopAt ?? Infinity, ln[0] - 1);
+      const a = m && b.type === "question" ? letterOf(b, m) : undefined;
+      if (a != null) b.answer = a;
+      let e = 0;
+      while (e + 1 < below.length && below[e + 1][0] - below[e][1] < 1.0 * lh0) e++;
+      ansEnd.set(b.col, below[e][1]);
+      continue;
+    }
+    const lh = median(lines.map(([p, q]) => q - p));
+    // the answer runs on (ব্যাখ্যা, its formula lines) until a blank gap of a line or more
+    let end = at;
+    while (end + 1 < lines.length && lines[end + 1][0] - lines[end][1] < 1.0 * lh) end++;
+    const cutTop = lines[at][0] - 1;
+    const restTop = end + 1 < lines.length ? lines[end + 1][0] : -1;
+    if (restTop < 0) ansEnd.set(b.col, lines[end][1]);
+    const rest: DetectedBlock | null = restTop >= 0 ? { ...b, y0: restTop, type: "question", weak: true, numx: null, carried: false, answer: undefined, stopAt: undefined } : null;
+    if (b.type !== "stimulus") {
+      // the question keeps what is above its answer line, and its box never grows into it
+      b.y1 = cutTop;
+      b.stopAt = cutTop;
+      const a = mark ? letterOf(b, mark) : undefined;
+      if (a != null) b.answer = a;
+      mb.splice(k + 1, 0, ...(rest ? [rest] : []));
+    } else {
+      const owner = mb
+        .slice(0, k)
+        .reverse()
+        .find((o) => o.col === b.col);
+      if (owner && (owner.type === "question" || owner.type === "continuation")) {
+        owner.stopAt = Math.min(owner.stopAt ?? Infinity, cutTop);
+        const a = mark && owner.type === "question" ? letterOf(owner, mark) : undefined;
+        if (a != null) owner.answer = a;
+      }
+      mb.splice(k, 1, ...(rest ? [rest] : []));
+      k--;
+    }
+  }
 }
 
 /**

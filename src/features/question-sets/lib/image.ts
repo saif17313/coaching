@@ -4,7 +4,7 @@
  * run detection, and crop question images.
  */
 import { detectQuestions, estimateSkew, resizeGray, type Gray } from "./detect";
-import type { Box, PageDoc, Part } from "./types";
+import { OPTIONS, type Box, type PageDoc, type Part } from "./types";
 import { cropGray, refineBoxes } from "./crop";
 import type { GrayBuf } from "./options";
 import { answerMarks, takeOutSolutions, type TextItem } from "./solution";
@@ -254,9 +254,18 @@ export async function detectOnCanvas(c: HTMLCanvasElement, expected: number | nu
     numx: b.numx != null ? Math.round(b.numx * k) + Math.round(1 * k) : null,
     groupSize: 2,
     col: b.col,
+    // the answer a printed "উত্তর:" line gives (a picture of a book with solutions)
+    ...(b.answer != null ? { answer: OPTIONS[b.answer] } : {}),
   }));
   // light-gray print the detection does not see (option circles) is taken into the boxes
   refineBoxes(pageGray(c), boxes, cols);
+  // a box stops above a printed answer line ("উত্তর: ..."), which was cut away from it
+  res.blocks.forEach((b, i) => {
+    if (b.stopAt == null) return;
+    const lim = Math.round(b.stopAt * k);
+    const bx = boxes[i];
+    if (bx.y + bx.h > lim && lim > bx.y + 10) bx.h = lim - bx.y;
+  });
   for (const b of boxes) if (b.type === "stimulus") b.headY = autoHeadY({ canvas: c }, b);
   return { boxes, cols };
 }
