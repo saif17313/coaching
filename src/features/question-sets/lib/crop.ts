@@ -632,9 +632,20 @@ export function refineBoxes(page: GrayBuf, boxes: Box[], cols: [number, number][
       }
       return -1;
     };
+    // a row that is mostly ink across the box is a bar or a rule of the page (the header's black
+    // "Time: 50 Min" band, a footer label): a box never grows into one
+    const solid = (ya: number, yb: number) => {
+      const n = Math.max(1, Math.min(rx + rw, x1) - Math.max(rx, x0));
+      for (let y = Math.max(ry, ya); y < Math.min(ry + rh, yb); y++) {
+        let c = 0;
+        for (let x = Math.max(rx, x0); x < Math.min(rx + rw, x1); x++) if (ink(x, y)) c++;
+        if (c > 0.6 * n) return true;
+      }
+      return false;
+    };
     for (let pass = 0; pass < 2; pass++) {
-      for (let k; (k = reach(rowHas, y1, 1, ry + rh)) >= 0 && !hits(x0, y1, x1, y1 + k + 1); ) y1 += k + 1;
-      for (let k; (k = reach(rowHas, y0 - 1, -1, ry)) >= 0 && !hits(x0, y0 - k - 1, x1, y0); ) y0 -= k + 1;
+      for (let k; (k = reach(rowHas, y1, 1, ry + rh)) >= 0 && !hits(x0, y1, x1, y1 + k + 1) && !solid(y1, y1 + k + 1); ) y1 += k + 1;
+      for (let k; (k = reach(rowHas, y0 - 1, -1, ry)) >= 0 && !hits(x0, y0 - k - 1, x1, y0) && !solid(y0 - k - 1, y0); ) y0 -= k + 1;
       for (let k; (k = reach(colHas, x0 - 1, -1, rx)) >= 0 && !hits(x0 - k - 1, y0, x0, y1); ) x0 -= k + 1;
       for (let k; (k = reach(colHas, x1, 1, rx + rw)) >= 0 && !hits(x1, y0, x1 + k + 1, y1); ) x1 += k + 1;
     }

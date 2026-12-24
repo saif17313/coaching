@@ -571,8 +571,15 @@ export function joinNarrow(segs: Run[], ink: Uint8Array, W: number, H: number, m
   return out.filter(([s, e]) => e - s >= min);
 }
 
-function bodyRange(ink: Uint8Array, W: number, H: number, cols: Run[]): Run {
+export function bodyRange(ink: Uint8Array, W: number, H: number, cols: Run[]): Run {
+  // a row crosses a column gap when it has print on both sides of the gap's middle. The footer is
+  // where rows cross every gap, and so is the header; but the header also ends with the last row at
+  // the very top of the page that crosses any one gap: a title over a three-column page can stop
+  // short of the last gap, and a dotted rule under a book's running head crosses a gap too narrow
+  // to split in thirds. Missed, the set name or the running head joins the first question.
   const cross = new Array(H).fill(true);
+  const crossAny = new Array(H).fill(false);
+  const reach = Math.max(2, Math.round(0.01 * W));
   for (let i = 0; i + 1 < cols.length; i++) {
     const b0 = cols[i][1];
     const a1 = cols[i + 1][0];
@@ -580,29 +587,38 @@ function bodyRange(ink: Uint8Array, W: number, H: number, cols: Run[]): Run {
     const sx1 = a1 - b0 > 6 ? a1 - 2 : a1;
     const sw = sx1 - sx0;
     const third = Math.max(1, Math.floor(sw / 3));
+    const narrow = a1 - b0 < 0.015 * W;
+    const has = (row: number, x0: number, x1: number) => {
+      for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) if (ink[row + x]) return true;
+      return false;
+    };
     for (let y = 0; y < H; y++) {
       const row = y * W;
-      if (sw >= 6) {
-        let l = false;
-        let r = false;
-        for (let x = sx0; x < sx0 + third; x++) if (ink[row + x]) { l = true; break; }
-        for (let x = sx1 - third; x < sx1; x++) if (ink[row + x]) { r = true; break; }
-        cross[y] = cross[y] && l && r;
-      } else {
-        let any = false;
-        for (let x = sx0; x < sx1; x++) if (ink[row + x]) { any = true; break; }
-        cross[y] = cross[y] && any;
-      }
+      let hit: boolean;
+      if (sw >= 6) hit = has(row, sx0, sx0 + third) && has(row, sx1 - third, sx1);
+      else hit = has(row, sx0, sx1);
+      cross[y] = cross[y] && hit;
+      // a narrow gap: print in it that runs on into both columns beside it (a rule down the gap does not)
+      const any = narrow ? has(row, sx0, sx1) && has(row, b0 - reach, b0) && has(row, a1, a1 + reach) : hit;
+      crossAny[y] = crossAny[y] || any;
     }
   }
-  if (cols.length < 2) cross.fill(false);
+  if (cols.length < 2) {
+    cross.fill(false);
+    crossAny.fill(false);
+  }
   const k = Math.max(1, Math.floor(0.004 * H));
-  const dil = new Array(H).fill(false);
-  for (let y = 0; y < H; y++) if (cross[y]) for (let d = -Math.floor(k / 2); d <= Math.floor(k / 2); d++) if (y + d >= 0 && y + d < H) dil[y + d] = true;
-  // header = crossing rows in the top 35%, footer = crossing rows in the bottom 35%;
-  // a wide line in the middle of the page never splits the body
+  const dilate = (on: boolean[]) => {
+    const dil = new Array(H).fill(false);
+    for (let y = 0; y < H; y++) if (on[y]) for (let d = -Math.floor(k / 2); d <= Math.floor(k / 2); d++) if (y + d >= 0 && y + d < H) dil[y + d] = true;
+    return dil;
+  };
+  const dil = dilate(cross);
+  const dilAny = dilate(crossAny);
+  // header = crossing rows in the top 35% (crossing one gap: the top 12%), footer = crossing rows in
+  // the bottom 35%; a wide line in the middle of the page never splits the body
   let top = 0;
-  for (let y = 0; y < Math.floor(0.35 * H); y++) if (dil[y]) top = y + 1;
+  for (let y = 0; y < Math.floor(0.35 * H); y++) if (dil[y] || (dilAny[y] && y < 0.12 * H)) top = y + 1;
   let bot = H;
   for (let y = H - 1; y > Math.floor(0.65 * H); y--) if (dil[y]) bot = y;
   return [top, bot];
@@ -615,7 +631,7 @@ interface Start {
   numend: number | null;
 }
 
-function detectPass(g: Gray, inkFull: Uint8Array, topCut: number | null, expected: number | null): { cols: Run[]; blocks: DetectedBlock[]; top: number | null } {
+function detectPass(g: Gray, inkFull: Uint8Array, topCut: number | null, expected: number | null): { cols: Run[]; blocks: DetectedBlock[]; top: number | null; head: number } {
   const { w: W, h: H } = g;
   const ink = topCut != null ? inkFull.slice() : inkFull;
   if (topCut != null) ink.fill(0, 0, Math.max(0, topCut) * W);
@@ -943,14 +959,16 @@ function detectPass(g: Gray, inkFull: Uint8Array, topCut: number | null, expecte
       nq--;
     }
   }
-  return { cols, blocks, top };
+  return { cols, blocks, top, head: y0b };
 }
 
 /** Full detection. `expected` = number of questions the teacher says the page has (optional). */
 export function detectQuestions(g: Gray, expected: number | null = null): DetectResult {
   const ink = inkMask(g);
   const first = detectPass(g, ink, null, expected);
-  const res = first.top != null ? detectPass(g, ink, first.top, expected) : first;
+  // the second pass cuts away everything above the first question, and the header's last rows too
+  // (a dotted rule under a running head, just above the first line of the next column)
+  const res = first.top != null ? detectPass(g, ink, Math.max(first.top, first.head), expected) : first;
   let blocks = res.blocks;
   const H = g.h;
   // one-line stimulus at the very bottom of a column = footer
