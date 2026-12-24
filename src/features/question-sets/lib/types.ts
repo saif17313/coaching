@@ -1,5 +1,6 @@
 import type { OptionLayout } from "./options";
 import type { PaperLayout } from "./scan";
+import type { Quad } from "./flatten";
 
 export type BoxType = "question" | "stimulus" | "continuation";
 export type Answer = "" | "ক" | "খ" | "গ" | "ঘ";
@@ -35,6 +36,12 @@ export interface PageDoc {
   skew: number;
   /** the boxes detection first found, kept so the page can be laid out again for another question type */
   detected?: Box[];
+  /** the page as it was loaded, before it was flattened (kept so its corners can be set again) */
+  source?: HTMLCanvasElement;
+  /** the sheet's corners on `source` it was flattened from (null: the whole picture) */
+  quad?: Quad | null;
+  /** shadows and paper tint were cleaned away */
+  scan?: boolean;
 }
 
 /** A cropped image. Sizes are in source-page pixels; pageWidth gives the physical scale (A4 width). */

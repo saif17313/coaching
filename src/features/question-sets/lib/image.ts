@@ -9,6 +9,7 @@ import { cropGray, refineBoxes } from "./crop";
 import type { GrayBuf } from "./options";
 import { answerMarks, takeOutSolutions, type TextItem } from "./solution";
 import { cqBoxes, isCqPaper, type CqResult } from "./cq";
+import { findPageCorners, flatSize, scanClean, warpRGBA, type Quad } from "./flatten";
 
 export const DETECT_WIDTH = 1500; // detection runs at this canonical width (tuned on real scans)
 
@@ -164,6 +165,48 @@ function rotateCanvas(c: HTMLCanvasElement, deg: number): HTMLCanvasElement {
 }
 
 const yieldUI = () => new Promise((r) => setTimeout(r, 0));
+
+/** The sheet's corners on a photo of it (page px), or null when the sheet fills the picture. */
+export function pageCorners(c: HTMLCanvasElement): Quad | null {
+  const s = Math.min(1, 500 / c.width);
+  const q = findPageCorners(grayOf(c, Math.max(1, Math.round(c.width * s)), Math.max(1, Math.round(c.height * s))));
+  return q ? (q.map((p) => ({ x: p.x / s, y: p.y / s })) as Quad) : null;
+}
+
+/** The four corners of the whole picture. */
+export function fullQuad(c: HTMLCanvasElement): Quad {
+  return [
+    { x: 0, y: 0 },
+    { x: c.width, y: 0 },
+    { x: c.width, y: c.height },
+    { x: 0, y: c.height },
+  ];
+}
+
+/**
+ * The page pulled out flat from its corners (a perspective warp; null: the whole picture), and
+ * with `scan` cleaned to white paper. Returns the canvas itself when there is nothing to do.
+ */
+export function flattenCanvas(c: HTMLCanvasElement, quad: Quad | null, scan: boolean): HTMLCanvasElement {
+  if (!quad && !scan) return c;
+  const src = c.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height);
+  let px: Uint8ClampedArray = src.data;
+  let w = c.width;
+  let h = c.height;
+  if (quad) {
+    const fs = flatSize(quad);
+    px = warpRGBA(src.data, c.width, c.height, quad, fs.w, fs.h);
+    w = fs.w;
+    h = fs.h;
+  } else px = new Uint8ClampedArray(src.data);
+  if (scan) scanClean(px, w, h);
+  const out = canvasOf(w, h);
+  const ctx = out.getContext("2d")!;
+  const im = ctx.createImageData(w, h);
+  im.data.set(px);
+  ctx.putImageData(im, 0, 0);
+  return out;
+}
 
 /** Deskew a page and return it straightened. */
 export async function straighten(c: HTMLCanvasElement): Promise<{ canvas: HTMLCanvasElement; skew: number }> {
