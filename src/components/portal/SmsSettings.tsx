@@ -11,7 +11,7 @@ type PayLog={enabled:boolean;sentThisMonth:number;waiting:number;items:{id:strin
 const PAY_STATUS:Record<string,string>={sent:'পাঠানো হয়েছে',failed:'যায়নি',pending:'অপেক্ষায়',sending:'যাচ্ছে',skipped:'পাঠানো হয়নি'};
 const PAY_ERROR:Record<string,string>={TOO_OLD:'২ দিনের বেশি পুরোনো',SMS_NOT_CONFIGURED:'SMS key নেই',LOG_ONLY:'টেস্ট মোড',INVALID_NUMBER:'ভুল নম্বর'};
 const taka=(minor:string)=>{const n=Number(minor)/100;return Number.isFinite(n)?'৳'+n.toLocaleString('en-IN',{maximumFractionDigits:2}):'';};
-const month=(p:string)=>new Date(p+'-01T00:00:00Z').toLocaleDateString('bn-BD',{month:'short',timeZone:'UTC'});
+const month=(p:string)=>new Date(p+'-01T00:00:00Z').toLocaleDateString('bn-BD',{month:'long',timeZone:'UTC'});
 /** Settings → SMS → payment SMS (owner, 2026-12-24): on/off switch and the latest payment SMS. Admin only. */
 export function PaymentSmsPanel({ready}:{ready:boolean}){
  const [log,setLog]=useState<PayLog|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[v,setV]=useState(0);
