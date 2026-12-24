@@ -39,3 +39,12 @@ test("marks are saved with the portal's own result commands, in the shape they a
   assert.equal(C["exam-attendance"].valid({ ...ids, attendance: "attempted", marks: 42.5, remarks: "" }), true);
   assert.equal(C["exam-attendance"].valid({ ...ids, attendance: "absent", marks: null, remarks: "" }), true);
 });
+
+test("marks come from the scanner app first; typing them is an optional fallback behind one button", () => {
+  const ui = readFileSync("src/features/exam-manage/ResultEntry.tsx", "utf8");
+  assert.match(ui, /const \[manual, setManual\] = useState\(false\)/, "the page opens on the scanned marks, read only");
+  assert.ok(ui.includes("হাতে নম্বর লিখুন") && ui.includes("স্ক্যান হয়নি"));
+  // inputs exist only in the manual branch
+  const readOnly = ui.slice(ui.indexOf("{!manual ? ("), ui.indexOf(") : (", ui.indexOf("{!manual ? (")));
+  assert.ok(!readOnly.includes("<input"), "no typing in the scanned view");
+});
