@@ -13,8 +13,8 @@ test("student menu: 5 main options, every page kept and listed once (hidden page
   assert.ok(pageIds.length >= 20);
   const listed = STUDENT_GROUPS.flatMap((g) => g.items.map((i) => i.id));
   assert.deepEqual([...listed, ...HIDDEN_STUDENT_PAGES].sort(), [...pageIds].sort());
-  assert.deepEqual([...HIDDEN_STUDENT_PAGES], ["attendance"]);
-  assert.ok(!listed.includes("attendance"));
+  assert.deepEqual([...HIDDEN_STUDENT_PAGES], ["attendance", "idcard", "payments"]);
+  for (const id of ["attendance", "idcard", "payments"]) assert.ok(!listed.includes(id));
   assert.equal(new Set(listed).size, listed.length);
   assert.equal(groupIn(STUDENT_GROUPS, "dues")?.id, "fees");
 });

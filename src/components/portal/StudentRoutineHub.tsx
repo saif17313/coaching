@@ -113,7 +113,7 @@ export function StudentRoutineHub({initialBatch='',onNavigate}:{initialBatch?:st
 
   <section className="srh-block" aria-labelledby="srh-mat-title">
    <div className="srh-block-head"><h4 id="srh-mat-title">Study materials · কোথায় আছে</h4><button type="button" className="portal-secondary" onClick={()=>onNavigate('materials')}>All materials ↗</button></div>
-   <p className="srh-note">All notes and PDFs are in <b>Learning → Materials</b> (phone: More → Materials). The newest ones are here:</p>
+   <p className="srh-note">All notes and PDFs are in <b>My classes → Materials</b>. The newest ones are here:</p>
    {!materials?<div className="portal-loading" role="status">Loading materials…</div>:!materials.length?<p className="dash-empty">No study materials published yet.</p>:
     <ul className="srh-list">{materials.map(m=><li key={m.id}><div><strong>{str(m.title)}</strong><small>{!batch&&<b className="srh-batch">{nameOf.get(m.batchId)}</b>}{str(m.description)||'Study material'}</small></div><a className="portal-secondary" download href={`/api/v1/student/materials/${m.id}/file`}>Download</a></li>)}</ul>}
   </section>
