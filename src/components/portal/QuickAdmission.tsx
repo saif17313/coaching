@@ -7,6 +7,7 @@ import {friendlyError,managementCommand,managementRead,taka} from '@/client/mana
 import {teacherCommand} from '@/client/teacher-management.mjs';
 import {CollectionCounter} from './OfficeFinance';
 import {OneStepAdmission} from './OneStepAdmission';
+import {WebsiteApplications,prefillOf,type Application} from './WebsiteApplications';
 import './v4-workspace.css';
 import './office-finance.css';
 import './quick-admission.css';
@@ -41,6 +42,7 @@ async function getJson<T>(path:string):Promise<T>{const r=await fetch(path,{cred
 /** U01: quick admission. Each step calls the existing audited command; the Review step shows every gate's real state. */
 export function QuickAdmission({onOpenIdCard}:{onOpenIdCard?:(studentId:string)=>void}){
  const [studentId,setStudentId]=useState<string|null>(null),[step,setStep]=useState(0),[status,setStatus]=useState<Status|null>(null),[version,setVersion]=useState(0);
+ const [app,setApp]=useState<Application|null>(null),[appsVersion,setAppsVersion]=useState(0),[appNote,setAppNote]=useState('');
  const [unfinished,setUnfinished]=useState<Unfinished[]|null>(null),[error,setError]=useState(''),[started,setStarted]=useState(false),[collectFor,setCollectFor]=useState<string|null>(null);
  useEffect(()=>{if(studentId)return;let live=true;managementRead<Unfinished[]>('admission-unfinished').then(u=>{if(live)setUnfinished(u);}).catch(e=>{if(live)setError(friendlyError((e as Error).message));});return()=>{live=false;};},[studentId,version]);
  const refresh=useCallback(()=>setVersion(v=>v+1),[]);
@@ -52,7 +54,11 @@ export function QuickAdmission({onOpenIdCard}:{onOpenIdCard?:(studentId:string)=
   <header className="v4-head"><div><span className="portal-kicker">NEW ADMISSION · নতুন ভর্তি</span><h3 id="qa-title">Admit a new Student</h3>
    <p>Fill the form and press <b>Admit Student</b>. The Student ID, batch, admission fee and any payment are done together.</p></div></header>
   {collectFor?<div className="qa-step"><CollectionCounter initialStudentId={collectFor} onDone={()=>{setCollectFor(null);refresh();}}/><button type="button" className="portal-secondary" onClick={()=>setCollectFor(null)}>← Back to admission</button></div>
-   :<OneStepAdmission onOpenIdCard={onOpenIdCard} onCollect={setCollectFor}/>}
+   :<><WebsiteApplications version={appsVersion} onAdmit={a=>{setApp(a);setAppNote(`From the website: ${a.studentName}. Check the details with the guardian, then press Admit Student.`);window.setTimeout(()=>document.getElementById('osa-from-app')?.scrollIntoView({behavior:'smooth',block:'start'}),50);}}/>
+    <div id="osa-from-app">{app&&appNote&&<p className="mgmt-hint" role="status">{appNote} <button type="button" className="portal-text-button" onClick={()=>{setApp(null);setAppNote('');}}>Clear</button></p>}
+    <OneStepAdmission key={app?.id??'new'} prefill={app?prefillOf(app):undefined} onOpenIdCard={onOpenIdCard} onCollect={setCollectFor}
+     onAdmitted={studentId=>{if(!app)return;const a=app;void managementCommand('admission-application-decide',{applicationId:a.id,action:'admitted',studentId})
+      .then(()=>setAppNote(`${a.studentName}'s website application is marked admitted.`)).catch(e=>setAppNote(`Admitted, but the application could not be marked: ${friendlyError((e as Error).message)}`)).finally(()=>setAppsVersion(v=>v+1));}}/></div></>}
   {error&&<div className="portal-alert" role="alert">{error}</div>}
   {unfinished&&unfinished.length>0&&<><h4 className="qa-sub">Waiting for approval or unfinished</h4><ul className="v4-rows">{unfinished.map(u=><li key={u.studentId}><button type="button" className="v4-row v4-row-button of-hit" onClick={()=>open(u.studentId,u.pendingBatches?2:1)}>
    <span className="of-initial" aria-hidden="true">{u.name.slice(0,1)}</span><span className="v4-row-name"><strong>{u.name}</strong><small>{u.studentNumber} · started {new Date(u.createdAt).toLocaleDateString('en-GB',{timeZone:'Asia/Dhaka'})}</small></span>

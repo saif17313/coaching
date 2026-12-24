@@ -1,0 +1,15 @@
+/* Admission → Website applications (2026-12-23). */
+.wa{display:grid;gap:12px;margin:0 0 18px;padding:16px;border:1px solid #dbe8e4;border-radius:18px;background:#fbfdfc}
+.wa-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:start}
+.wa-head h4{margin:0;display:flex;align-items:center;gap:8px;color:#0b2a45}
+.wa-head p{margin:4px 0 0;font-size:.85rem;color:#56706c}
+.wa-badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#c9973b;color:#fff;font-size:.75rem}
+.wa-open{display:flex;align-items:center;gap:6px;font-size:.85rem;font-weight:600}
+.wa-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.wa-tabs button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #d6e2df;background:#fff;font-weight:600;font-size:.82rem;cursor:pointer}
+.wa-tabs button.is-on{background:#0e7c74;border-color:#0e7c74;color:#fff}
+.wa-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.wa-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:12px;border-radius:14px;background:#fff;border:1px solid #e6efec}
+.wa-who{display:grid;gap:2px;min-width:0}.wa-who small{color:#56706c;font-size:.8rem}.wa-msg{font-style:italic}
+.wa-actions{display:flex;gap:6px;align-items:center}
+.wa-note{margin:0;color:#56706c;font-size:.85rem}
