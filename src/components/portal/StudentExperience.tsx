@@ -23,7 +23,6 @@ const sections:{id:Mode;name:string;hint:string;symbol:string}[]=[
  {id:'batches',name:'My batches',hint:'Your enrolled learning spaces',symbol:'▦'},
  {id:'subjects',name:'Subjects',hint:'Courses and syllabus units',symbol:'◇'},
  {id:'routine',name:'Routine',hint:'Every class by batch and month, with dues, alerts and materials',symbol:'◷'},
- {id:'assignments',name:'Assignments',hint:'Read, submit and follow feedback',symbol:'↗'},
  {id:'exams',name:'Examinations',hint:'Published examination schedules',symbol:'✎'},
  {id:'materials',name:'Resources',hint:'Published learning materials',symbol:'▤'},
  {id:'announcements',name:'Notices',hint:'Important batch announcements',symbol:'◎'},

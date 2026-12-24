@@ -69,7 +69,9 @@ test('Part R portal routes all six academic sections to Studio and retains manag
  assert.match(portal,/isTeacherAcademic&&batchSel\?<TeacherAcademicStudio/);
  assert.match(portal,/isTeacherManagement\?<TeacherManagement/);
  assert.match(portal,/isCms\?<WebsiteAdminStudio/);
- for(const key of academicModes){assert.match(portal,new RegExp(`id:'${key}',label:`));}
+ // Owner 2026-12-24: the old Assignments, Examinations and Results pages are removed; links to them open the exam area.
+ for(const key of academicModes){if(['assignments','exams','results'].includes(key))assert.doesNotMatch(portal.slice(portal.indexOf('const teacherPages'),portal.indexOf('const studentPages')),new RegExp(`id:'${key}',label:`));else assert.match(portal,new RegExp(`id:'${key}',label:`));}
+ assert.match(portal,/REMOVED_TEACHER_PAGES\[next\]/);
  assert.match(studio,/window\.confirm\(/);
  assert.match(studio,/activeBatchRoster\(/);
  // Create forms open as an in-portal screen (breadcrumb + Back), not a modal dialog.

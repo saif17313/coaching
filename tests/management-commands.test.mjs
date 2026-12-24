@@ -100,7 +100,13 @@ test('management migrations keep RLS closed, never delete, and guard history',()
  const dir='supabase/migrations',files=readdirSync(dir).filter(f=>f>='20261027094139'&&f.endsWith('.sql'));
  assert.ok(files.length>=9,'all management migrations present');
  const sql=files.map(f=>readFileSync(`${dir}/${f}`,'utf8')).join('\n');
- assert.doesNotMatch(sql,/\bdelete\s+from\s+public\./i);
+ // One owner-approved exception (2026-12-24, Settings > Demo data): that migration may delete, but only the rows
+ // its own demo set added, as listed in public.demo_seed_rows. Every other migration still never deletes.
+ const DEMO='20261228090700_demo_data_button.sql';
+ assert.doesNotMatch(files.filter(f=>f!==DEMO).map(f=>readFileSync(`${dir}/${f}`,'utf8')).join('\n'),/\bdelete\s+from\s+public\./i);
+ const demo=readFileSync(`${dir}/${DEMO}`,'utf8'),deletes=demo.match(/\bdelete\s+from\s+public\.[^\n;]*/gi)??[];
+ assert.deepEqual(deletes.map(x=>x.replace(/\s+/g,' ')),["delete from public.%I where %s',r.table_name,w)","delete from public.demo_seed_rows where seq=r.seq"],'demo removal deletes only rows listed in demo_seed_rows');
+ assert.match(demo,/for r in select \* from public\.demo_seed_rows order by seq desc loop/);
  assert.doesNotMatch(sql,/\bdrop\s+table\b/i);
  assert.doesNotMatch(sql,/disable\s+row\s+level\s+security/i);
  for(const table of ['student_lifecycle','student_lifecycle_events','batch_fee_rules','student_fee_concessions','concession_applications'])
