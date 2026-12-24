@@ -10,7 +10,8 @@ const pageIds = [...block.matchAll(/\{id:'([a-z]+)'/g)].map((m) => m[1]);
 
 test("student menu: 5 main options, every page kept and listed once (hidden pages kept, not listed)", () => {
   assert.equal(STUDENT_GROUPS.length, 5);
-  assert.ok(pageIds.length >= 20);
+  assert.ok(pageIds.length >= 19);
+  assert.ok(!pageIds.includes("assignments"), "old Assignments page removed (owner 2026-12-24)");
   const listed = STUDENT_GROUPS.flatMap((g) => g.items.map((i) => i.id));
   assert.deepEqual([...listed, ...HIDDEN_STUDENT_PAGES].sort(), [...pageIds].sort());
   assert.deepEqual([...HIDDEN_STUDENT_PAGES], ["attendance", "idcard", "payments"]);

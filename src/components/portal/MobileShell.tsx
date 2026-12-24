@@ -15,7 +15,7 @@ export const BOTTOM_NAV:Record<Role,{id:string;label:string;bn:string;covers?:re
  // Students: Home and three of the five main options (their hub pages); "My account" is the avatar at the top and in More.
  student:[{id:'dashboard',label:'Home',bn:'হোম'},
   {id:'hub:study',label:'Classes',bn:'ক্লাস',covers:['batches','routine','calendar','subjects','materials','announcements']},
-  {id:'hub:exams',label:'Exams',bn:'পরীক্ষা',covers:['exams','results','assignments','progress','selfexams','attendance']},
+  {id:'hub:exams',label:'Exams',bn:'পরীক্ষা',covers:['exams','results','progress','selfexams','attendance']},
   {id:'hub:fees',label:'Fees',bn:'ফি',covers:['dues','payments','billing']}],
 };
 const ICON:Record<string,string>={'hub:study':'batches','hub:exams':'exams','hub:fees':'finance',overview:'overview',dashboard:'dashboard',attendance:'routine',students:'students',ledger:'finance',collect:'finance',batches:'batches',routine:'routine',results:'results',exams:'exams'};

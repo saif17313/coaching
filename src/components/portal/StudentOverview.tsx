@@ -55,7 +55,7 @@ export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpen
    {moving===b.batchId&&<TransferForm studentId={studentId} from={b} onDone={message=>{setMoving('');setNote(message);setV(x=>x+1);}} onCancel={()=>setMoving('')}/>}
   </li>)}</ul>:<p className="studio-hint">Not enrolled in any batch yet.</p>}
   {note&&<p className="studio-hint" role="status">{note}</p>}
-  <div className="so-tabs" role="tablist" aria-label="Student records">{([['results','Results',data.results.length],['assignments','Assignments',data.assignments.length],['fees','Fees · ফি',null]] as const).map(([id,label,n])=>
+  <div className="so-tabs" role="tablist" aria-label="Student records">{([['results','Results',data.results.length],['fees','Fees · ফি',null]] as const).map(([id,label,n])=>
    <button key={id} type="button" role="tab" aria-selected={tab===id} className={tab===id?'is-on':''} onClick={()=>setTab(id)}>{label}{n!==null&&<small>{n}</small>}</button>)}</div>
   <div role="tabpanel" aria-label={tab}>
    {tab==='attendance'&&(data.attendance.length?<ul className="so-list">{data.attendance.map((m,i)=><li key={i}>
@@ -68,11 +68,6 @@ export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpen
      <span className="so-main"><strong>{x.title}</strong><small>{x.batch} · {x.subject} · {day(x.scheduledAt)}</small></span>
      <span className="so-marks"><b>{x.marks===null?'—':Number(x.marks)}</b>/{x.maxMarks}{x.rank?<small>Rank {x.rank}</small>:null}{!x.published&&<small className="so-draft">Draft</small>}</span></li>;})}</ul>
     :<p className="studio-hint">No exam results recorded yet.</p>)}
-   {tab==='assignments'&&(data.assignments.length?<ul className="so-list">{data.assignments.map((a,i)=><li key={i}>
-     <span className="so-icon"><PortalIcon name="assignments" size={18}/></span>
-     <span className="so-main"><strong>{a.title}</strong><small>{a.batch} · submitted {day(a.submittedAt)}{new Date(a.submittedAt)>new Date(a.dueAt)?' · late':''}</small></span>
-     <span className="so-marks">{a.points===null?<small>{a.gradeStatus==='ungraded'?'Not graded':a.gradeStatus}</small>:<><b>{a.points}</b>/{a.maxPoints}</>}{a.points!==null&&!a.gradesPublished&&<small className="so-draft">Unpublished</small>}</span></li>)}</ul>
-    :<p className="studio-hint">No assignment submissions yet.</p>)}
    {tab==='fees'&&<><StudentFeeGrid studentId={studentId}/>{data.batches.filter(b=>b.enrollmentStatus==='active').map(b=><StudentBreaks key={'sb'+b.batchId} batchId={b.batchId} studentId={studentId} batchName={b.name}/>)}</>}
   </div>
  </section>;
