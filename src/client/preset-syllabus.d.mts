@@ -1,4 +1,4 @@
-export type PresetTopic={id:string;title:string;subtopics:string[]};
+export type PresetTopic={id:string;title:string;label:string;subtopics:string[]};
 export type PresetChapter={id:string;name:string;chapterNo:number|null;title:string;topics:PresetTopic[]};
 export type PresetBook={className:string;book:string;chapters:PresetChapter[]};
 type Node={id:string;parentId:string|null;name:string;chapterNo:number|null};
@@ -12,3 +12,4 @@ export function matchChapter(book:PresetBook|null|undefined,title:string):Preset
 export function missingChapters(book:PresetBook|null|undefined,saved?:readonly {title:string}[]):PresetChapter[];
 export function missingTopics(chapter:PresetChapter|null|undefined,saved?:readonly {title:string}[]):PresetTopic[];
 export function subtopicsOf(chapter:PresetChapter|null|undefined,topicTitle:string):string[];
+export function topicLabelOf(chapter:PresetChapter|null|undefined,topicTitle:string):string;
