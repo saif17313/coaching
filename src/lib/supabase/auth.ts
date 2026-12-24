@@ -40,13 +40,13 @@ export async function resolveAuthenticatedDestination(): Promise<AuthResolution>
     const status = err && typeof err === "object" ? Reflect.get(err, "status") : null;
     return { destination: status === 403 ? "ACCOUNT_DISABLED" : "UNAUTHENTICATED", profile: null, accessToken: null };
   }
-  const { data } = await createAdminClient().from("profiles").select("id, full_name, email").eq("id", actor.userId).maybeSingle();
+  const { data } = await createAdminClient().from("profiles").select("id, full_name").eq("id", actor.userId).maybeSingle();
   if (!data) return { destination: "INVALID_PROFILE", profile: null, accessToken: null };
   const profile: PortalProfile = {
     id: actor.userId,
     role: actor.role === "teacher" ? "TEACHER" : "STUDENT",
     full_name: data.full_name ?? "",
-    email: data.email ?? null,
+    email: null, // EduCentre keeps no email on profiles; the exam pages do not need it.
     account_status: "ACTIVE",
   };
   return { destination: actor.role === "teacher" ? "TEACHER_DASHBOARD" : "STUDENT_DASHBOARD", profile, accessToken: token };
