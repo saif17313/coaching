@@ -18,7 +18,7 @@ test("only Class 6–10 classes are offered from the question-bank list", () => 
 });
 
 test("no HSC or admission choices are offered in website and batch forms", () => {
-  for (const f of ["src/components/portal/WebsiteQuickContent.tsx", "src/components/website/ReviewSubmit.tsx", "src/components/portal/TeacherBatchStudio.tsx", "src/lib/question-bank/model.ts"]) {
+  for (const f of ["src/components/portal/WebsiteQuickContent.tsx", "src/components/website/ReviewSubmit.tsx", "src/components/portal/TeacherBatchStudio.tsx", "src/components/portal/TeacherManagement.tsx", "src/lib/question-bank/model.ts"]) {
     const s = readFileSync(f, "utf8");
     assert.ok(!/HSC|ভর্তি পরীক্ষা/.test(s), f);
   }
