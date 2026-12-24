@@ -1261,27 +1261,45 @@ export function answerLines(g: Gray, ink: Uint8Array, mb: DetectedBlock[]) {
     }
     return null;
   };
-  const letterOf = (q: DetectedBlock | undefined, m: Rect): number | undefined => {
-    if (!q) return undefined;
-    const grid = gridOf(q);
-    if (!grid || grid.order.length !== 4) return undefined;
-    const qg = sub(q.x0, q.y0, q.x1, q.y1);
-    // the letter inside the ring tells the options apart; the ring itself is the same in all four
-    const inner = (r: Rect, ox = 0, oy = 0): Rect => {
-      const dx = (r[2] - r[0]) * 0.22;
-      const dy = (r[3] - r[1]) * 0.22;
-      return [Math.round(r[0] + ox + dx), Math.round(r[1] + oy + dy), Math.round(r[2] + ox - dx), Math.round(r[3] + oy - dy)];
-    };
-    // best over small shifts: the ring boxes are found a pixel or two apart
-    const sc = grid.order.map((r) => {
-      let best = -1;
-      for (const sx of [-2, 0, 2]) for (const sy of [-2, 0, 2]) best = Math.max(best, patchNcc(g, inner(m, sx, sy), qg, inner(r), 16));
-      return best;
-    });
-    const best = sc.indexOf(Math.max(...sc));
-    const second = Math.max(...sc.filter((_, i) => i !== best));
-    // a wrong answer is worse than none: only a clear match counts
-    return sc[best] > 0.8 && sc[best] - second > 0.045 ? best : undefined;
+  // the letter inside the ring tells the options apart; the ring itself is the same in all four
+  const inner = (r: Rect, ox = 0, oy = 0): Rect => {
+    const dx = (r[2] - r[0]) * 0.22;
+    const dy = (r[3] - r[1]) * 0.22;
+    return [Math.round(r[0] + ox + dx), Math.round(r[1] + oy + dy), Math.round(r[2] + ox - dx), Math.round(r[3] + oy - dy)];
+  };
+  /** best match over small shifts (the ring boxes are found a pixel or two apart) */
+  const match = (m: Rect, r: Rect) => {
+    let best = -1;
+    for (const sx of [-4, -2, 0, 2, 4]) for (const sy of [-4, -2, 0, 2, 4]) best = Math.max(best, patchNcc(g, inner(m, sx, sy), g, inner(r), 16));
+    return best;
+  };
+  /** the answers found, read once every question's options are known */
+  const pend: { q: DetectedBlock; m: Rect }[] = [];
+  /**
+   * The option an answer's marker names: matched against ক খ গ ঘ as every question of the page
+   * prints them (the best few matches of each letter count), so one blurred ring does not decide.
+   * A wrong answer is worse than none: only a clear match counts.
+   */
+  const readAnswers = () => {
+    if (!pend.length) return;
+    const marks: Rect[][] = [[], [], [], []];
+    for (const q of mb) {
+      if (q.type !== "question") continue;
+      const grid = gridOf(q);
+      if (!grid || grid.order.length !== 4) continue;
+      grid.order.forEach((r, i) => marks[i].push([r[0] + q.x0, r[1] + q.y0, r[2] + q.x0, r[3] + q.y0]));
+    }
+    if (marks.some((l) => !l.length)) return;
+    for (const { q, m } of pend) {
+      const sc = marks.map((l) => {
+        const v = l.map((r) => match(m, r)).sort((x, y) => y - x);
+        const top = v.slice(0, 3);
+        return top.reduce((s, x) => s + x, 0) / top.length;
+      });
+      const best = sc.indexOf(Math.max(...sc));
+      const second = Math.max(...sc.filter((_, i) => i !== best));
+      if (sc[best] > 0.75 && sc[best] - second > 0.03) q.answer = best;
+    }
   };
   // the start of an answer line ("উত্তর:") looks the same all over the page: the lines whose
   // marker was found teach how it looks, and find the lines whose marker was missed (a faint ring)
@@ -1289,12 +1307,12 @@ export function answerLines(g: Gray, ink: Uint8Array, mb: DetectedBlock[]) {
     for (let x = b.x0; x < b.x1; x++) for (let y = p; y < q; y++) if (ink[y * W + x]) return x;
     return -1;
   };
-  const words: { g: Gray; r: Rect }[] = [];
+  const words: { g: Gray; r: Rect; m: Rect }[] = [];
   for (const b of mb)
     for (const ln of inkLines(ink, W, b.x0, b.x1, b.y0, b.y1, minH)) {
       const m = markerOf(b, ln);
       const lx = startOf(b, ln);
-      if (m && lx >= 0 && m[0] - lx > 4 && words.length < 8) words.push({ g, r: [lx, ln[0], m[0] - 2, ln[1]] });
+      if (m && lx >= 0 && m[0] - lx > 4 && words.length < 8) words.push({ g, r: [lx, ln[0], m[0] - 2, ln[1]], m });
     }
   // a page that prints its answers prints one after every question: a stray match is not one
   if (words.length < 3) return;
@@ -1309,6 +1327,17 @@ export function answerLines(g: Gray, ink: Uint8Array, mb: DetectedBlock[]) {
       best = Math.max(best, patchNcc(g, [lx, ln[0], Math.min(b.x1, lx + ww), ln[1]], w.g, w.r));
     }
     return best > 0.6;
+  };
+  /** where the marker of an answer line found by its word shape sits: as far past the line's start,
+   * and as big, as on the lines whose marker was found */
+  const guessMark = (b: DetectedBlock, ln: Run): Rect | null => {
+    const lx = startOf(b, ln);
+    if (lx < 0 || !words.length) return null;
+    const dx = median(words.map((w) => w.m[0] - w.r[0]));
+    const sz = median(words.map((w) => w.m[2] - w.m[0]));
+    const dy = median(words.map((w) => (w.m[1] + w.m[3]) / 2 - (w.r[1] + w.r[3]) / 2));
+    const cy = (ln[0] + ln[1]) / 2 + dy;
+    return [Math.round(lx + dx), Math.round(cy - sz / 2), Math.round(lx + dx + sz), Math.round(cy + sz / 2)];
   };
   // where the last answer cut away in each column ended: a "ব্যাখ্যা:" block right under it goes too
   const ansEnd = new Map<number, number>();
@@ -1338,7 +1367,7 @@ export function answerLines(g: Gray, ink: Uint8Array, mb: DetectedBlock[]) {
       const m = markerOf(b, lines[i]);
       if (m || looksLikeAnswer(b, lines[i])) {
         at = i;
-        mark = m;
+        mark = m ?? guessMark(b, lines[i]);
       }
     }
     if (at < 0) {
@@ -1352,8 +1381,8 @@ export function answerLines(g: Gray, ink: Uint8Array, mb: DetectedBlock[]) {
       const m = markerOf(b, ln);
       if (!m && !looksLikeAnswer(b, ln)) continue;
       b.stopAt = Math.min(b.stopAt ?? Infinity, ln[0] - 1);
-      const a = m && b.type === "question" ? letterOf(b, m) : undefined;
-      if (a != null) b.answer = a;
+      const mk = m ?? guessMark(b, ln);
+      if (mk && b.type === "question") pend.push({ q: b, m: mk });
       let e = 0;
       while (e + 1 < below.length && below[e + 1][0] - below[e][1] < 1.0 * lh0) e++;
       ansEnd.set(b.col, below[e][1]);
@@ -1371,8 +1400,7 @@ export function answerLines(g: Gray, ink: Uint8Array, mb: DetectedBlock[]) {
       // the question keeps what is above its answer line, and its box never grows into it
       b.y1 = cutTop;
       b.stopAt = cutTop;
-      const a = mark ? letterOf(b, mark) : undefined;
-      if (a != null) b.answer = a;
+      if (mark) pend.push({ q: b, m: mark });
       mb.splice(k + 1, 0, ...(rest ? [rest] : []));
     } else {
       const owner = mb
@@ -1381,13 +1409,13 @@ export function answerLines(g: Gray, ink: Uint8Array, mb: DetectedBlock[]) {
         .find((o) => o.col === b.col);
       if (owner && (owner.type === "question" || owner.type === "continuation")) {
         owner.stopAt = Math.min(owner.stopAt ?? Infinity, cutTop);
-        const a = mark && owner.type === "question" ? letterOf(owner, mark) : undefined;
-        if (a != null) owner.answer = a;
+        if (mark && owner.type === "question") pend.push({ q: owner, m: mark });
       }
       mb.splice(k, 1, ...(rest ? [rest] : []));
       k--;
     }
   }
+  readAnswers();
 }
 
 /**
