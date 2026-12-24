@@ -24,30 +24,23 @@ const day=(iso:string)=>new Date(iso.length===10?iso+'T00:00:00+06:00':iso).toLo
 const STATUS:Record<string,string>={present:'Present',late:'Late',absent:'Absent',excused:'Excused'};
 const ENROLL:Record<string,string>={active:'Active',pending:'Pending',rejected:'Rejected',cancelled:'Cancelled',completed:'Completed',inactive:'Inactive'};
 
-function RateBar({c}:{c:Counts}){const r=rate(c);const held=c.present+c.late+c.absent;
- return <div className="so-rate" aria-label={r===null?'No attendance marked yet':`Attendance ${r}%, ${c.present+c.late} of ${held} classes`}>
-  <span className="so-rate-track"><span style={{width:(r??0)+'%'}} data-tone={r===null?'none':r>=80?'good':r>=60?'mid':'low'}/></span>
-  <small>{r===null?'No classes marked':`${r}% · ${c.present+c.late}/${held}${c.late?` · ${c.late} late`:''}`}</small></div>;}
 
 /** Staff view of one Student across batches: enrollment, attendance, results and assignments, from recorded data only. */
 export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpenBatch?:(batchId:string)=>void}){
- const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(''),[tab,setTab]=useState<'attendance'|'results'|'assignments'|'fees'>('attendance'),[v,setV]=useState(0),[busy,setBusy]=useState(''),[note,setNote]=useState(''),[moving,setMoving]=useState('');
+ const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(''),[tab,setTab]=useState<'attendance'|'results'|'assignments'|'fees'>('results'),[v,setV]=useState(0),[busy,setBusy]=useState(''),[note,setNote]=useState(''),[moving,setMoving]=useState('');
  useEffect(()=>{const c=new AbortController();managementRead<Overview>('student-overview',{studentId},'teacher',c.signal).then(d=>{if(!c.signal.aborted)setData(d);}).catch(e=>{if(!c.signal.aborted)setError(friendlyError((e as Error).message));});return()=>c.abort();},[studentId,v]);
  async function complete(b:BatchRow){if(!window.confirm(`Mark ${b.name} as completed for this Student? The Student leaves this batch (kept in history) and can then be transferred to the next one. The Student ID stays the same.`))return;
   setBusy(b.batchId);setNote('');try{await managementCommand('complete-enrollment',{studentId,batchId:b.batchId,note:''},crypto.randomUUID());setNote(`${b.name} marked completed.`);setV(x=>x+1);}catch(e){setNote(friendlyError((e as Error).message));}finally{setBusy('');}}
  // Supplementary panel: if the summary cannot load (e.g. before its database update), the rest of the profile still works.
  if(error)return <p className="studio-hint" role="status">Batch, attendance and result summary is not available right now.</p>;
  if(!data)return <div className="so so-loading" aria-busy="true"><span/><span/><span/></div>;
- const totals=data.batches.reduce((a,b)=>({present:a.present+b.present,late:a.late+b.late,absent:a.absent+b.absent,excused:a.excused+b.excused}),{present:0,late:0,absent:0,excused:0});
  const active=data.batches.filter(b=>b.enrollmentStatus==='active').length;
  const owed=data.batches.reduce((a,b)=>a+BigInt(b.outstandingMinor||'0'),0n);
  const published=data.results.filter(r=>r.published&&r.marks!==null);
  const avg=published.length?Math.round(published.reduce((a,r)=>a+Number(r.marks)/r.maxMarks*100,0)/published.length):null;
- const r=rate(totals);
  return <section className="so" aria-label="Student overview">
   <div className="so-kpis">
    <div><strong>{active}</strong><span>Active batch{active===1?'':'es'}</span></div>
-   <div><strong>{r===null?'—':r+'%'}</strong><span>Attendance</span></div>
    <div><strong>{avg===null?'—':avg+'%'}</strong><span>Exam average</span></div>
    <div data-tone={owed>0n?'due':'clear'}><strong>{owed>0n?minorToBDT(owed.toString()):'Clear'}</strong><span>Fees due</span></div>
   </div>
@@ -55,7 +48,6 @@ export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpen
   {data.batches.length?<ul className="so-batches">{data.batches.map(b=><li key={b.batchId}>
    <div className="so-batch-top"><div><strong>{b.name}</strong><small>{b.code} · joined {day(b.decidedAt??b.requestedAt)}{b.studentNumber?` · ID ${b.studentNumber}`:''}</small></div>
     <span className="so-pill" data-tone={b.enrollmentStatus}>{ENROLL[b.enrollmentStatus]??b.enrollmentStatus}</span></div>
-   <RateBar c={b}/>
    <div className="so-batch-foot">{due(b.outstandingMinor)?<span className="so-due">{minorToBDT(b.outstandingMinor)} due</span>:<span className="so-clear">No fees due</span>}
     <span className="so-actions">{b.enrollmentStatus==='active'&&<button type="button" className="portal-secondary so-btn" disabled={busy===b.batchId} onClick={()=>void complete(b)}>{busy===b.batchId?'Saving…':'✓ Mark batch completed'}</button>}
     {b.enrollmentStatus==='active'&&<button type="button" className="portal-secondary so-btn" disabled={Boolean(busy)} onClick={()=>setMoving(moving===b.batchId?'':b.batchId)}>⇄ Transfer</button>}
@@ -63,7 +55,7 @@ export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpen
    {moving===b.batchId&&<TransferForm studentId={studentId} from={b} onDone={message=>{setMoving('');setNote(message);setV(x=>x+1);}} onCancel={()=>setMoving('')}/>}
   </li>)}</ul>:<p className="studio-hint">Not enrolled in any batch yet.</p>}
   {note&&<p className="studio-hint" role="status">{note}</p>}
-  <div className="so-tabs" role="tablist" aria-label="Student records">{([['attendance','Attendance',data.attendance.length],['results','Results',data.results.length],['assignments','Assignments',data.assignments.length],['fees','Fees · ফি',null]] as const).map(([id,label,n])=>
+  <div className="so-tabs" role="tablist" aria-label="Student records">{([['results','Results',data.results.length],['assignments','Assignments',data.assignments.length],['fees','Fees · ফি',null]] as const).map(([id,label,n])=>
    <button key={id} type="button" role="tab" aria-selected={tab===id} className={tab===id?'is-on':''} onClick={()=>setTab(id)}>{label}{n!==null&&<small>{n}</small>}</button>)}</div>
   <div role="tabpanel" aria-label={tab}>
    {tab==='attendance'&&(data.attendance.length?<ul className="so-list">{data.attendance.map((m,i)=><li key={i}>
