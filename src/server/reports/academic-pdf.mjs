@@ -44,7 +44,7 @@ export async function examSheetPdf(sheet){
  facts([['Attempted',String(attempted.length)],['Absent',String(sheet.rows.filter(r=>r.participation==='absent').length)],['Not recorded',String(sheet.rows.filter(r=>r.participation==='not_recorded').length)],
   ['Average',marks.length?(marks.reduce((a,b)=>a+b,0)/marks.length).toFixed(2):'—'],['Highest / lowest',marks.length?`${Math.max(...marks)} / ${Math.min(...marks)}`:'—'],['Pass rate',passed===null||!marks.length?'—':`${Math.round(passed/marks.length*100)}% (${passed}/${marks.length})`]]);
  const ordered=[...sheet.rows].sort((a,b)=>(a.rank??9999)-(b.rank??9999)||a.fullName.localeCompare(b.fullName));
- table([{label:'RANK',width:42},{label:'STUDENT',width:150},{label:'STUDENT ID',width:95},{label:'ATTENDANCE',width:72},{label:'MARKS',width:52},{label:'%',width:40},{label:'GRADE',width:40},{label:'REMARKS',width:24}],
+ table([{label:'RANK',width:42},{label:'STUDENT',width:130},{label:'STUDENT ID',width:80},{label:'ATTENDANCE',width:72},{label:'MARKS',width:52},{label:'%',width:40},{label:'GRADE',width:40},{label:'REMARKS',width:59}],
   ordered.map(r=>{const p=r.marks!==null?Number(r.marks)/e.maxMarks*100:null;return [r.rank?String(r.rank):'—',r.fullName,r.admissionRoll??'—',PARTICIPATION[r.participation]??r.participation,r.marks!==null?String(Number(r.marks)):'—',p===null?'—':p.toFixed(1),p===null?'—':letterGrade(p),r.remarks?'✓':''];}));
  const remarks=ordered.filter(r=>r.remarks);if(remarks.length){line('Remarks',11);for(const r of remarks)line(`${r.fullName}: ${r.remarks}`,9,muted);}
  line('"Not recorded" means no result was entered; it is never counted as absent or zero.',8,muted);

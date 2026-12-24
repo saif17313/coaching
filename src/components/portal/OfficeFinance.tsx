@@ -32,11 +32,11 @@ function Sheet({labelId,onClose,children}:{labelId:string;onClose:()=>void;child
 
 /** Student picker: name / Student number / phone search, or scan the ID card QR. */
 function StudentPicker({onPick}:{onPick:(id:string)=>void}){
- const [q,setQ]=useState(''),[hits,setHits]=useState<Hit[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [q,setQ]=useState(''),[hits,setHits]=useState<Hit[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[searched,setSearched]=useState('');
  const [running,setRunning]=useState(false),video=useRef<HTMLVideoElement>(null),handle=useRef<ScannerHandle|null>(null),resolving=useRef(false);
  useEffect(()=>{const term=q.trim();if(term.length<2){const t=window.setTimeout(()=>setHits([]),0);return()=>window.clearTimeout(t);}
   const c=new AbortController();const t=window.setTimeout(()=>{setBusy(true);managementRead<Hit[]>('collection-search',{q:term},'teacher',c.signal)
-   .then(h=>{if(!c.signal.aborted){setHits(h);setError('');}}).catch(e=>{if(!c.signal.aborted)setError(friendlyError((e as Error).message));}).finally(()=>{if(!c.signal.aborted)setBusy(false);});},250);
+   .then(h=>{if(!c.signal.aborted){setHits(h);setError('');setSearched(term);}}).catch(e=>{if(!c.signal.aborted)setError(friendlyError((e as Error).message));}).finally(()=>{if(!c.signal.aborted)setBusy(false);});},250);
   return()=>{c.abort();window.clearTimeout(t);};},[q]);
  const resolve=useCallback(async(value:string)=>{const token=studentTokenFrom(value);if(!token||resolving.current)return;resolving.current=true;
   try{const r=await managementRead<{studentId:string}>('resolve-token',{token});handle.current?.stop();setRunning(false);onPick(r.studentId);}
@@ -52,7 +52,7 @@ function StudentPicker({onPick}:{onPick:(id:string)=>void}){
   {running&&<button type="button" className="portal-secondary" onClick={()=>{handle.current?.stop();setRunning(false);}}>Stop camera</button>}
   {error&&<div className="portal-alert" role="alert">{error}</div>}
   {busy&&<div className="v4-skeleton" aria-hidden="true"/>}
-  {!busy&&q.trim().length>=2&&hits.length===0&&!error&&<p className="v4-empty">No Student found. Try the Student number or a phone number.</p>}
+  {!busy&&q.trim().length>=2&&searched===q.trim()&&hits.length===0&&!error&&<p className="v4-empty">No Student found. Try the Student number or a phone number.</p>}
   <ul className="v4-rows" aria-label="Search results">{hits.map(h=><li key={h.studentId}><button type="button" className="v4-row v4-row-button of-hit" onClick={()=>onPick(h.studentId)}>
    <StudentFace studentId={h.studentId} name={h.name} size={40}/>
    <span className="v4-row-name"><strong>{h.name}</strong><small>{h.studentNumber||'No number'}{h.className?' · '+h.className:''}{h.accountStatus!=='active'?' · '+h.accountStatus:''}</small></span>
