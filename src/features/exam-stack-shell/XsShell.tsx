@@ -8,7 +8,8 @@ import { XsToaster } from "./XsToaster";
 import { GuideButton, GuideProvider } from "@/components/guide/page-guide";
 
 /**
- * Frame of the exam-stack pages: the site name, a way back to the portal, and the section menu.
+ * Frame of the exam-stack pages: the site name, a way back to the portal, and one menu for every page
+ * (a row under the header on computers, a bottom bar with "আরও" on phones).
  * The page content is the reference's own screens, inside .xs-root (see exam-stack.css).
  */
 export function XsShell({
@@ -55,10 +56,10 @@ export function XsShell({
                 </p>
               </div>
               <div className="ml-auto flex items-center gap-2">
-                <XsNav items={items} variant="tabs" />
                 <GuideButton variant="header" />
               </div>
             </div>
+            <XsNav items={items} variant="tabs" />
           </header>
           <main className="mx-auto max-w-[1200px] px-3 pb-28 pt-4 sm:px-6 sm:pb-12 sm:pt-6">
             <div className="pt-3 sm:pt-0">

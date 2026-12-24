@@ -1,8 +1,8 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Check, ClipboardList, FileUp, Library, Loader2, Send, Shuffle } from "lucide-react";
-import { Notice, Tabs, cx } from "./ui";
+import { Check, Loader2 } from "lucide-react";
+import { Notice, cx } from "./ui";
 import { EMPTY_META, ExtractView, type ExtractMeta } from "./ExtractView";
 import { AnswerView } from "./AnswerView";
 import { BankView } from "./BankView";
@@ -21,6 +21,22 @@ const TABS: Tab[] = ["extract", "answer", "bank", "generate", "exams", "practice
 /** what the tab row shows: the upload tab covers both its steps (cutting, then answers) */
 type View = "bank" | "upload" | "generate" | "exams" | "practice";
 const viewOf = (t: Tab): View => (t === "extract" || t === "answer" ? "upload" : t);
+
+/** Each page's own title: the menu above (in the frame) moves between them. */
+const VIEW_TITLE: Record<View, string> = {
+  bank: "প্রশ্ন ব্যাংক",
+  upload: "প্রশ্ন তোলা",
+  generate: "প্রশ্নপত্র বানান",
+  exams: "প্রশ্নপত্রের ফল",
+  practice: "ছাত্রদের প্র্যাকটিস",
+};
+const VIEW_HINT: Record<View, string> = {
+  bank: "শ্রেণি, বিষয়, অধ্যায় আর টপিক ধরে প্রশ্ন খুঁজুন, এডিট করুন, প্রশ্নপত্র বা প্র্যাকটিসে পাঠান।",
+  upload: "প্রশ্নপত্রের ছবি বা PDF দিন, প্রশ্ন কেটে উত্তর দিন, তারপর ব্যাংকে রাখুন।",
+  generate: "",
+  exams: "যে প্রশ্নপত্রগুলো পরীক্ষায় বসানো হয়েছে, আর প্রতিটির ছাত্রভিত্তিক ফল।",
+  practice: "ব্যাচে প্র্যাকটিস PDF বা সেলফ পরীক্ষা পাঠান, কে কত পেল দেখুন।",
+};
 
 const isTab = (t: string): t is Tab => (TABS as string[]).includes(t);
 
@@ -113,34 +129,16 @@ export function QuestionSetStudio({ initialTab = "bank" }: { initialTab?: Tab })
 
   return (
     <div className="space-y-6 font-bengali">
-      {/* the generator has its own header and steps, so it opens on its own from the sidebar */}
+      {/* the generator has its own header and steps; the frame's menu moves between pages */}
       {view !== "generate" && (
         <header className="space-y-4">
           <div className="space-y-1">
-            <h1 className="text-2xl font-bold text-text sm:text-3xl">প্রশ্ন ব্যাংক</h1>
+            <h1 className="text-2xl font-bold text-text sm:text-3xl">{VIEW_TITLE[view]}</h1>
             <p className="max-w-2xl text-[15px] leading-relaxed text-muted">
-              {total !== null ? `মোট ${toBn(total)}টা প্রশ্ন। ` : ""}প্রশ্নপত্র আপলোড করে কাটুন আর উত্তর দিন, শ্রেণি-বিষয়-অধ্যায় ধরে সাজান, তারপর সেট বানিয়ে প্রিন্ট করুন।
+              {view === "bank" && total !== null ? `মোট ${toBn(total)}টা প্রশ্ন। ` : ""}
+              {VIEW_HINT[view]}
             </p>
           </div>
-          <Tabs<View>
-            label="প্রশ্ন ব্যাংকের পাতা"
-            value={view}
-            tabs={[
-              { id: "bank", label: "প্রশ্ন ব্যাংক", icon: Library, badge: total !== null ? toBn(total) : undefined },
-              { id: "upload", label: "প্রশ্নপত্র আপলোড", icon: FileUp, badge: draft ? "উত্তর বাকি" : pages.length ? `${toBn(pages.length)} পেজ` : undefined },
-              { id: "generate", label: "সেট জেনারেটর", icon: Shuffle },
-              { id: "exams", label: "পরীক্ষা ও রেজাল্ট", icon: ClipboardList },
-              { id: "practice", label: "ছাত্রদের প্র্যাকটিস", icon: Send },
-            ]}
-            onChange={(v) => {
-              if (v === "upload") setTab(draft ? "answer" : "extract");
-              else {
-                setTab(v);
-                if (v === "exams") setExamId(null);
-              }
-              if (v === "generate") scrollToTop();
-            }}
-          />
           {view === "upload" && <UploadSteps at={tab === "answer" ? 1 : 0} canAnswer={!!draft} cq={meta.qtype === "CQ"} onGo={(i) => setTab(i ? "answer" : "extract")} />}
         </header>
       )}
