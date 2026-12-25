@@ -12,6 +12,7 @@ import { academicPublish } from "@/client/teacher-academics.mjs";
 import { OmrScanList, type ScanRow } from "@/components/omr/omr-scan-list";
 import { Card, Notice, Pill, btnCls } from "@/components/results/result-ui";
 import { ConfirmDialog, cx } from "@/features/question-sets/components/ui";
+import { UnpublishButton } from "./ExamDangerButtons";
 
 export interface ScanStepData {
   published: boolean;
@@ -71,9 +72,12 @@ export function StepScan({ examId, examName, data }: { examId: string; examName:
             <p className="mt-1 text-[15px] text-muted">ছাত্ররা নিজের পাতায় নম্বর দেখছে।</p>
           </div>
         </div>
-        <Link href={`/portal/exam-studio/exams/${examId}`} className={cx(btnCls("primary"), "w-full sm:w-auto")}>
-          সবার নম্বর দেখুন
-        </Link>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Link href={`/portal/exam-studio/exams/${examId}`} className={cx(btnCls("primary"), "w-full sm:w-auto")}>
+            সবার নম্বর দেখুন
+          </Link>
+          <UnpublishButton examId={examId} examName={examName} className="w-full sm:w-auto" />
+        </div>
       </Card>
     );
 

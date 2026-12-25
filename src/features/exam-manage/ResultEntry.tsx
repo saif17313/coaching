@@ -7,6 +7,7 @@ import { academicPublish } from "@/client/teacher-academics.mjs";
 import { inputCls } from "@/features/question-sets/components/ui";
 import { Card, EmptyState, MarkParts, Notice, Pill, Stat, btnCls, cx } from "@/components/results/result-ui";
 import { LIFECYCLE_BN, type Sheet, type SheetRow } from "./exam-types";
+import { UnpublishButton } from "@/features/exam-wizard/ExamDangerButtons";
 
 type Edit = { participation: SheetRow["participation"]; marks: string; mcq: string; cq: string; remarks: string };
 
@@ -186,7 +187,12 @@ export function ResultEntry({ examId }: { examId: string }) {
         নম্বর আসে OMR Scanner অ্যাপ থেকে: OMR শিট স্ক্যান করলে MCQ, CQ স্ট্রিপ স্ক্যান করলে CQ নিজে বসে। অ্যাপ হাতে না থাকলে নিচের <strong>হাতে নম্বর লিখুন</strong> দিয়ে লেখা যায়।
       </Notice>
       {!held && <Notice tone="info">পরীক্ষার সময় পার হলে নম্বর বসবে।</Notice>}
-      {published && <Notice tone="success">ফল প্রকাশ হয়ে গেছে। নম্বর আর বদলানো যাবে না।</Notice>}
+      {published && (
+        <div className="space-y-2">
+          <Notice tone="success">ফল প্রকাশ হয়ে গেছে। নম্বর বদলাতে হলে আগে “ফল প্রকাশ তুলে নিন” চাপুন, ঠিক করে আবার প্রকাশ করুন।</Notice>
+          <UnpublishButton examId={exam.id} examName={exam.title} onDone={() => setVersion((v) => v + 1)} />
+        </div>
+      )}
       {!!sheet.pausedCount && <Notice tone="info">{bn(sheet.pausedCount)} জন এই মাসে বিরতিতে আছে, তাই তালিকায় নেই।</Notice>}
       {error && (
         <div role="alert">

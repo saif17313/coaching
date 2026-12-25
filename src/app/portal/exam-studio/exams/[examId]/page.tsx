@@ -7,6 +7,7 @@ import { splitFullMarks } from "@/lib/exams/mark-parts";
 import { bnDate, btnCls, Card } from "@/components/results/result-ui";
 import { bnMark } from "@/lib/results/insights";
 import { ResultEntry } from "@/features/exam-manage/ResultEntry";
+import { DeleteExamButton } from "@/features/exam-wizard/ExamDangerButtons";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,7 @@ export default async function ExamStudioExamPage({ params }: { params: Promise<{
       </Card>
 
       <ResultEntry examId={examId} />
+      <DeleteExamButton examId={examId} examName={exam.name} />
     </div>
   );
 }

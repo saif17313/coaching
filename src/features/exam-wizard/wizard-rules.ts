@@ -61,3 +61,15 @@ export function readWizardDraft(raw: string | null): WizardDraft {
     return d;
   }
 }
+
+/**
+ * Whether an exam can be deleted (owner, 2026-12-26: "স্ক্যান না থাকলে পরীক্ষা মোছার বোতাম"): only while
+ * nothing of a Student's is in it. Returns the reason in Bangla when it cannot.
+ */
+export function deleteBlocker(x: { scans: number; marked: number; published: boolean; oldPapers: number }): string | null {
+  if (x.published) return "এই পরীক্ষার ফল প্রকাশ হয়ে গেছে, তাই মোছা যাবে না। দরকার হলে আগে ফল প্রকাশ তুলে নিন।";
+  if (x.scans > 0) return "এই পরীক্ষার খাতা স্ক্যান হয়েছে, তাই মোছা যাবে না।";
+  if (x.marked > 0) return "এই পরীক্ষায় ছাত্রদের নম্বর বসেছে, তাই মোছা যাবে না।";
+  if (x.oldPapers > 0) return "পুরনো প্রশ্নপত্র ব্যবস্থার কাগজ এই পরীক্ষায় যুক্ত আছে, তাই এখান থেকে মোছা যাবে না।";
+  return null;
+}

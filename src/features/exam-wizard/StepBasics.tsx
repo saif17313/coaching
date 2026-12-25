@@ -15,6 +15,7 @@ import { START_SLOTS, slotLabel } from "@/client/time-slots.mjs";
 import { Field, cx, inputCls } from "@/features/question-sets/components/ui";
 import { Card, Notice, btnCls } from "@/components/results/result-ui";
 import { nameIsBatch } from "./wizard-rules";
+import { DeleteExamButton } from "./ExamDangerButtons";
 import { EXAM_TYPES_BN, dhakaIso, dhakaParts, type ExamType, type SheetExam } from "@/features/exam-manage/exam-types";
 
 type Batch = { id: string; name: string; isArchived: boolean };
@@ -286,6 +287,7 @@ export function StepBasics({ examId }: { examId?: string }) {
           পরের ধাপ: প্রশ্ন বাছুন
         </button>
       </div>
+      {editing && examId && <DeleteExamButton examId={examId} examName={v.title || "পরীক্ষা"} />}
     </form>
   );
 }
