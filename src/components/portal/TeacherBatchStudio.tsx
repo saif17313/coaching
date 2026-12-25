@@ -17,6 +17,7 @@ import {PortalEmpty,PortalIcon,PortalMetric} from './PortalPrimitives';
 import {BatchRoster} from './StudentOverview';
 import {StudentAdmissionProfile} from './StudentAdmissionProfile';
 import {batchSubjectChoices} from '@/client/batch-subjects.mjs';
+import {BATCH_STEPS,batchStepProblem,suggestBatchCode,suggestBatchName} from './batch-wizard-rules';
 import {DAY_LABELS,WEEK_ORDER,clock,currentPeriod,managementCommand,managementRead,minuteOf,periodLabel,scheduleText,taka,toMinor,uploadImage} from '@/client/management-api';
 
 type Status='draft'|'open'|'running'|'completed'|'archived'|'cancelled';
@@ -27,7 +28,7 @@ type Concession={id:string;studentId:string;studentName:string;kind:'percent'|'a
 type Profile=Omit<Batch,'monthlyFeeMinor'|'admissionFeeMinor'|'availableSeats'|'subjects'>&{description:string;currentFee:{effectiveFrom:string;monthlyFeeMinor:string;admissionFeeMinor:string;dueDay:number}|null;feeHistory:FeeRule[];concessions:Concession[]};
 type Roster={students:{id:string;fullName:string;admissionRoll:string|null;lifecycleStatus?:string;batches:{batchId:string;status:string}[]}[]};
 
-export const BATCH_STATUS:Record<Status,{label:string;tone:string}>={draft:{label:'Draft',tone:'draft'},open:{label:'Open',tone:'active'},running:{label:'Running',tone:'info'},completed:{label:'Completed',tone:'completed'},archived:{label:'Archived',tone:'disabled'},cancelled:{label:'Cancelled',tone:'rejected'}};
+export const BATCH_STATUS:Record<Status,{label:string;tone:string}>={draft:{label:'খসড়া',tone:'draft'},open:{label:'ভর্তি চলছে',tone:'active'},running:{label:'ক্লাস চলছে',tone:'info'},completed:{label:'শেষ',tone:'completed'},archived:{label:'তুলে রাখা',tone:'disabled'},cancelled:{label:'বাতিল',tone:'rejected'}};
 const TERMS=['3','6','9','12','18','24'];
 const dhakaToday=()=>new Date(Date.now()+6*3600000).toISOString().slice(0,10);
 const blankForm={code:'',name:'',subject:'',academicLevel:'',academicSession:'',startsOn:'',endsOn:'',term:'12',capacity:'30',status:'open' as Status,admissionOpen:true,scheduleDays:[] as number[],start:'',end:'',monthlyFee:'',admissionFee:'',dueDay:'10',description:'',coverMediaId:''};
@@ -64,31 +65,34 @@ export function TeacherBatchStudio({version=0,onNavigate}:{version?:number;onNav
  }
  const metrics=data?.metrics;
  return <section className="mgmt-studio" aria-label="Batch management">
-  <div className="premium-filterbar"><label className="premium-search"><span className="sr-only">Search batches</span><PortalIcon name="search"/><input value={search} maxLength={100} onChange={e=>setSearch(e.target.value)} placeholder="Search by batch name, code, subject or class…"/></label>
-   <select aria-label="Batch status filter" value={status} onChange={e=>{setStatus(e.target.value);setOffset(0);}}><option value="">All statuses</option><option value="current">Open & running</option>{(Object.keys(BATCH_STATUS) as Status[]).map(s=><option key={s} value={s}>{BATCH_STATUS[s].label}</option>)}<option value="upcoming">Starting later</option></select>
-   <select aria-label="Admission filter" value={admission} onChange={e=>{setAdmission(e.target.value);setOffset(0);}}><option value="">All admissions</option><option value="open">Admission open</option><option value="closed">Admission closed</option></select>
-   <select aria-label="Class filter" value={level} onChange={e=>{setLevel(e.target.value);setOffset(0);}}><option value="">All classes</option>{[...(data?.levels??[])].sort(compareClasses).map(l=><option key={l}>{l}</option>)}</select>
-   <button className="portal-primary" onClick={()=>void openEditor()}><PortalIcon name="plus" size={17}/>Create batch</button></div>
-  {metrics&&<div className="premium-metrics"><PortalMetric icon="batches" label="Total batches" value={metrics.total} detail={`${metrics.draft} draft · ${metrics.completed} completed`}/><PortalMetric icon="clock" label="Running" value={metrics.running} detail={`${metrics.open} open for admission`}/><PortalMetric icon="students" label="Active enrollments" value={metrics.activeEnrollments} detail="Across open and running batches"/><PortalMetric icon="profile" label="Seats available" value={metrics.availableSeats} detail="In open and running batches"/></div>}
+  <div className="batch-top"><button className="portal-primary batch-new" onClick={()=>void openEditor()}><PortalIcon name="plus" size={17}/>নতুন ব্যাচ খুলুন</button>
+   <label className="premium-search"><span className="sr-only">ব্যাচ খুঁজুন</span><PortalIcon name="search"/><input value={search} maxLength={100} onChange={e=>setSearch(e.target.value)} placeholder="ব্যাচের নাম, শ্রেণি বা বিষয় লিখে খুঁজুন"/></label></div>
+  <details className="premium-filterbar batch-filters"><summary>ছাঁকনি (অবস্থা, ভর্তি, শ্রেণি)</summary>
+   <select aria-label="Batch status filter" value={status} onChange={e=>{setStatus(e.target.value);setOffset(0);}}><option value="">সব অবস্থা</option><option value="current">চালু</option>{(Object.keys(BATCH_STATUS) as Status[]).map(s=><option key={s} value={s}>{BATCH_STATUS[s].label}</option>)}<option value="upcoming">পরে শুরু হবে</option></select>
+   <select aria-label="Admission filter" value={admission} onChange={e=>{setAdmission(e.target.value);setOffset(0);}}><option value="">ভর্তি চালু বা বন্ধ</option><option value="open">ভর্তি চালু</option><option value="closed">ভর্তি বন্ধ</option></select>
+   <select aria-label="Class filter" value={level} onChange={e=>{setLevel(e.target.value);setOffset(0);}}><option value="">সব শ্রেণি</option>{[...(data?.levels??[])].sort(compareClasses).map(l=><option key={l}>{l}</option>)}</select>
+  </details>
+  {metrics&&<details className="batch-numbers"><summary>মোট {metrics.total}টা ব্যাচ, {metrics.activeEnrollments} জন ছাত্র, {metrics.availableSeats}টা সিট খালি</summary><div className="premium-metrics"><PortalMetric icon="batches" label="Total batches" value={metrics.total} detail={`${metrics.draft} draft · ${metrics.completed} completed`}/><PortalMetric icon="clock" label="Running" value={metrics.running} detail={`${metrics.open} open for admission`}/><PortalMetric icon="students" label="Active enrollments" value={metrics.activeEnrollments} detail="Across open and running batches"/><PortalMetric icon="profile" label="Seats available" value={metrics.availableSeats} detail="In open and running batches"/></div></details>}
   {notice&&<div className="mgmt-notice" role="status">{notice}<button className="portal-text-button" onClick={()=>setNotice('')} aria-label="Dismiss">✕</button></div>}
   {error&&<div className="premium-error" role="alert">{error} <button className="portal-secondary" onClick={()=>refresh()}>Retry</button></div>}
   {loading&&!data?<div className="mgmt-skeleton-grid" aria-busy="true">{[0,1,2].map(i=><div key={i} className="mgmt-skeleton-card"/>)}</div>:data?.batches.length?<div className="mgmt-batch-grid" aria-busy={loading}>{data.batches.map(b=>{const fill=b.capacity?Math.min(100,Math.round(b.enrolled/b.capacity*100)):0;return <article key={b.id} className="mgmt-batch-card" data-status={b.status}>
-    <div className="mgmt-batch-cover">{b.coverMediaId?<Image unoptimized src={cover(b.coverMediaId)!} alt="" width={640} height={260}/>:<span aria-hidden="true">{b.code.slice(0,3)}</span>}<div className="mgmt-batch-badges"><StatusBadge status={b.status}/><span className="premium-badge" data-status={b.admissionOpen?'active':'disabled'}>{b.admissionOpen?'Admission open':'Admission closed'}</span></div></div>
+    <div className="mgmt-batch-cover">{b.coverMediaId?<Image unoptimized src={cover(b.coverMediaId)!} alt="" width={640} height={260}/>:<span aria-hidden="true">{b.code.slice(0,3)}</span>}<div className="mgmt-batch-badges"><StatusBadge status={b.status}/><span className="premium-badge" data-status={b.admissionOpen?'active':'disabled'}>{b.admissionOpen?'ভর্তি চালু':'ভর্তি বন্ধ'}</span></div></div>
     <div className="mgmt-batch-body"><small className="mgmt-code">{b.code}</small><h3>{b.name}</h3><p>{[b.subject,b.academicLevel,b.academicSession].filter(Boolean).join(' · ')||'Subject and level not set'}</p>
-     <dl className="mgmt-facts"><div><dt>Schedule</dt><dd>{scheduleText(b.scheduleDays,b.classStartMinute,b.classEndMinute)}</dd></div><div><dt>Monthly fee</dt><dd>{b.monthlyFeeMinor?taka(b.monthlyFeeMinor):'Not set'}{b.admissionFeeMinor&&b.admissionFeeMinor!=='0'&&<small> · adm. {taka(b.admissionFeeMinor)}</small>}</dd></div><div><dt>Term</dt><dd>{termLabel(b.startsOn,b.endsOn)||'—'}<TermNote status={b.status} endsOn={b.endsOn}/></dd></div></dl>
-     <div className="mgmt-capacity" aria-label={b.capacity>=100000?`${b.enrolled} enrolled, unlimited seats`:`${b.enrolled} of ${b.capacity} seats filled`}><div><span style={{width:fill+'%'}}/></div><small>{b.enrolled}/{b.capacity>=100000?'∞':b.capacity} enrolled{b.pending?` · ${b.pending} pending`:''}</small></div></div>
-    <div className="mgmt-batch-actions"><button className="portal-primary" onClick={()=>setDetail(b.id)}>Manage</button><button className="portal-secondary" onClick={()=>void openEditor(b)}>Edit</button><button className="portal-secondary" onClick={()=>onNavigate?.('dues-batch',b.id)} title="Open dues for this batch">Dues</button></div>
-   </article>;})}</div>:!error&&<PortalEmpty icon="batches" title={query||status||admission||level?'No matching batches':'No batches yet'} detail={query||status||admission||level?'Try a different search or filter.':'Create the first batch with its schedule, capacity and monthly fee.'}/>}
+     <dl className="mgmt-facts"><div><dt>ক্লাস</dt><dd>{scheduleText(b.scheduleDays,b.classStartMinute,b.classEndMinute)}</dd></div><div><dt>মাসিক ফি</dt><dd>{b.monthlyFeeMinor?taka(b.monthlyFeeMinor):'বসানো হয়নি'}{b.admissionFeeMinor&&b.admissionFeeMinor!=='0'&&<small> · ভর্তি {taka(b.admissionFeeMinor)}</small>}</dd></div><div><dt>মেয়াদ</dt><dd>{termLabel(b.startsOn,b.endsOn)||'—'}<TermNote status={b.status} endsOn={b.endsOn}/></dd></div></dl>
+     <div className="mgmt-capacity" aria-label={b.capacity>=100000?`${b.enrolled} enrolled, unlimited seats`:`${b.enrolled} of ${b.capacity} seats filled`}><div><span style={{width:fill+'%'}}/></div><small>{b.enrolled}/{b.capacity>=100000?'∞':b.capacity} জন ছাত্র{b.pending?` · ${b.pending} জন অপেক্ষায়`:''}</small></div></div>
+    <div className="mgmt-batch-actions"><button className="portal-primary" onClick={()=>setDetail(b.id)}>খুলুন</button><button className="portal-secondary" onClick={()=>void openEditor(b)}>বদলান</button><button className="portal-secondary" onClick={()=>onNavigate?.('dues-batch',b.id)} title="এই ব্যাচের বকেয়া">বকেয়া</button></div>
+   </article>;})}</div>:!error&&<PortalEmpty icon="batches" title={query||status||admission||level?'এমন ব্যাচ পাওয়া যায়নি':'এখনও কোনো ব্যাচ নেই'} detail={query||status||admission||level?'অন্য কিছু লিখে খুঁজুন।':'উপরের "নতুন ব্যাচ খুলুন" চাপুন।'}/>}
   {data&&data.total>data.limit&&<div className="premium-pagination"><span>Showing {data.offset+1}–{Math.min(data.offset+data.limit,data.total)} of {data.total}</span><div><button className="portal-secondary" disabled={offset===0} onClick={()=>setOffset(v=>Math.max(0,v-20))}>‹</button><button className="portal-secondary" disabled={offset+20>=data.total} onClick={()=>setOffset(v=>v+20)}>›</button></div></div>}
-  {editing&&<BatchEditor state={editing} levels={data?.levels??[]} onClose={()=>setEditing(null)} onSaved={message=>{setEditing(null);refresh(message);}}/>}
+  {editing&&<BatchEditor codes={data?.batches.map(b=>b.code)??[]} state={editing} levels={data?.levels??[]} onClose={()=>setEditing(null)} onSaved={message=>{setEditing(null);refresh(message);}}/>}
   {detail&&<BatchDetail batchId={detail} onClose={()=>setDetail(null)} onChanged={message=>refresh(message)} onEdit={b=>{setDetail(null);void openEditor(b);}} onNavigate={onNavigate}/>}
  </section>;
 }
 
-function BatchEditor({state,levels,onClose,onSaved}:{state:{id:string|null;form:Form;locked:boolean};levels:readonly string[];onClose:()=>void;onSaved:(message:string)=>void}){
+function BatchEditor({state,levels,codes=[],onClose,onSaved}:{state:{id:string|null;form:Form;locked:boolean};levels:readonly string[];codes?:readonly string[];onClose:()=>void;onSaved:(message:string)=>void}){
  const [form,setForm]=useState(state.form),[busy,setBusy]=useState(false),[error,setError]=useState(''),[uploading,setUploading]=useState(false),[operation]=useState(()=>crypto.randomUUID());
- const set=<K extends keyof Form>(key:K,value:Form[K])=>setForm(f=>({...f,[key]:value}));
+ const set=<K extends keyof Form>(key:K,value:Form[K])=>{setError('');setForm(f=>({...f,[key]:value}));};
  const create=!state.id;
+ const [step,setStep]=useState(0);
  async function submit(e:FormEvent){e.preventDefault();setError('');
   const start=minuteOf(form.start),end=minuteOf(form.end);
   if((form.start||form.end)&&(start===null||end===null||end<=start))return setError('Class end time must be after the start time.');
@@ -105,9 +109,49 @@ function BatchEditor({state,levels,onClose,onSaved}:{state:{id:string|null;form:
    if(form.monthlyFee&&fee===null||adm===null)return setError('Enter fees as amounts in BDT, e.g. 3000.');
    if(fee!==null){data.monthlyFeeMinor=fee;data.admissionFeeMinor=adm;data.dueDay=Number(form.dueDay);}}
   setBusy(true);
-  try{await managementCommand('batch-write',create?{action:'create',data}:{action:'update',batchId:state.id,data},operation);onSaved(create?`Batch ${form.name.trim()} created.`:'Batch details saved.');}
+  try{await managementCommand('batch-write',create?{action:'create',data}:{action:'update',batchId:state.id,data},operation);onSaved(create?`নতুন ব্যাচ খোলা হল: ${form.name.trim()}`:'ব্যাচের তথ্য রাখা হল।');}
   catch(err){setError((err as Error).message);}finally{setBusy(false);}
  }
+ function nextStep(){const problem=batchStepProblem(step,form);if(problem)return setError(problem);setError('');
+  if(step===0)setForm(f=>({...f,name:f.name.trim()?f.name:suggestBatchName(f.academicLevel,f.subject),code:f.code.trim()?f.code:suggestBatchCode(f.academicLevel,f.subject,codes)}));
+  setStep(s=>Math.min(s+1,BATCH_STEPS.length-1));}
+ if(create)return <PortalScreen trail={['নতুন ব্যাচ']} kicker="নতুন ব্যাচ" title="নতুন ব্যাচ খুলুন" subtitle={`ধাপ ${'১২৩৪'[step]} / ৪: ${BATCH_STEPS[step]}`} onBack={()=>{if(busy)return;if(step>0){setError('');setStep(step-1);}else onClose();}} backLabel={step>0?'আগের ধাপ':'ফিরুন'}>
+  <form className="teacher-ops-modal mgmt-modal-wide batch-wizard" aria-label="নতুন ব্যাচ" onSubmit={e=>{if(step<BATCH_STEPS.length-1){e.preventDefault();nextStep();}else void submit(e);}}>
+   <ol className="batch-steps" aria-label="ধাপ">{BATCH_STEPS.map((label,i)=><li key={label} className={i===step?'is-on':i<step?'is-done':''}><span>{'১২৩৪'[i]}</span>{label}</li>)}</ol>
+   {step===0&&<div className="mgmt-form-grid">
+    <ClassField label="শ্রেণি" value={form.academicLevel} known={levels} onChange={v=>{setError('');setForm(f=>({...f,academicLevel:v,subject:batchSubjectChoices(v).includes(f.subject)?f.subject:''}))}}/>
+    <label>বিষয়<select value={form.subject} onChange={e=>set('subject',e.target.value)}><option value="">বিষয় বাছুন</option>{batchSubjectChoices(form.academicLevel).map(x=><option key={x} value={x}>{x}</option>)}</select></label>
+   </div>}
+   {step===1&&<fieldset className="mgmt-fieldset"><legend>কোন কোন দিন ক্লাস</legend><div className="mgmt-day-pills" role="group" aria-label="ক্লাসের দিন">{WEEK_ORDER.map(i=>{const d=DAY_LABELS[i];return <button type="button" key={d} aria-pressed={form.scheduleDays.includes(i)} className={form.scheduleDays.includes(i)?'is-on':''} onClick={()=>set('scheduleDays',form.scheduleDays.includes(i)?form.scheduleDays.filter(x=>x!==i):[...form.scheduleDays,i].sort())}>{d}</button>;})}</div>
+    <div className="mgmt-form-grid"><label>শুরু<TimeSlotSelect kind="start" value={form.start} saved="" onChange={v=>setForm(f=>({...f,start:v,end:v&&(!f.end||f.end<=v)?hourAfter(v):f.end}))}/></label><label>শেষ<TimeSlotSelect kind="end" value={form.end} saved="" onChange={v=>set('end',v)}/></label></div></fieldset>}
+   {step===2&&<div className="mgmt-form-grid">
+    <label>মাসিক ফি (টাকা)<input inputMode="decimal" value={form.monthlyFee} onChange={e=>set('monthlyFee',e.target.value)} placeholder="2000"/></label>
+    <label>ভর্তি ফি (টাকা)<input inputMode="decimal" value={form.admissionFee} onChange={e=>set('admissionFee',e.target.value)} placeholder="0"/></label>
+    <label>মাসের কত তারিখের মধ্যে দিতে হবে<input type="number" min={1} max={28} value={form.dueDay} onChange={e=>set('dueDay',e.target.value)}/></label>
+    <p className="mgmt-hint">ফি পরে বদলানো যায় (পেমেন্ট → ফি ঠিক করুন)। ফি না দিলে ব্যাচ খুলবে, টাকা পরে বসানো যাবে।</p>
+   </div>}
+   {step===3&&<>
+    <dl className="batch-review">
+     <div><dt>শ্রেণি ও বিষয়</dt><dd>{form.academicLevel} · {form.subject}</dd></div>
+     <div><dt>ক্লাস</dt><dd>{form.scheduleDays.map(d=>DAY_LABELS[d]).join(', ')} · {form.start}–{form.end}</dd></div>
+     <div><dt>ফি</dt><dd>{form.monthlyFee?`মাসে ৳${form.monthlyFee}, ভর্তি ৳${form.admissionFee||0}, ${form.dueDay} তারিখের মধ্যে`:'পরে বসানো হবে'}</dd></div>
+    </dl>
+    <div className="mgmt-form-grid"><label>ব্যাচের নাম<input required maxLength={160} value={form.name} onChange={e=>set('name',e.target.value)}/></label></div>
+    <details className="batch-more"><summary>আরও সেটিং</summary><div className="mgmt-form-grid">
+     <label>ব্যাচের কোড<input required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{1,31}" maxLength={32} value={form.code} onChange={e=>set('code',e.target.value.toUpperCase())}/></label>
+     <label>সর্বোচ্চ ছাত্র<input type="number" min={1} max={100000} value={form.capacity} onChange={e=>set('capacity',e.target.value)}/></label>
+     <label>শুরুর তারিখ<input type="date" value={form.startsOn} onChange={e=>set('startsOn',e.target.value)}/></label>
+     <label>মেয়াদ<select value={form.term} onChange={e=>set('term',e.target.value)}>{TERMS.map(t=><option key={t} value={t}>{t} মাস</option>)}<option value="none">শেষ তারিখ নেই</option></select></label>
+     <label>সেশন<input maxLength={80} value={form.academicSession} onChange={e=>set('academicSession',e.target.value)} placeholder="2026-27"/></label>
+     <label className="mgmt-check"><input type="checkbox" checked={form.admissionOpen} onChange={e=>set('admissionOpen',e.target.checked)}/>নতুন ভর্তি চালু</label>
+    </div></details>
+   </>}
+   {error&&<div className="portal-alert" role="alert">{error}</div>}
+   <div className="teacher-ops-modal-actions">
+    <button type="button" className="portal-secondary" disabled={busy} onClick={()=>{if(step>0){setError('');setStep(step-1);}else onClose();}}>{step>0?'আগের ধাপ':'বাতিল'}</button>
+    <button type="submit" className="portal-primary" disabled={busy}>{step<BATCH_STEPS.length-1?'পরের ধাপ':busy?'খোলা হচ্ছে…':'ব্যাচ খুলুন'}</button>
+   </div>
+  </form></PortalScreen>;
  async function chooseCover(file:File|undefined){if(!file)return;setUploading(true);setError('');try{set('coverMediaId',await uploadImage(file,`${form.name||'Batch'} cover image`));}catch(e){setError((e as Error).message);}finally{setUploading(false);}}
  return <PortalScreen trail={create?['Create batch']:[state.form.name||'Batch','Edit']} kicker="BATCH PROFILE" title={create?'Create a batch':`Edit ${state.form.name}`} subtitle={create?'Profile, class schedule, capacity and fees.':'Changes apply immediately; fee changes take effect from the month you choose.'} onBack={()=>{if(!busy)onClose();}}><form className="teacher-ops-modal mgmt-modal-wide" aria-label={create?'Create a batch':`Edit ${state.form.name}`} onSubmit={submit}>
   <div className="teacher-ops-modal-head"><div><span className="portal-kicker">BATCH PROFILE</span><h3 id="batch-editor-heading">{create?'Create a batch':`Edit ${state.form.name}`}</h3></div><button type="button" className="portal-secondary" onClick={onClose} aria-label="Close batch editor">✕</button></div>

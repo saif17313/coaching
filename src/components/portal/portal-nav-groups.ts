@@ -1,13 +1,17 @@
 /** Teacher menu: main options with their sub-pages (sidebar dropdowns, hub pages and the phone "More" sheet). */
 /** `more`: a page kept out of the way under the option's "আরও" (hub page, sidebar and phone sheet), never removed. */
-export type NavGroup={id:string;label:string;icon:string;intro:string;items:{id:string;hint:string;more?:boolean}[]};
+/** `tab`: a page shown as a tab of another page (SECTION_TABS), not on its own in the menu. */
+export type NavGroup={id:string;label:string;icon:string;intro:string;items:{id:string;hint:string;more?:boolean;tab?:boolean}[]};
 export const TEACHER_GROUPS:NavGroup[]=[
  {id:'overview',label:'Overview',icon:'overview',intro:'',items:[{id:'overview',hint:'Today at a glance'}]},
  {id:'students',label:'Students',icon:'students',intro:'Admit Students and find their records.',items:[
   {id:'students',hint:'Find a Student, see profile, batches and fees'},{id:'admission',hint:'Admit a new Student in one form'}]},
- {id:'classes',label:'Batches & classes',icon:'batches',intro:'Batches, subjects, syllabus, routine, study materials and notices.',items:[
-  {id:'batches',hint:'Create and manage batches'},{id:'subjects',hint:'Subjects of a batch'},{id:'syllabus',hint:'Chapters and completion'},
-  {id:'routine',hint:'Weekly class routine'},{id:'timetable',hint:'Every batch for the week, with time changes'},{id:'calendar',hint:'Holidays, exams and events'},{id:'materials',hint:'PDF notes by chapter'},{id:'announcements',hint:'Notices for a batch'},{id:'notices',hint:'Class off and other notices by portal, WhatsApp and SMS'}]},
+ // Batches (owner, 2026-12-26): three jobs. Routine, week timetable and calendar are one "রুটিন" page with tabs;
+ // batch notices and announcements are one "নোটিশ" page with tabs. Subjects, syllabus and notes stay, under "আরও".
+ {id:'classes',label:'ব্যাচ ও ক্লাস',icon:'batches',intro:'ব্যাচ, রুটিন আর নোটিশ।',items:[
+  {id:'batches',hint:'নতুন ব্যাচ খুলুন, ব্যাচের ছাত্র আর ফি দেখুন'},{id:'timetable',hint:'কোন দিন কোন ব্যাচের ক্লাস, ছুটি'},{id:'notices',hint:'ক্লাস বন্ধ বা অন্য খবর, WhatsApp-এ পাঠান'},
+  {id:'routine',hint:'এক ব্যাচের সাপ্তাহিক রুটিন',tab:true},{id:'calendar',hint:'ছুটি, পরীক্ষা, অনুষ্ঠান',tab:true},{id:'announcements',hint:'এক ব্যাচের ঘোষণা',tab:true},
+  {id:'subjects',hint:'ব্যাচের বিষয়',more:true},{id:'syllabus',hint:'অধ্যায় আর কতদূর হল',more:true},{id:'materials',hint:'অধ্যায় ধরে PDF নোট',more:true}]},
  {id:'exams',label:'Exams & results',icon:'exams',intro:'',items:[{id:'questions',hint:'Exams, marks, results, question bank, OMR scanning and practice'}]},
  // Payments for staff (owner, 2026-12-26): three jobs (take money, who owes, day-end count) and, for the admin, fees.
  // The rest stays, under "আরও".
@@ -55,3 +59,12 @@ export const STUDENT_GROUPS:NavGroup[]=[
 ];
 /** The main option a page sits under, in this menu. */
 export const groupIn=(groups:readonly NavGroup[],pageId:string)=>groups.find(g=>g.items.some(i=>i.id===pageId));
+
+/** Pages that share one menu entry and show as tabs at its top (owner, 2026-12-26). The first is the menu entry. */
+export const SECTION_TABS:readonly {ids:readonly string[];labels:readonly string[]}[]=[
+ {ids:['timetable','routine','calendar'],labels:['সব ব্যাচের সপ্তাহ','এক ব্যাচের রুটিন','ছুটি ও তারিখ']},
+ {ids:['notices','announcements'],labels:['নোটিশ পাঠান','ব্যাচের ঘোষণা']},
+];
+export const sectionTabsOf=(pageId:string)=>SECTION_TABS.find(t=>t.ids.includes(pageId));
+/** True for a page that is only a tab (never its own menu entry). */
+export const isTabPage=(groups:readonly NavGroup[],pageId:string)=>groups.some(g=>g.items.some(i=>i.id===pageId&&i.tab));

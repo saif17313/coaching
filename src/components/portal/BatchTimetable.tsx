@@ -64,8 +64,8 @@ export function BatchTimetable({onOpenBatch}:{onOpenBatch?:(batchId:string)=>voi
    :<p className="tt-empty">No classes</p>;};
 
  return <section className="v4 tt" aria-labelledby="tt-title">
-  <header className="v4-head"><div><span className="portal-kicker">TIMETABLE · সময়সূচি</span><h3 id="tt-title">Batch timetable</h3>
-   <p>All running batches for the week, with time changes, breaks and classes at the same time.</p></div>
+  <header className="v4-head"><div><span className="portal-kicker">সব ব্যাচ</span><h3 id="tt-title">এই সপ্তাহের ক্লাস</h3>
+   <p>কোন দিন কোন ব্যাচের ক্লাস, সময় বদল আর বিরতি এক জায়গায়।</p></div>
    <div className="v4-toolbar tt-week" role="group" aria-label="Week">
     <button type="button" className="portal-secondary" aria-label="Previous week" onClick={()=>move(-1)}>‹</button>
     <span className="tt-range">{range(start,end)}</span>

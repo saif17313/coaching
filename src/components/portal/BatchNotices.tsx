@@ -27,7 +27,7 @@ type Notice={id:string;kind:Kind;from:string;to:string;title:string;body:string;
 type WaProgress={noticeId:string;total:number;opened:number;skipped:number;waiting:number;noNumber:number};
 type Delivery={id:string;student:string;channel:'whatsapp'|'sms';recipient:'guardian'|'student';to:string;status:string;error:string};
 
-const KINDS:[Kind,string][]=[['class_off','Class off'],['batch_off','Batch break'],['time_change','Time change'],['notice','Other notice']];
+const KINDS:[Kind,string][]=[['class_off','ক্লাস বন্ধ'],['batch_off','ব্যাচ বিরতি'],['time_change','সময় বদল'],['notice','অন্য নোটিশ']];
 const KIND_LABEL=Object.fromEntries(KINDS) as Record<Kind,string>;
 const dhakaToday=()=>new Date(Date.now()+6*3600000).toISOString().slice(0,10);
 const bnDate=(d:string)=>new Date(d+'T00:00:00Z').toLocaleDateString('bn-BD',{day:'numeric',month:'long',timeZone:'UTC'});
@@ -164,41 +164,41 @@ export function BatchNotices(){
  }
 
  return <section className="v4 nt" aria-labelledby="nt-title">
-  <header className="v4-head"><div><span className="portal-kicker">NOTICES · নোটিশ</span><h3 id="nt-title">Notices</h3>
-   <p>Class off, batch break, time change or any notice. Always on the portal; by WhatsApp from your own phone when ticked (free). Students on a break are left out.</p></div></header>
+  <header className="v4-head"><div><span className="portal-kicker">NOTICES · নোটিশ</span><h3 id="nt-title">নোটিশ পাঠান</h3>
+   <p>ক্লাস বন্ধ, বিরতি, সময় বদল বা যেকোনো খবর। পোর্টালে সবসময় দেখাবে; টিক দিলে নিজের ফোন থেকে WhatsApp-এ যাবে (ফ্রি)। বিরতিতে থাকা ছাত্র বাদ পড়বে।</p></div></header>
 
   <div className="nt-form">
-   <div className="nt-step"><span className="nt-label">What</span>
+   <div className="nt-step"><span className="nt-label">কী নোটিশ</span>
     <div className="tt-chips" role="group" aria-label="Kind of notice">{KINDS.map(([k,l])=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>setKind(k)}>{l}</button>)}</div></div>
-   <div className="nt-step nt-dates"><label>From<input type="date" value={from} onChange={e=>{setFrom(e.target.value);if(to<e.target.value)setTo(e.target.value);}}/></label>
-    <label>To<input type="date" min={from} value={to} onChange={e=>setTo(e.target.value)}/></label></div>
-   <div className="nt-step"><span className="nt-label">Batches {picked.length?<b>{picked.length} picked</b>:null}</span>
-    {classes.length>1&&<div className="tt-chips" role="group" aria-label="Class"><button type="button" aria-pressed={!cls} onClick={()=>setCls('')}>All classes</button>{classes.map(c=><button key={c} type="button" aria-pressed={cls===c} onClick={()=>setCls(c)}>{c}</button>)}</div>}
-    {batches===null?<p className="mgmt-hint">Loading batches…</p>:!batches.length?<p className="mgmt-hint">No open or running batch.</p>:<>
+   <div className="nt-step nt-dates"><label>কবে থেকে<input type="date" value={from} onChange={e=>{setFrom(e.target.value);if(to<e.target.value)setTo(e.target.value);}}/></label>
+    <label>কবে পর্যন্ত<input type="date" min={from} value={to} onChange={e=>setTo(e.target.value)}/></label></div>
+   <div className="nt-step"><span className="nt-label">কোন ব্যাচ {picked.length?<b>{picked.length}টা বাছা</b>:null}</span>
+    {classes.length>1&&<div className="tt-chips" role="group" aria-label="Class"><button type="button" aria-pressed={!cls} onClick={()=>setCls('')}>সব শ্রেণি</button>{classes.map(c=><button key={c} type="button" aria-pressed={cls===c} onClick={()=>setCls(c)}>{c}</button>)}</div>}
+    {batches===null?<p className="mgmt-hint">ব্যাচ আসছে…</p>:!batches.length?<p className="mgmt-hint">কোনো চালু ব্যাচ নেই।</p>:<>
      <label className="sb-all"><input type="checkbox" checked={shown.length>0&&shown.every(b=>picked.includes(b.id))} onChange={e=>setPicked(p=>e.target.checked?[...new Set([...p,...shown.map(b=>b.id)])]:p.filter(id=>!shown.some(b=>b.id===id)))}/>{cls?` সব ${cls} ব্যাচ`:' সব ব্যাচ'} ({shown.length})</label>
      <div className="nt-batches">{shown.map(b=><label key={b.id} className="sb-check"><input type="checkbox" checked={picked.includes(b.id)} onChange={e=>setPicked(p=>e.target.checked?[...p,b.id]:p.filter(x=>x!==b.id))}/><span>{b.name}{b.academicLevel?<small> · {b.academicLevel}</small>:null}</span></label>)}</div></>}
    </div>
-   <div className="nt-step"><label>Title<input value={title} maxLength={120} onChange={e=>{setTitle(e.target.value);setEdited(true);}} placeholder="Short title for the portal"/></label>
-    <label>Message<textarea rows={3} maxLength={700} value={body} onChange={e=>{setBody(e.target.value);setEdited(true);}} placeholder="এখানে নোটিশ লিখুন"/></label>
+   <div className="nt-step"><label>শিরোনাম<input value={title} maxLength={120} onChange={e=>{setTitle(e.target.value);setEdited(true);}} placeholder="ছোট শিরোনাম"/></label>
+    <label>লেখা<textarea rows={3} maxLength={700} value={body} onChange={e=>{setBody(e.target.value);setEdited(true);}} placeholder="এখানে নোটিশ লিখুন"/></label>
     <div className="nt-actions">{!body.includes(NAME_TOKEN)&&<button type="button" className="portal-text-button" onClick={putName}>ছাত্রের নাম বসাও ({NAME_TOKEN})</button>}
-     {edited&&kind!=='notice'&&<button type="button" className="portal-text-button" onClick={()=>setEdited(false)}>Use the ready-made text again</button>}</div></div>
-   {canCancel&&<label className="sb-check"><input type="checkbox" checked={cancel} onChange={e=>setCancel(e.target.checked)}/> Mark the classes on these days as off (classes already taken stay)</label>}
-   <div className="nt-step"><span className="nt-label">Send by</span>
-    <div className="nt-channels"><label className="sb-check"><input type="checkbox" checked disabled/> Portal</label>
+     {edited&&kind!=='notice'&&<button type="button" className="portal-text-button" onClick={()=>setEdited(false)}>আগের তৈরি লেখা ফিরিয়ে আনুন</button>}</div></div>
+   {canCancel&&<label className="sb-check"><input type="checkbox" checked={cancel} onChange={e=>setCancel(e.target.checked)}/> এই দিনগুলোর ক্লাস বন্ধ ধরা হবে (যে ক্লাস হয়ে গেছে সেগুলো থাকবে)</label>}
+   <div className="nt-step"><span className="nt-label">কোথায় যাবে</span>
+    <div className="nt-channels"><label className="sb-check"><input type="checkbox" checked disabled/> পোর্টালে</label>
      <label className="sb-check"><input type="checkbox" checked={wa} onChange={e=>setWa(e.target.checked)}/> WhatsApp (নিজের ফোন থেকে, ফ্রি)</label></div>
     {wa&&<p className="mgmt-hint">প্রত্যেক অভিভাবকের নম্বর একটা একটা করে WhatsApp-এ খুলবে, লেখা বসানো থাকবে, আপনি শুধু Send চাপবেন। লেখায় {NAME_TOKEN} থাকলে সেখানে ছাত্রের নাম বসবে, না থাকলে শুরুতে &ldquo;প্রিয় …-এর অভিভাবক,&rdquo; বসবে।</p>}
     {wa&&sample&&<details className="nt-sample"><summary>অভিভাবক যা পাবেন (নমুনা)</summary><p>{sample}</p></details>}
    </div>
    {preview&&<div className="nt-preview" role="status">
-    <strong>{preview.students} Student{preview.students===1?'':'s'} get this notice</strong>
+    <strong>{bnNum(preview.students)} জন ছাত্র এই নোটিশ পাবে</strong>
     <ul>{preview.batches.map(b=><li key={b.id}><span>{b.name}</span><small>{b.students} Student{b.students===1?'':'s'}{b.onBreak?` · ${b.onBreak} on a break left out`:''}{canCancel&&cancel?` · ${b.classes} class${b.classes===1?'':'es'} off${b.taken?` · ${b.taken} already taken, kept`:''}`:''}</small></li>)}</ul>
     {wa&&<p>WhatsApp: অভিভাবকের {bnNum(preview.guardianNumbers)}টা নম্বর (কারও বাড়তি নম্বর থাকলে সেগুলোও তালিকায় আসবে, একই নম্বর একবারই)।</p>}
     {wa&&preview.noNumber>0&&<p data-tone="warn">{bnNum(preview.noNumber)} জনের অভিভাবকের নম্বর নেই, তারা শুধু পোর্টালে দেখবে। পাঠানো শেষে তালিকা দেখাবে।</p>}
    </div>}
    {error&&<p className="portal-alert" role="alert">{error}</p>}{msg&&<p className="mgmt-notice" role="status">{msg}</p>}
    <div className="nt-actions">
-    <button type="button" className="portal-secondary" disabled={!!busy} onClick={()=>void doPreview()}>{busy==='preview'?'Checking…':'Check who gets it'}</button>
-    <button type="button" className="portal-primary" disabled={!!busy||!preview} onClick={()=>void doSend()}>{busy==='send'?'Saving…':wa?'পাঠানো শুরু করো':'Post notice'}</button>
+    <button type="button" className="portal-secondary" disabled={!!busy} onClick={()=>void doPreview()}>{busy==='preview'?'দেখা হচ্ছে…':'কে কে পাবে দেখুন'}</button>
+    <button type="button" className="portal-primary" disabled={!!busy||!preview} onClick={()=>void doSend()}>{busy==='send'?'পাঠানো হচ্ছে…':wa?'পাঠানো শুরু করুন':'নোটিশ দিন'}</button>
    </div>
   </div>
 
