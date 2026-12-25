@@ -30,9 +30,9 @@ export default async function ExamStudioExamPage({ params }: { params: Promise<{
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href="/portal/exam-studio/exams" className={btnCls("ghost")}>
+        <Link href="/portal/exam-studio/exams/all" className={btnCls("ghost")}>
           <ArrowLeft className="h-5 w-5" aria-hidden />
-          সব পরীক্ষা
+          আগের পরীক্ষা ও ফল
         </Link>
         <div className="flex flex-wrap gap-2">
           <Link href={`/portal/exam-studio/exams/${examId}/omr`} className={btnCls("primary")}>
