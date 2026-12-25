@@ -468,7 +468,7 @@ function Nav({ onBack, onNext, next, disabled, busy }: { onBack: () => void; onN
         <ArrowLeft className="h-5 w-5" aria-hidden />
         আগের ধাপ
       </button>
-      <button type="button" className={btnCls("primary")} disabled={disabled || busy} onClick={onNext}>
+      <button type="button" className={cx(btnCls("primary"), "disabled:opacity-50")} disabled={disabled || busy} onClick={onNext}>
         {busy ? <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden /> : <ArrowRight className="h-5 w-5" aria-hidden />}
         {next}
       </button>
