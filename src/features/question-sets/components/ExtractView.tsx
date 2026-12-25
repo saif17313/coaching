@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowRight, CheckCircle2, Combine, Crop, FileUp, Loader2
 import { BoxEditor, asKind, kindColor, kindOf, type BoxKind, type BoxLabel } from "./BoxEditor";
 import { CornerEditor } from "./CornerEditor";
 import { Btn, Card, Check, ConfirmDialog, Field, Notice, Pill, Segmented, SelectField, StatusChip, Tabs, cx, inputCls } from "./ui";
-import { applyCq, applySolutions, autoHeadY, cropBox, detectOnCanvas, flattenCanvas, loadFileAsCanvases, looksLikeCq, newId, orderBoxes, pageCorners, pageText, resetBoxes, splitPoint, straighten } from "../lib/image";
+import { applyCq, applySolutions, autoHeadY, boxHasOptions, detectOnCanvas, flattenCanvas, loadFileAsCanvases, looksLikeCq, newId, orderBoxes, pageCorners, pageText, resetBoxes, splitPoint, straighten } from "../lib/image";
 import type { Quad } from "../lib/flatten";
 import { isErase, type Box, type PageDoc } from "../lib/types";
 import { toBn } from "../lib/layout";
@@ -94,16 +94,21 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
       try {
         for (const f of list) {
           setBusy(`${f.name} পড়ছি...`);
+          await paint();
           const canvases = await loadFileAsCanvases(f);
           for (let i = 0; i < canvases.length; i++) {
-            setBusy(`${f.name}${canvases.length > 1 ? ` (পেজ ${toBn(i + 1)})` : ""}: প্রশ্ন খুঁজছি...`);
+            const where = `${f.name}${canvases.length > 1 ? ` (পেজ ${toBn(i + 1)}/${toBn(canvases.length)})` : ""}`;
             const source = canvases[i];
             // a photo of a sheet on a desk: its corners are found and it is pulled out flat and
             // cleaned, as a phone scanner app does (a PDF with its own text is already flat)
+            setBusy(`${where}: পাতা সোজা করছি...`);
+            await paint();
             const quad = pageText(source).length ? null : pageCorners(source);
             const scan = !!quad;
-            const flat = quad ? flattenCanvas(source, quad, scan) : source;
+            const flat = quad ? await flattenCanvas(source, quad, scan) : source;
             const { canvas, skew } = await straighten(flat);
+            setBusy(`${where}: প্রশ্ন খুঁজছি...`);
+            await paint();
             const { boxes, cols } = await detectOnCanvas(canvas, exp && list.length === 1 && canvases.length === 1 ? exp : null);
             out.push({
               id: newId("page"),
@@ -163,7 +168,7 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
     setBusy("পাতা সোজা করছি...");
     try {
       const source = page.source ?? page.canvas;
-      const flat = flattenCanvas(source, quad, scan);
+      const flat = await flattenCanvas(source, quad, scan);
       const { canvas, skew } = await straighten(flat);
       const exp = Number(expected) > 0 ? Number(expected) : null;
       const { boxes, cols } = await detectOnCanvas(canvas, exp);
@@ -234,11 +239,13 @@ export function ExtractView({ pages, setPages, meta, setMeta, taxonomy, reloadTa
         if (stop) return;
         if (b.type !== "question" || order[i + 1]?.type === "continuation") continue;
         try {
-          if (!cropBox(page, b, true, true).opts) miss.add(b.id);
+          // remembered per box place, so after an edit only the moved boxes are looked at again
+          if (!boxHasOptions(page, b)) miss.add(b.id);
         } catch {
           // a box off the page is checked again once it is moved back
         }
-        if (i % 4 === 3) await new Promise((r) => setTimeout(r, 0));
+        // one box at a time, so taps and drags on a phone are not held up
+        await new Promise((r) => setTimeout(r, 0));
       }
       if (!stop) setNoOpts(miss);
     }, 600);
@@ -639,6 +646,11 @@ function ToolBtn({ onClick, icon: Icon, label, danger }: { onClick: () => void; 
       {label}
     </button>
   );
+}
+
+/** Let the browser draw (the busy message) before the next long step. */
+function paint(): Promise<void> {
+  return new Promise((r) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => setTimeout(r, 0)) : setTimeout(r, 0)));
 }
 
 /** The editor's picture of a page: a JPEG at most 1800 px wide. */
