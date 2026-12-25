@@ -55,7 +55,9 @@ export default async function CqStickerPrintPage({ params, searchParams }: PageP
           html, body { margin: 0 !important; padding: 0 !important; }
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .no-print { display: none !important; }
-          .sheet-page { margin: 0 !important; box-shadow: none !important; break-after: page; }
+          .sheet-page { margin: 0 !important; box-shadow: none !important; overflow: hidden; }
+          /* a break before every page but the first: a break after the last page printed a blank one */
+          .sheet-page + .sheet-page { break-before: page; }
         }
       `}</style>
 

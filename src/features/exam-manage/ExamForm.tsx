@@ -9,6 +9,7 @@ import { START_SLOTS, slotLabel } from "@/client/time-slots.mjs";
 import { Field, inputCls } from "@/features/question-sets/components/ui";
 import { Card, Notice, btnCls } from "@/components/results/result-ui";
 import { EXAM_TYPES_BN, dhakaParts, dhakaIso, type ExamType, type SheetExam } from "./exam-types";
+import { nameIsBatch } from "@/features/exam-wizard/wizard-rules";
 
 type Batch = { id: string; name: string; isArchived: boolean; academicLevel?: string };
 type Subject = { id: string; title: string };
@@ -103,6 +104,8 @@ export function ExamForm({ examId }: { examId?: string }) {
     const max = Number(maxMarks);
     const pass = passMarks.trim() === "" ? null : Number(passMarks);
     if (title.trim().length < 2) return setError("পরীক্ষার নাম লিখুন (অন্তত ২ অক্ষর)।");
+    if (nameIsBatch(title, [...batches, ...(loaded ? [{ name: loaded.batchName }] : [])]))
+      return setError("নামের ঘরে ব্যাচের নাম বসেছে। পরীক্ষার নিজের নাম লিখুন, যেমন: অধ্যায় ৫ ক্লাস টেস্ট।");
     if (!date) return setError("পরীক্ষার তারিখ দিন।");
     if (!Number.isInteger(max) || max < 1 || max > 10000) return setError("পূর্ণ নম্বর ১ থেকে ১০০০০-এর মধ্যে পূর্ণসংখ্যা দিন।");
     if (pass !== null && (!Number.isInteger(pass) || pass < 0 || pass > max)) return setError("পাস নম্বর ০ থেকে পূর্ণ নম্বরের মধ্যে দিন।");
@@ -183,7 +186,7 @@ export function ExamForm({ examId }: { examId?: string }) {
           )}
           <div className="sm:col-span-2">
             <Field label="পরীক্ষার নাম">
-              {(id) => <input id={id} className={inputCls} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="যেমন: অধ্যায় ৫ ক্লাস টেস্ট" required />}
+              {(id) => <input id={id} name="exam-title" autoComplete="off" className={inputCls} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="যেমন: অধ্যায় ৫ ক্লাস টেস্ট" required />}
             </Field>
           </div>
           <Field label="ধরন">

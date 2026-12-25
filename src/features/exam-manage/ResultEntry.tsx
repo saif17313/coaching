@@ -29,7 +29,6 @@ const editOf = (r: SheetRow): Edit => ({
  */
 export function ResultEntry({ examId }: { examId: string }) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
-  const [loadedAt, setLoadedAt] = useState(0);
   const [edits, setEdits] = useState<Record<string, Edit>>({});
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -45,7 +44,6 @@ export function ResultEntry({ examId }: { examId: string }) {
         if (!live) return;
         setSheet(s);
         setEdits({});
-        setLoadedAt(Date.now());
       })
       .catch((e) => live && setError((e as Error).message));
     return () => {
@@ -149,7 +147,6 @@ export function ResultEntry({ examId }: { examId: string }) {
 
   const { exam } = sheet;
   const published = exam.lifecycle === "result_published";
-  const held = Date.parse(exam.scheduledAt) <= loadedAt;
   const split = exam.partFull ?? null;
   const setEdit = (row: SheetRow, patch: Partial<Edit>) => setEdits((all) => ({ ...all, [row.studentId]: { ...(all[row.studentId] ?? editOf(row)), ...patch } }));
 
@@ -186,7 +183,6 @@ export function ResultEntry({ examId }: { examId: string }) {
       <Notice tone="info" icon={Smartphone}>
         নম্বর আসে OMR Scanner অ্যাপ থেকে: OMR শিট স্ক্যান করলে MCQ, CQ স্ট্রিপ স্ক্যান করলে CQ নিজে বসে। অ্যাপ হাতে না থাকলে নিচের <strong>হাতে নম্বর লিখুন</strong> দিয়ে লেখা যায়।
       </Notice>
-      {!held && <Notice tone="info">পরীক্ষার সময় পার হলে নম্বর বসবে।</Notice>}
       {published && (
         <div className="space-y-2">
           <Notice tone="success">ফল প্রকাশ হয়ে গেছে। নম্বর বদলাতে হলে আগে “ফল প্রকাশ তুলে নিন” চাপুন, ঠিক করে আবার প্রকাশ করুন।</Notice>
@@ -254,7 +250,7 @@ export function ResultEntry({ examId }: { examId: string }) {
               <>
             {sheet.rows.map((row) => {
                 const e = edits[row.studentId] ?? editOf(row);
-                const locked = published || !held || row.resultStatus === "published";
+                const locked = published || row.resultStatus === "published";
                 const absent = e.participation === "absent";
                 const dirty = !!edits[row.studentId];
                 return (
@@ -363,7 +359,7 @@ export function ResultEntry({ examId }: { examId: string }) {
         </Card>
       )}
 
-      {!published && held && (
+      {!published && (
         <div className="xs-no-print sticky bottom-24 z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-card/95 p-3 shadow-card backdrop-blur sm:bottom-4">
           {manual ? (
             <button type="button" className={btnCls("primary")} disabled={!!busy || dirtyRows.length === 0} onClick={() => void saveRows(dirtyRows)}>
