@@ -6,8 +6,8 @@ export type Dash={payments:{dues:number;unpaid:number;partial:number;overdue:num
 export const HOME_ACTIONS:{id:string;label:string;hint:string;icon:string}[]=[
  {id:'collect',label:'টাকা নিন',hint:'ফি নিয়ে রসিদ দিন',icon:'finance'},
  {id:'admission',label:'নতুন ভর্তি',hint:'এক ফর্মে ভর্তি',icon:'profile'},
- {id:'students',label:'ছাত্র খুঁজুন',hint:'নাম বা ID দিয়ে',icon:'search'},
- {id:'questions',label:'পরীক্ষা',hint:'পরীক্ষা নিন, ফল দিন',icon:'exams'},
+ {id:'notices',label:'নোটিশ পাঠান',hint:'ক্লাস বন্ধ বা খবর, WhatsApp-এ',icon:'announcements'},
+ {id:'questions',label:'পরীক্ষা নিন',hint:'পরীক্ষা নিন, ফল দিন',icon:'exams'},
  {id:'dues',label:'কার বকেয়া',hint:'কে এখনো টাকা দেয়নি',icon:'notifications'},
  {id:'cashclose',label:'দিন শেষের হিসাব',hint:'আজকের টাকা মিলান',icon:'clock'},
 ];

@@ -5,6 +5,8 @@ import { ADMIN_ONLY_TEACHER_PAGES } from "../../src/components/portal/portal-nav
 
 test("home: six big jobs, none of them admin-only, all in Bangla", () => {
   assert.equal(HOME_ACTIONS.length, 6);
+  // The owner's brief: ভর্তি, টাকা নিন, নোটিশ পাঠান, পরীক্ষা নিন, আজকের হিসাব (plus who still owes).
+  for (const id of ["admission", "collect", "notices", "questions", "cashclose"]) assert.ok(HOME_ACTIONS.some((a) => a.id === id), id);
   for (const a of HOME_ACTIONS) {
     assert.ok(!ADMIN_ONLY_TEACHER_PAGES.includes(a.id), `${a.id} is open to staff`);
     assert.ok(!/[A-Za-z]/.test(a.label), `${a.label} has no English`);
