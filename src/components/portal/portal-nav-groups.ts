@@ -22,7 +22,7 @@ export const TEACHER_GROUPS:NavGroup[]=[
   {id:'plans',hint:'প্রতি ব্যাচের মাসিক ফি',more:true},{id:'finance',hint:'আয়, খরচ আর রিপোর্ট',more:true},{id:'expenses',hint:'অফিসের খরচ লিখুন',more:true},
   {id:'dues-batch',hint:'এক ব্যাচের সব বকেয়া, মাফ করা',more:true}]},
  {id:'website',label:'Website',icon:'website',intro:'',items:[{id:'website',hint:'Edit the public website'}]},
- {id:'admin',label:'Settings',icon:'settings',intro:'Centre settings and the activity log.',items:[{id:'settings',hint:'Admission rules, SMS, alerts and more'},{id:'audit',hint:'Who changed what'}]},
+ {id:'admin',label:'সেটিং',icon:'settings',intro:'আমার অ্যাকাউন্ট, স্টাফ, SMS; টেকনিক্যাল জিনিস "উন্নত"-তে।',items:[{id:'settings',hint:'প্রোফাইল, পাসওয়ার্ড, স্টাফ, SMS'},{id:'audit',hint:'কে কী বদলেছে',more:true}]},
 ];
 /** Pages taken out of the teacher menu (sidebar, hub pages and the phone "More" sheet) to keep it simple.
  * Their pages, routes and data stay: links from other pages (Overview shortcuts, Today panel, ID scan links, the phone alerts bell) still open them.
