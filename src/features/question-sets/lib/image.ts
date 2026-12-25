@@ -3,15 +3,23 @@
  * Browser-side image helpers: load JPG/PNG/PDF pages, deskew, gray extraction,
  * run detection, and crop question images.
  */
-import { detectQuestions, estimateSkew, resizeGray, type Gray } from "./detect";
+import { resizeGray, type Gray } from "./detect";
 import { OPTIONS, isErase, type Box, type PageDoc, type Part } from "./types";
 import { cropGray, refineBoxes } from "./crop";
 import type { GrayBuf } from "./options";
 import { answerMarks, takeOutSolutions, type TextItem } from "./solution";
 import { cqBoxes, isCqPaper, type CqResult } from "./cq";
-import { findPageCorners, flatSize, scanClean, warpRGBA, type Quad } from "./flatten";
+import { findPageCorners, flatSize, type Quad } from "./flatten";
+import { detectBlocks, flattenPixels, skewOf } from "./offload";
 
 export const DETECT_WIDTH = 1500; // detection runs at this canonical width (tuned on real scans)
+/**
+ * A photo is read at most this many px on its long side. Phone cameras give 12-48 MP pictures;
+ * at full size every step (and the browser's memory on a phone or iPad) is several times slower,
+ * while detection works at 1500 px and a printed question needs far less. A scan or screenshot
+ * smaller than this is used as it is.
+ */
+export const MAX_PHOTO_SIDE = 3000;
 
 let uid = 0;
 export const newId = (p = "id") => `${p}_${Date.now().toString(36)}_${(uid++).toString(36)}`;
@@ -30,11 +38,14 @@ async function fileToImageCanvas(file: File): Promise<HTMLCanvasElement> {
     img.decoding = "async";
     img.src = url;
     await img.decode();
-    const c = canvasOf(img.naturalWidth, img.naturalHeight);
+    const k = Math.min(1, MAX_PHOTO_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = canvasOf(Math.max(1, Math.round(img.naturalWidth * k)), Math.max(1, Math.round(img.naturalHeight * k)));
     const ctx = c.getContext("2d")!;
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, c.width, c.height);
     return c;
   } finally {
     URL.revokeObjectURL(url);
@@ -164,7 +175,6 @@ function rotateCanvas(c: HTMLCanvasElement, deg: number): HTMLCanvasElement {
   return out;
 }
 
-const yieldUI = () => new Promise((r) => setTimeout(r, 0));
 
 /** The sheet's corners on a photo of it (page px), or null when the sheet fills the picture. */
 export function pageCorners(c: HTMLCanvasElement): Quad | null {
@@ -185,21 +195,14 @@ export function fullQuad(c: HTMLCanvasElement): Quad {
 
 /**
  * The page pulled out flat from its corners (a perspective warp; null: the whole picture), and
- * with `scan` cleaned to white paper. Returns the canvas itself when there is nothing to do.
+ * with `scan` cleaned to white paper. Returns the canvas itself when there is nothing to do. The
+ * pixel work runs in a worker where the browser has one.
  */
-export function flattenCanvas(c: HTMLCanvasElement, quad: Quad | null, scan: boolean): HTMLCanvasElement {
+export async function flattenCanvas(c: HTMLCanvasElement, quad: Quad | null, scan: boolean): Promise<HTMLCanvasElement> {
   if (!quad && !scan) return c;
   const src = c.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height);
-  let px: Uint8ClampedArray = src.data;
-  let w = c.width;
-  let h = c.height;
-  if (quad) {
-    const fs = flatSize(quad);
-    px = warpRGBA(src.data, c.width, c.height, quad, fs.w, fs.h);
-    w = fs.w;
-    h = fs.h;
-  } else px = new Uint8ClampedArray(src.data);
-  if (scan) scanClean(px, w, h);
+  const { w, h } = quad ? flatSize(quad) : { w: c.width, h: c.height };
+  const px = await flattenPixels(src.data, c.width, c.height, quad, w, h, scan);
   const out = canvasOf(w, h);
   const ctx = out.getContext("2d")!;
   const im = ctx.createImageData(w, h);
@@ -212,8 +215,7 @@ export function flattenCanvas(c: HTMLCanvasElement, quad: Quad | null, scan: boo
 export async function straighten(c: HTMLCanvasElement): Promise<{ canvas: HTMLCanvasElement; skew: number }> {
   const s = Math.min(1, 900 / c.width);
   const g = grayOf(c, Math.round(c.width * s), Math.round(c.height * s));
-  await yieldUI();
-  const skew = estimateSkew(g);
+  const skew = await skewOf(g);
   const out = rotateCanvas(c, skew);
   const text = PAGE_TEXT.get(c);
   if (text && out !== c) {
@@ -239,8 +241,7 @@ export async function detectOnCanvas(c: HTMLCanvasElement, expected: number | nu
   const dw = Math.round(c.width * s);
   const dh = Math.round(c.height * s);
   const g: Gray = grayOf(c, dw, dh);
-  await yieldUI();
-  const res = detectQuestions(g, expected);
+  const res = await detectBlocks(g, expected);
   const k = 1 / s;
   const pad = Math.round(4 * k);
   const cols = res.cols.map(([a, b]) => [Math.round(a * k), Math.round(b * k)] as [number, number]);
@@ -504,6 +505,28 @@ export function whiteOut(g: GrayBuf, boxes: Pick<Box, "x" | "y" | "w" | "h">[]):
     for (let y = Math.max(0, Math.floor(b.y)); y < Math.min(g.h, Math.ceil(b.y + b.h)); y++) if (x1 > x0) data.fill(255, y * g.w + x0, y * g.w + x1);
   }
   return { data, w: g.w, h: g.h };
+}
+
+/**
+ * Whether the question in this box has its ক খ গ ঘ found (the check behind a black number in the
+ * box editor). Like cropBox(..., true).opts, but it makes no picture, and the answer is kept per
+ * page, box place and erase areas, so boxes that did not move are not looked at again.
+ */
+const optsCache = new WeakMap<HTMLCanvasElement, Map<string, boolean>>();
+export function boxHasOptions(page: PageDoc, box: Box): boolean {
+  const er = page.boxes
+    .filter(isErase)
+    .map((b) => [b.x, b.y, b.w, b.h].map(Math.round).join(","))
+    .join(";");
+  const key = `${box.type}|${[box.x, box.y, box.w, box.h].map(Math.round).join(",")}|${box.numx ?? ""}|${box.headY ?? ""}|${er}`;
+  let m = optsCache.get(page.canvas);
+  if (!m) optsCache.set(page.canvas, (m = new Map()));
+  const hit = m.get(key);
+  if (hit !== undefined) return hit;
+  const ok = !!cropGray(cropSource(page), box, true, true).opts;
+  if (m.size > 500) m.clear();
+  m.set(key, ok);
+  return ok;
 }
 
 /** Crop a box from a page. For a question's first part, the printed number is whited out. */
