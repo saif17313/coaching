@@ -40,9 +40,9 @@ export default async function ExamStudioExamPage({ params }: { params: Promise<{
             <ScanLine className="h-5 w-5" aria-hidden />
             OMR শিট
           </Link>
-          <Link href={`/portal/exam-studio/exams/${examId}/omr/cq-strip`} className={btnCls("secondary")}>
+          <Link href={`/portal/exam-studio/exams/${examId}/omr/cq-sticker`} className={btnCls("secondary")}>
             <FileSignature className="h-5 w-5" aria-hidden />
-            CQ স্ট্রিপ
+            CQ স্টিকার
           </Link>
           <Link href={`/portal/exam-studio/exams/${examId}/analysis`} className={btnCls("secondary")}>
             <BarChart3 className="h-5 w-5" aria-hidden />

@@ -10,7 +10,10 @@ import {
   buildStickerLayout,
   STICKER_BOX_GREY,
   STICKER_BOX_LINE,
+  STICKER_BOX_RADIUS,
+  STICKER_H,
   STICKER_PAGE_W,
+  STICKER_W,
   STICKERS_PER_PAGE,
   stickerOrigin,
   type StickerLayout,
@@ -37,10 +40,10 @@ export function drawStickerPage(layout: StickerLayout): HTMLCanvasElement {
     const o = stickerOrigin(n);
     // light dashed cut line around each label
     ctx.save();
-    ctx.setLineDash([2 * k, 2 * k]);
+    ctx.setLineDash([1.5 * k, 1.5 * k]);
     ctx.strokeStyle = CUT;
     ctx.lineWidth = 0.15 * k;
-    ctx.strokeRect(o.x * k, o.y * k, 99.1 * k, 38.1 * k);
+    ctx.strokeRect(o.x * k, o.y * k, STICKER_W * k, STICKER_H * k);
     ctx.restore();
     ctx.save();
     ctx.translate(o.x * k, o.y * k);
@@ -49,9 +52,9 @@ export function drawStickerPage(layout: StickerLayout): HTMLCanvasElement {
     for (const r of [...layout.markers, ...layout.codeCells]) ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.strokeStyle = STICKER_BOX_GREY;
     ctx.lineWidth = STICKER_BOX_LINE;
-    for (const r of [...layout.roll, ...layout.marks]) {
+    for (const r of [...layout.roll, ...layout.marks, layout.half]) {
       ctx.beginPath();
-      ctx.roundRect(r.x, r.y, r.w, r.h, 0.8);
+      ctx.roundRect(r.x, r.y, r.w, r.h, STICKER_BOX_RADIUS);
       ctx.stroke();
     }
     const [x1, ly, x2] = layout.signLine;
@@ -64,7 +67,7 @@ export function drawStickerPage(layout: StickerLayout): HTMLCanvasElement {
     ctx.restore();
     for (const l of layout.labels) {
       ctx.fillStyle = INK;
-      ctx.textAlign = l.align === "right" ? "right" : "left";
+      ctx.textAlign = l.align ?? "left";
       ctx.textBaseline = "middle";
       ctx.font = `${l.bold ? "bold " : ""}${(l.sizeMm * k).toFixed(1)}px ${FONT}`;
       ctx.fillText(l.text, (o.x + l.x) * k, (o.y + l.y) * k);
@@ -119,7 +122,9 @@ export async function buildPrintPdf(plan: PrintPlan, onStep?: (text: string) => 
   }
   if (info.stickerCode !== null && plan.stickerPages > 0) {
     onStep?.("CQ স্টিকার আঁকা হচ্ছে…");
-    const page = jpeg(drawStickerPage(buildStickerLayout({ stripCode: info.stickerCode, title: info.examTitle })));
+    const page = jpeg(
+      drawStickerPage(buildStickerLayout({ stripCode: info.stickerCode, title: info.examTitle, rollDigits: info.stickerRollDigits })),
+    );
     for (let i = 0; i < plan.stickerPages; i++) pages.push(page);
   }
   onStep?.("PDF বানানো হচ্ছে…");

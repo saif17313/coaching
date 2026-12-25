@@ -6,7 +6,7 @@ import { resolveAuthenticatedDestination } from "@/lib/supabase/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loadXsExam } from "@/lib/edu/exams";
 import { normalizeCqConfigRow } from "@/lib/omr/cq-service";
-import { buildStickerLayout, STICKERS_PER_PAGE } from "@/lib/omr/sticker-layout";
+import { buildStickerLayout, stickerRollHint, STICKERS_PER_PAGE } from "@/lib/omr/sticker-layout";
 import { StickerPageSvg } from "@/components/omr/sticker-svg";
 import { PrintButton } from "../sheet/print-button";
 import { GuideButton } from "@/components/guide/page-guide";
@@ -23,9 +23,9 @@ export const dynamic = "force-dynamic";
 const MAX_PAGES = 50;
 
 /**
- * Handwritten roll / marks stickers for a CQ exam: 14 per A4 page, the same
- * size as 2 x 7 label sheets. Each sticker carries the exam's CQ strip code,
- * so the phone app sends the marks to this exam like a CQ strip.
+ * Handwritten roll / marks stickers for a CQ exam: 30 small stickers (62 x 26 mm)
+ * per A4 page. Each carries the exam's CQ strip code, so the phone app sends the
+ * marks to this exam. The old bubble strip stays at ../cq-strip, out of the way.
  */
 export default async function CqStickerPrintPage({ params, searchParams }: PageProps) {
   const { examId } = await params;
@@ -41,7 +41,7 @@ export default async function CqStickerPrintPage({ params, searchParams }: PageP
   if (!cqRow) redirect(`/portal/exam-studio/exams/${examId}/omr`);
   const config = normalizeCqConfigRow(cqRow);
 
-  const layout = buildStickerLayout({ stripCode: config.strip_code, title: exam.name });
+  const layout = buildStickerLayout({ stripCode: config.strip_code, title: exam.name, rollDigits: config.roll_digits });
   const pageCount = Math.min(Math.max(Number.parseInt(query.pages ?? "1", 10) || 1, 1), MAX_PAGES);
 
   return (
@@ -63,22 +63,22 @@ export default async function CqStickerPrintPage({ params, searchParams }: PageP
 
       <div className="no-print mx-auto max-w-[210mm] space-y-3 p-4 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link href={`/portal/exam-studio/exams/${examId}/omr`} className="font-bold text-primary">
-            ← Back to OMR settings
+          <Link href={`/portal/exam-studio/exams/${examId}`} className="font-bold text-primary">
+            ← পরীক্ষায় ফিরুন
           </Link>
           <div className="flex items-center gap-2">
             <GuideButton variant="toolbar" />
-            <PrintButton label="Print" />
+            <PrintButton label="প্রিন্ট" />
           </div>
         </div>
 
         <form className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>
-            Handwritten stickers: the student writes the roll in the six boxes, the examiner writes the marks in the three
-            boxes, one English digit per box. Rolls shorter than six digits are written from the left.
+            হাতে লেখার স্টিকার: ছাত্র রোলের ঘরে {stickerRollHint(config.roll_digits).replace("রোল: ", "")} লেখে, পরীক্ষক
+            নম্বরের দুই ঘরে নম্বর লেখেন, আধা নম্বর থাকলে ½ ঘরে দাগ দেন। এক ঘরে একটা ইংরেজি অঙ্ক।
           </span>
           <label className="flex items-center gap-1 font-semibold text-primary">
-            Pages
+            পাতা
             <input
               type="number"
               name="pages"
@@ -89,15 +89,17 @@ export default async function CqStickerPrintPage({ params, searchParams }: PageP
             />
           </label>
           <button type="submit" className="rounded-lg bg-bg-soft px-2 py-1 font-bold text-primary">
-            Update
+            বদলান
           </button>
-          <span>({pageCount * STICKERS_PER_PAGE} stickers)</span>
+          <span>({pageCount * STICKERS_PER_PAGE}টা স্টিকার)</span>
         </form>
 
         <p className="text-xs text-muted">
-          Print at 100% scale (turn off &quot;Fit to page&quot;) on A4 label paper with 14 labels (99.1 × 38.1 mm), or on
-          plain A4 and cut along the dashed lines. Stick one on each script. The phone app reads the code at the top and
-          sends the marks to this exam, the same as a CQ strip.
+          A4 কাগজে ১০০% মাপে প্রিন্ট করুন (&quot;Fit to page&quot; বন্ধ), তারপর দাগ ধরে কাটুন। প্রতিটা খাতায় একটা লাগান।
+          ফোনের অ্যাপ উপরের কোড পড়ে নম্বর এই পরীক্ষায় পাঠায়। আগের বড় স্টিকারও অ্যাপ পড়তে পারে।{" "}
+          <Link href={`/portal/exam-studio/exams/${examId}/omr/cq-strip`} className="underline">
+            পুরনো বৃত্ত ভরাটের স্ট্রিপ
+          </Link>
         </p>
       </div>
 

@@ -2,14 +2,11 @@ import React from "react";
 import {
   STICKER_BOX_GREY,
   STICKER_BOX_LINE,
-  STICKER_COL_PITCH,
-  STICKER_COLS,
+  STICKER_BOX_RADIUS,
+  STICKER_H,
   STICKER_PAGE_H,
   STICKER_PAGE_W,
-  STICKER_ROW_PITCH,
-  STICKER_ROWS,
-  STICKER_SHEET_LEFT,
-  STICKER_SHEET_TOP,
+  STICKER_W,
   STICKERS_PER_PAGE,
   stickerOrigin,
   type StickerLayout,
@@ -27,15 +24,15 @@ export function Sticker({ layout, x = 0, y = 0 }: { layout: StickerLayout; x?: n
       {[...layout.markers, ...layout.codeCells].map((r, i) => (
         <rect key={`k${i}`} x={r.x} y={r.y} width={r.w} height={r.h} fill={INK} />
       ))}
-      {[...layout.roll, ...layout.marks].map((r, i) => (
+      {[...layout.roll, ...layout.marks, layout.half].map((r, i) => (
         <rect
           key={`b${i}`}
           x={r.x}
           y={r.y}
           width={r.w}
           height={r.h}
-          rx={0.8}
-          ry={0.8}
+          rx={STICKER_BOX_RADIUS}
+          ry={STICKER_BOX_RADIUS}
           fill="none"
           stroke={STICKER_BOX_GREY}
           strokeWidth={STICKER_BOX_LINE}
@@ -49,7 +46,7 @@ export function Sticker({ layout, x = 0, y = 0 }: { layout: StickerLayout; x?: n
           y={l.y}
           fontSize={l.sizeMm}
           fontWeight={l.bold ? 700 : 400}
-          textAnchor={l.align === "right" ? "end" : "start"}
+          textAnchor={l.align === "right" ? "end" : l.align === "center" ? "middle" : "start"}
           dominantBaseline="central"
           fill={INK}
         >
@@ -60,13 +57,8 @@ export function Sticker({ layout, x = 0, y = 0 }: { layout: StickerLayout; x?: n
   );
 }
 
-/** One A4 page of 14 stickers with light dashed cut lines along the label edges. */
+/** One A4 page of 30 stickers with a light dashed cut line round each. */
 export function StickerPageSvg({ layout, fontFamily }: { layout: StickerLayout; fontFamily: string }) {
-  const bottom = STICKER_SHEET_TOP + STICKER_ROWS * STICKER_ROW_PITCH;
-  const xs = Array.from({ length: STICKER_COLS }, (_, c) => [
-    STICKER_SHEET_LEFT + c * STICKER_COL_PITCH,
-    STICKER_SHEET_LEFT + c * STICKER_COL_PITCH + 99.1,
-  ]).flat();
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -75,15 +67,14 @@ export function StickerPageSvg({ layout, fontFamily }: { layout: StickerLayout; 
       height={`${STICKER_PAGE_H}mm`}
       style={{ display: "block", fontFamily, background: "white" }}
     >
-      {Array.from({ length: STICKER_ROWS + 1 }, (_, r) => STICKER_SHEET_TOP + r * STICKER_ROW_PITCH).map((y, i) => (
-        <line key={`h${i}`} x1={0} y1={y} x2={STICKER_PAGE_W} y2={y} stroke={CUT} strokeWidth={0.15} strokeDasharray="2 2" />
-      ))}
-      {xs.map((x, i) => (
-        <line key={`v${i}`} x1={x} y1={STICKER_SHEET_TOP} x2={x} y2={bottom} stroke={CUT} strokeWidth={0.15} strokeDasharray="2 2" />
-      ))}
       {Array.from({ length: STICKERS_PER_PAGE }, (_, k) => {
         const o = stickerOrigin(k);
-        return <Sticker key={k} layout={layout} x={o.x} y={o.y} />;
+        return (
+          <g key={k}>
+            <rect x={o.x} y={o.y} width={STICKER_W} height={STICKER_H} fill="none" stroke={CUT} strokeWidth={0.15} strokeDasharray="1.5 1.5" />
+            <Sticker layout={layout} x={o.x} y={o.y} />
+          </g>
+        );
       })}
     </svg>
   );
