@@ -52,11 +52,17 @@ export interface XsNavItem {
   defaultTab?: string;
   /** on phones, kept in the bottom bar (the rest go under "আরও") */
   dock?: boolean;
+  /** other pages that belong to this item and light it: a path ("/a/b", with its sub-pages) or a tab ("/a?tab=x") */
+  alsoOn?: readonly string[];
 }
 
 const pathOf = (href: string) => href.split("?")[0];
 
 export function isActive(path: string, tab: string | null, item: XsNavItem, all: readonly XsNavItem[]) {
+  for (const o of item.alsoOn ?? []) {
+    const [p, q] = o.split("?tab=");
+    if (q !== undefined ? path === p && tab === q : path === p || path.startsWith(p + "/")) return true;
+  }
   const base = pathOf(item.href);
   if (item.tabs) return path === base && item.tabs.includes(tab ?? item.defaultTab ?? "");
   const prefix = item.match ?? base;

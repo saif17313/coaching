@@ -4,13 +4,11 @@ import Link from 'next/link';
 import {QuestionBankWorkspace} from './QuestionBankWorkspace';
 import './portal-nav-hub.css';
 
+/** Three places only (owner, 2026-12-26): the exam flow, the question bank, practice. Scanner pairing is in Settings. */
 const TEACHER_LINKS=[
- {href:'/portal/exam-studio?tab=bank',title:'প্রশ্ন ব্যাংক',hint:'প্রশ্নপত্রের ছবি বা PDF থেকে প্রশ্ন কেটে রাখুন, শ্রেণি, অধ্যায় আর টপিক দিয়ে সাজান।',icon:'▤'},
- {href:'/portal/exam-studio?tab=generate',title:'প্রশ্নপত্র বানান',hint:'ব্যাংক থেকে প্রশ্ন বেছে সেট A, B, C… সহ প্রশ্নপত্র আর OMR একসাথে।',icon:'✎'},
- {href:'/portal/exam-studio/exams',title:'পরীক্ষা ও OMR',hint:'পরীক্ষা বানান, OMR শিট আর CQ স্ট্রিপ বসান, নম্বর তুলে ফল প্রকাশ আর প্রিন্ট করুন।',icon:'◎'},
- {href:'/portal/exam-studio/scanner',title:'স্ক্যানার অ্যাপ',hint:'ফোনের OMR Scanner অ্যাপ যুক্ত করুন, যে শিট মেলেনি তা দেখুন।',icon:'⌁'},
- {href:'/portal/exam-studio?tab=practice',title:'প্র্যাকটিস ও সেলফ পরীক্ষা',hint:'ব্যাচে প্র্যাকটিস PDF বা সেলফ পরীক্ষা পাঠান, কে কত পেল দেখুন।',icon:'☰'},
- {href:'/portal/exam-studio/guide',title:'পুরো সিস্টেম কীভাবে চলে',hint:'প্রশ্ন তোলা থেকে ছাত্রের নম্বর পর্যন্ত ধাপে ধাপে গাইড।',icon:'?'},
+ {href:'/portal/exam-studio/exams',title:'পরীক্ষা',hint:'নতুন পরীক্ষা নিন ধাপে ধাপে, বা আগের পরীক্ষার ফল দেখুন।',icon:'◎'},
+ {href:'/portal/exam-studio?tab=bank',title:'প্রশ্ন ব্যাংক',hint:'প্রশ্নপত্রের ছবি বা PDF থেকে প্রশ্ন তুলে রাখুন।',icon:'▤'},
+ {href:'/portal/exam-studio?tab=practice',title:'প্র্যাকটিস',hint:'ব্যাচে প্র্যাকটিস PDF বা সেলফ পরীক্ষা পাঠান।',icon:'☰'},
 ];
 const STUDENT_LINKS=[
  {href:'/student/self-exams',title:'সেলফ পরীক্ষা',hint:'স্যারের পাঠানো পরীক্ষা দাও, শিট স্ক্যান করে সাথে সাথে নম্বর দেখো।',icon:'✎'},
@@ -30,6 +28,7 @@ export function ExamStudioLauncher({role,batches}:{role:'teacher'|'student';batc
    <p>{role==='teacher'?'প্রশ্ন কেটে রাখা থেকে OMR স্ক্যান করে নম্বর বসানো পর্যন্ত সব এক জায়গায়। ফোনেও একইভাবে চলে।':'ফোনে বা কম্পিউটারে, যেখানে সুবিধা।'}</p></header>
   <div className="nav-hub-grid">{links.map(l=><Link key={l.href} href={l.href} className="nav-hub-card" style={{textDecoration:'none'}}>
    <span className="nav-hub-icon" aria-hidden="true">{l.icon}</span><strong>{l.title}</strong><small>{l.hint}</small><span className="nav-hub-go" aria-hidden="true">খুলুন →</span></Link>)}</div>
+  {role==='teacher'&&<p style={{margin:0,fontSize:'.85rem',color:'#5d7480'}}>স্ক্যানার ফোন জোড়া লাগানো Settings-এ। <Link href="/portal/exam-studio/guide" style={{color:'#0b796d',fontWeight:700}}>পুরো ব্যবস্থা কীভাবে চলে ?</Link></p>}
   {role==='teacher'&&<p style={{margin:0,fontSize:'.85rem',color:'#5d7480'}}>আগের প্রশ্ন ব্যাংক দরকার হলে <button type="button" onClick={()=>setLegacy(true)} style={{border:0,background:'none',padding:0,color:'#0b796d',fontWeight:700,cursor:'pointer',textDecoration:'underline'}}>এখানে খুলুন</button>। সেখানকার প্রশ্ন মুছে যায়নি।</p>}
  </section>;
 }
