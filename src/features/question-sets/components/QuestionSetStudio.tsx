@@ -1,5 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import toast from "react-hot-toast";
 import { Check, Loader2 } from "lucide-react";
 import { Notice, cx } from "./ui";
@@ -40,7 +42,18 @@ const VIEW_HINT: Record<View, string> = {
 
 const isTab = (t: string): t is Tab => (TABS as string[]).includes(t);
 
-export function QuestionSetStudio({ initialTab = "bank" }: { initialTab?: Tab }) {
+export function QuestionSetStudio({
+  initialTab = "bank",
+  returnTo = null,
+  place = null,
+}: {
+  initialTab?: Tab;
+  /** an exam's wizard sent staff here to add questions: after saving, go back there */
+  returnTo?: string | null;
+  /** where in the bank the new questions go (the exam's class and subject) */
+  place?: { classId: string | null; subjectId: string | null } | null;
+}) {
+  const router = useRouter();
   const [tab, setTabState] = useState<Tab>(isTab(initialTab) && initialTab !== "answer" ? initialTab : "bank");
   // keep ?tab= in the address, so the sidebar shows the right page and a reload opens the same tab
   const setTab = (t: Tab) => {
@@ -52,7 +65,9 @@ export function QuestionSetStudio({ initialTab = "bank" }: { initialTab?: Tab })
     }
   };
   const [pages, setPages] = useState<PageDoc[]>([]);
-  const [meta, setMeta] = useState<ExtractMeta>(EMPTY_META);
+  const [meta, setMeta] = useState<ExtractMeta>(() =>
+    place?.classId ? { ...EMPTY_META, placement: { ...EMPTY_META.placement, classId: place.classId, subjectId: place.subjectId } } : EMPTY_META
+  );
   const { taxonomy, reload: reloadTaxonomy } = useTaxonomy();
   // the sidebar's "Question Bank" link opens the same page with ?tab=bank
   useEffect(() => {
@@ -117,6 +132,10 @@ export function QuestionSetStudio({ initialTab = "bank" }: { initialTab?: Tab })
     setPages([]);
     setDraft(null);
     setMeta((m) => ({ ...m, source: "" }));
+    if (returnTo) {
+      router.push(returnTo);
+      return;
+    }
     if (thenGenerate) {
       setIncoming({ items, nonce: Date.now() });
       setTab("generate");
@@ -139,6 +158,14 @@ export function QuestionSetStudio({ initialTab = "bank" }: { initialTab?: Tab })
               {VIEW_HINT[view]}
             </p>
           </div>
+          {returnTo && view === "upload" && (
+            <Notice tone="info">
+              প্রশ্ন ব্যাংকে তোলা শেষ হলে আপনার পরীক্ষায় ফিরে যাবেন।{" "}
+              <Link href={returnTo} className="font-semibold text-primary underline">
+                এখনই পরীক্ষায় ফিরুন
+              </Link>
+            </Notice>
+          )}
           {view === "upload" && <UploadSteps at={tab === "answer" ? 1 : 0} canAnswer={!!draft} cq={meta.qtype === "CQ"} onGo={(i) => setTab(i ? "answer" : "extract")} />}
         </header>
       )}

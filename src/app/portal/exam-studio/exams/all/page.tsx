@@ -129,10 +129,18 @@ export default async function ExamStudioAllExamsPage({ searchParams }: { searchP
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {exams.map((e) => {
             const pr = progress.get(e.id)!;
-            const st = STAGE_TEXT[examStage(pr)];
+            const stage = examStage(pr);
+            const st = STAGE_TEXT[stage];
+            // an exam opens at the wizard step its work stands at; a published one at its marks
+            const href =
+              stage === "PAPER"
+                ? `/portal/exam-studio/exams/${e.id}/setup?step=2`
+                : stage === "SCAN" || stage === "PUBLISH"
+                  ? `/portal/exam-studio/exams/${e.id}/setup?step=5`
+                  : `/portal/exam-studio/exams/${e.id}`;
             return (
               <li key={e.id} className="qs-rise min-w-0">
-                <Link href={`/portal/exam-studio/exams/${e.id}`} className="block focus-visible:outline-2 focus-visible:outline-primary">
+                <Link href={href} className="block focus-visible:outline-2 focus-visible:outline-primary">
                   <Card className="flex h-full items-center gap-3 p-4 transition-shadow hover:shadow-paper">
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-bengali text-base font-bold text-text">{e.name}</p>

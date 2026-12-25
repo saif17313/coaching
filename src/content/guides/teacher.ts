@@ -18,6 +18,21 @@ export const teacherGuides = {
     ],
     autoOpen: false,
   },
+  examWizard: {
+    id: "t-exam-wizard",
+    title: "নতুন পরীক্ষা, ধাপে ধাপে",
+    summary: "পাঁচ ধাপে একটা পরীক্ষা: ব্যাচ আর নাম, প্রশ্ন, নম্বর, প্রিন্ট, তারপর স্ক্যান আর ফল।",
+    steps: [
+      "**ধাপ ১:** ব্যাচ বাছুন, পরীক্ষার নাম আর তারিখ দিন। নামের ঘরে ব্যাচের নাম নয়, পরীক্ষার নিজের নাম লিখুন।",
+      "**ধাপ ২:** প্রশ্ন ব্যাংক থেকে MCQ বাছুন। ব্যাংক ফাঁকা থাকলে **আগে প্রশ্ন তুলুন** চাপুন, তোলা শেষে এখানেই ফিরে আসবেন।",
+      "**ধাপ ৩:** MCQ-এর নম্বর নিজে হিসাব হয়। শুধু বলুন CQ আছে কিনা, থাকলে কত নম্বরের। সেট, রোল অঙ্ক আর ভুলে নম্বর কাটা **আরও সেটিং**-এ।",
+      "**ধাপ ৪:** **প্রিন্টের PDF নামান** চাপলে প্রশ্নপত্র, OMR শিট আর CQ স্টিকার এক PDF-এ আসে। A4 কাগজে স্কেল ১০০% রেখে প্রিন্ট করুন।",
+      "**ধাপ ৫:** ফোনে খাতা স্ক্যান করলে নম্বর নিজে আসে। রোল না মিললে **ছাত্র বাছুন**, তারপর **ফল প্রকাশ করুন**।",
+      "উপরের ধাপের দাগে চেপে আগের ধাপে ফেরা যায়। মাঝপথে বন্ধ করলেও যা করেছেন থেকে যায়।",
+    ],
+    before: { label: "পরীক্ষা", href: "/portal/exam-studio/exams" },
+    autoOpen: false,
+  },
   examList: {
     id: "t-exams",
     title: "আগের পরীক্ষা ও ফল",
@@ -328,6 +343,8 @@ const g = teacherGuides;
 export const teacherRules: GuideRule[] = [
   { role: "TEACHER", path: "/portal/exam-studio/exams", guide: g.examHome },
   { role: "TEACHER", path: "/portal/exam-studio/exams/all", guide: g.examList },
+  { role: "TEACHER", path: "/portal/exam-studio/exams/new", guide: g.examWizard },
+  { role: "TEACHER", path: "/portal/exam-studio/exams/*/setup", guide: g.examWizard },
   { role: "TEACHER", path: "/portal/exam-studio/exams/*", guide: g.examResults },
   { role: "TEACHER", path: "/portal/exam-studio/exams/*/omr", guide: g.examOmr },
   { role: "TEACHER", path: "/portal/exam-studio/exams/*/omr/sheet", guide: g.omrSheet },
