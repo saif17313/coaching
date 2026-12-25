@@ -12,14 +12,14 @@ import {MonthPicker} from './MonthPicker';
 import {StudentFace} from './ProfileAvatar';
 
 type Method='cash'|'mobile_banking'|'bank';
-const METHODS:{id:Method;label:string;bn:string}[]=[{id:'cash',label:'Cash',bn:'নগদ'},{id:'mobile_banking',label:'bKash / Nagad',bn:'মোবাইল ব্যাংকিং'},{id:'bank',label:'Bank',bn:'ব্যাংক'}];
+const METHODS:{id:Method;label:string;bn:string}[]=[{id:'cash',label:'নগদ',bn:'হাতে টাকা'},{id:'mobile_banking',label:'বিকাশ / নগদ',bn:'মোবাইল ব্যাংকিং'},{id:'bank',label:'ব্যাংক',bn:'ব্যাংকে জমা'}];
 const METHOD_LABEL:Record<string,string>={cash:'Cash',mobile_banking:'bKash / Nagad / mobile banking',bank:'Bank transfer'};
 type Hit={studentId:string;name:string;studentNumber:string;className:string;accountStatus:string;outstandingMinor:string;pendingClaims:number};
 type Due={dueId:string;batchName:string;billPeriod:string;label:string;dueOn:string;amountMinor:string;outstandingMinor:string;paidMinor:string;pendingClaimMinor:string;batchArchived:boolean;state:'unpaid'|'partial'|'overdue'|'partial-overdue'};
 type StudentFees={studentId:string;name:string;studentNumber:string;className:string;dues:Due[];recent:{paymentId:string;amountMinor:string;method:string;reference:string;createdAt:string;batchName:string;billPeriod:string}[]};
 type Posted={groupId:string;totalMinor:string;method:string;payments:{paymentId:string;dueId:string;amountMinor:string;balanceAfterMinor:string}[]};
 type GroupReceipt={receipts:{receiptNumber:string;paymentId:string;batchName:string;billPeriod:string;paymentMinor:string;balanceMinor:string}[]};
-const STATE:Record<Due['state'],{label:string;tone:string}>={unpaid:{label:'Unpaid',tone:'is-late'},partial:{label:'Partly paid',tone:'is-late'},overdue:{label:'Overdue',tone:'is-absent'},'partial-overdue':{label:'Partly paid · overdue',tone:'is-absent'}};
+const STATE:Record<Due['state'],{label:string;tone:string}>={unpaid:{label:'বাকি',tone:'is-late'},partial:{label:'কিছু দেওয়া',tone:'is-late'},overdue:{label:'তারিখ পার',tone:'is-absent'},'partial-overdue':{label:'কিছু দেওয়া · তারিখ পার',tone:'is-absent'}};
 const monthName=(p:string)=>{const [y,m]=p.split('-').map(Number);return new Date(Date.UTC(y,m-1,1)).toLocaleString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});};
 const when=(iso:string)=>new Date(iso).toLocaleString('en-GB',{timeZone:'Asia/Dhaka',dateStyle:'medium',timeStyle:'short'});
 const minorText=(m:number)=>m%100?(m/100).toFixed(2):String(m/100);
@@ -45,8 +45,8 @@ function StudentPicker({onPick}:{onPick:(id:string)=>void}){
   handle.current=await startScanner(video.current,v=>void resolve(v),code=>{setError(cameraErrorText(code as ScannerError));setRunning(false);});setRunning(true);};
  useEffect(()=>()=>{handle.current?.stop();},[]);
  return <div className="of-picker">
-  <label className="v4-search"><span className="of-label">Find Student · শিক্ষার্থী খুঁজুন</span>
-   <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Name, Student number or phone" autoComplete="off" enterKeyHint="search"/></label>
+  <label className="v4-search"><span className="of-label">ছাত্র খুঁজুন</span>
+   <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="নাম, ID বা ফোন নম্বর" autoComplete="off" enterKeyHint="search"/></label>
   <div className={'v4-camera of-camera'+(running?' is-live':'')}><video ref={video} muted playsInline aria-label="Camera preview"/>{running&&<div className="v4-camera-frame" aria-hidden="true"/>}
    {!running&&<div className="v4-camera-idle"><button type="button" className="portal-secondary" onClick={()=>void start()}>Scan ID card QR</button></div>}</div>
   {running&&<button type="button" className="portal-secondary" onClick={()=>{handle.current?.stop();setRunning(false);}}>Stop camera</button>}
@@ -83,7 +83,7 @@ export function CollectionCounter({initialStudentId,preselectDueId,onDone}:{init
  function fill(){const m=toMinor(received);if(m===null){setError('Enter the amount received first, e.g. 1500.');return;}setError('');
   const plan=allocateOldestFirst(open.map(d=>({id:d.dueId,outstanding:Number(d.outstandingMinor)})),m);
   setAlloc(Object.fromEntries(plan.allocations.map(a=>[a.id,minorText(a.amount)])));
-  if(plan.unallocated>0)setError(`৳${minorText(plan.unallocated)} is more than all dues together. Collect only the amount due — advance payments are not recorded here.`);}
+  if(plan.unallocated>0)setError(`৳${minorText(plan.unallocated)} সব বাকির চেয়ে বেশি। শুধু বাকি টাকাটুকু নিন; আগাম টাকা এখানে রাখা যায় না।`);}
  function sync(next:Record<string,string>){const sum=Object.values(next).reduce((n,v)=>n+(toMinor(v)??0),0);setReceived(sum?minorText(sum):'');}
  function toggle(d:Due,on:boolean){setAlloc(a=>{const n={...a};if(on)n[d.dueId]=minorText(Number(d.outstandingMinor));else delete n[d.dueId];sync(n);return n;});}
  async function post(){if(!fees||posting)return;setPosting(true);setError('');
@@ -97,57 +97,57 @@ export function CollectionCounter({initialStudentId,preselectDueId,onDone}:{init
  function reset(keepStudent:boolean){setPosted(null);setReceipt(null);setReview(false);setReference('');setNote('');setMethod('cash');setReceived('');setAlloc({});opId.current=null;
   if(keepStudent)setVersion(v=>v+1);else{setStudentId(null);setFees(null);}}
 
- if(!studentId)return <section className="v4 of" aria-labelledby="of-title"><header className="v4-head"><div><span className="portal-kicker">COLLECT FEES · বেতন আদায়</span><h3 id="of-title">Collect a payment</h3>
+ if(!studentId)return <section className="v4 of" aria-labelledby="of-title"><header className="v4-head"><div><span className="portal-kicker">টাকা নিন</span><h3 id="of-title">টাকা নিন</h3>
   <p>Find the Student, choose the fees being paid, then post once. A receipt is issued for every fee paid.</p></div></header><StudentPicker onPick={setStudentId}/></section>;
  if(posted)return <section className="v4 of" aria-labelledby="of-done"><div className="of-done" role="status">
   <span className="of-done-mark" aria-hidden="true">✓</span><h3 id="of-done">{taka(posted.totalMinor)} received from {fees?.name}</h3>
   <p>{METHOD_LABEL[posted.method]} · {posted.payments.length} fee{posted.payments.length>1?'s':''} paid. Recorded in the ledger.</p></div>
   <ul className="v4-rows">{(receipt?.receipts??[]).map(r=><li key={r.paymentId} className="v4-row has-present of-receipt"><span className="v4-row-name"><strong>{r.batchName} · {monthName(r.billPeriod)}</strong>
-   <small>{r.receiptNumber} · paid {taka(r.paymentMinor)} · {BigInt(r.balanceMinor)>0n?`still due ${taka(r.balanceMinor)}`:'fully paid'}</small></span>
-   <button type="button" className="portal-secondary" onClick={()=>void openReceipt(r.paymentId).catch(e=>setError((e as Error).message))}>Receipt PDF</button></li>)}</ul>
-  {!receipt&&<p className="v4-empty">Preparing receipts…</p>}
+   <small>{r.receiptNumber} · paid {taka(r.paymentMinor)} · {BigInt(r.balanceMinor)>0n?`আরও বাকি ${taka(r.balanceMinor)}`:'পুরো দেওয়া'}</small></span>
+   <button type="button" className="portal-secondary" onClick={()=>void openReceipt(r.paymentId).catch(e=>setError((e as Error).message))}>রসিদ (PDF)</button></li>)}</ul>
+  {!receipt&&<p className="v4-empty">রসিদ তৈরি হচ্ছে…</p>}
   {error&&<div className="portal-alert" role="alert">{error}</div>}
-  <div className="v4-idcard-actions"><button type="button" className="portal-primary" onClick={()=>onDone?onDone():reset(false)}>{onDone?'Continue':'Next Student'}</button><button type="button" className="portal-secondary" onClick={()=>reset(true)}>Same Student again</button></div>
+  <div className="v4-idcard-actions"><button type="button" className="portal-primary" onClick={()=>onDone?onDone():reset(false)}>{onDone?'Continue':'পরের ছাত্র'}</button><button type="button" className="portal-secondary" onClick={()=>reset(true)}>একই ছাত্র আবার</button></div>
  </section>;
  return <section className="v4 of" aria-labelledby="of-student">
-  <header className="v4-head of-student-head"><div><span className="portal-kicker">COLLECT FEES</span><h3 id="of-student">{fees?.name??'Loading…'}</h3>
-   {fees&&<p>{fees.studentNumber}{fees.className?' · '+fees.className:''}</p>}</div>{!initialStudentId&&<button type="button" className="portal-secondary" onClick={()=>reset(false)}>Change Student</button>}</header>
+  <header className="v4-head of-student-head"><div><span className="portal-kicker">টাকা নিন</span><h3 id="of-student">{fees?.name??'Loading…'}</h3>
+   {fees&&<p>{fees.studentNumber}{fees.className?' · '+fees.className:''}</p>}</div>{!initialStudentId&&<button type="button" className="portal-secondary" onClick={()=>reset(false)}>অন্য ছাত্র</button>}</header>
   {loading&&<div className="v4-skeleton" aria-hidden="true"/>}
   {fees&&open.length===0&&<p className="v4-empty">No unpaid fees for this Student. Monthly fees appear here after they are generated in Operations → Monthly fee setup.</p>}
   {fees&&open.length>0&&<>
-   <label className="of-received"><span className="of-label">Amount received (৳) · প্রাপ্ত টাকা</span>
-    <span className="of-received-row"><input inputMode="decimal" value={received} onChange={e=>setReceived(e.target.value)} placeholder="e.g. 2500" aria-describedby="of-received-help"/>
-     <button type="button" className="portal-secondary" onClick={fill}>Fill oldest first</button></span>
-    <small id="of-received-help">Oldest fees are paid first. You can change each amount below.</small></label>
-   <ul className="v4-rows of-dues" aria-label="Unpaid fees">{open.map(d=>{const on=d.dueId in alloc,m=on?toMinor(alloc[d.dueId]):0,over=m!==null&&(m??0)>Number(d.outstandingMinor);
+   <label className="of-received"><span className="of-label">কত টাকা পেলেন (৳)</span>
+    <span className="of-received-row"><input inputMode="decimal" value={received} onChange={e=>setReceived(e.target.value)} placeholder="যেমন 2500" aria-describedby="of-received-help"/>
+     <button type="button" className="portal-secondary" onClick={fill}>পুরনো মাস আগে</button></span>
+    <small id="of-received-help">পুরনো মাসের ফি আগে কাটা হয়। নিচে প্রতিটা অঙ্ক বদলানো যায়।</small></label>
+   <ul className="v4-rows of-dues" aria-label="বাকি ফি">{open.map(d=>{const on=d.dueId in alloc,m=on?toMinor(alloc[d.dueId]):0,over=m!==null&&(m??0)>Number(d.outstandingMinor);
     return <li key={d.dueId} className={'v4-row of-due-row'+(on?' has-present':'')}>
      <input type="checkbox" checked={on} onChange={e=>toggle(d,e.target.checked)} aria-label={`Pay ${d.batchName} ${monthName(d.billPeriod)}`}/>
      <span className="v4-row-name"><strong>{d.batchName} · {monthName(d.billPeriod)}</strong>
-      <small><span className={'v4-chip '+STATE[d.state].tone}>{STATE[d.state].label}</span>{d.label} · due {taka(d.outstandingMinor)} of {taka(d.amountMinor)}</small>
+      <small><span className={'v4-chip '+STATE[d.state].tone}>{STATE[d.state].label}</span>{d.label} · বাকি {taka(d.outstandingMinor)}, মোট {taka(d.amountMinor)}</small>
       {BigInt(d.pendingClaimMinor)>0n&&<small className="of-warn">Student reported paying {taka(d.pendingClaimMinor)} for this fee — check Payment verification first.</small>}</span>
      {on&&<label className="of-line"><span className="sr-only">Amount for {d.batchName} {monthName(d.billPeriod)}</span><input inputMode="decimal" value={alloc[d.dueId]} aria-invalid={over||m===null}
-      onChange={e=>setAlloc(a=>{const n={...a,[d.dueId]:e.target.value};sync(n);return n;})}/>{over&&<small className="of-warn">More than due</small>}</label>}
+      onChange={e=>setAlloc(a=>{const n={...a,[d.dueId]:e.target.value};sync(n);return n;})}/>{over&&<small className="of-warn">বাকির চেয়ে বেশি</small>}</label>}
     </li>;})}</ul>
    <BillMonth studentId={fees.studentId} onBilled={()=>setVersion(v=>v+1)}/>
-   <div className="of-method"><span className="of-label">Method</span><div className="v4-segment of-seg" role="radiogroup" aria-label="Payment method">{METHODS.map(m=><button key={m.id} type="button" role="radio" aria-checked={method===m.id} className={method===m.id?'is-on':''} onClick={()=>setMethod(m.id)}>{m.label}<small>{m.bn}</small></button>)}</div></div>
-   {method!=='cash'&&<label className="v4-reason">Transaction ID / reference (required)<input value={reference} maxLength={120} onChange={e=>setReference(e.target.value)} placeholder="e.g. 8N7A6B5C4D" autoComplete="off"/></label>}
-   <label className="v4-reason">Note (optional)<input value={note} maxLength={300} onChange={e=>setNote(e.target.value)} placeholder="e.g. Paid by father"/></label>
+   <div className="of-method"><span className="of-label">কীভাবে দিল</span><div className="v4-segment of-seg" role="radiogroup" aria-label="কীভাবে দিল">{METHODS.map(m=><button key={m.id} type="button" role="radio" aria-checked={method===m.id} className={method===m.id?'is-on':''} onClick={()=>setMethod(m.id)}>{m.label}<small>{m.bn}</small></button>)}</div></div>
+   {method!=='cash'&&<label className="v4-reason">লেনদেনের নম্বর (লাগবেই)<input value={reference} maxLength={120} onChange={e=>setReference(e.target.value)} placeholder="যেমন 8N7A6B5C4D" autoComplete="off"/></label>}
+   <label className="v4-reason">নোট (না দিলেও চলে)<input value={note} maxLength={300} onChange={e=>setNote(e.target.value)} placeholder="যেমন বাবা দিয়েছেন"/></label>
    {error&&<div className="portal-alert" role="alert">{error}</div>}
-   <div className="v4-sticky-actions of-total"><span><small>Total for selected fees</small><strong>{taka(total)}</strong>
-    {mismatch&&<small className="of-warn">Received {taka(receivedMinor??0)} — amounts must match</small>}{!refOk&&<small className="of-warn">Add the transaction ID</small>}</span>
-    <button type="button" className="portal-primary" disabled={!canReview} onClick={()=>{setError('');setReview(true);}}>Review {taka(total)}</button></div>
+   <div className="v4-sticky-actions of-total"><span><small>বাছাই করা ফি মোট</small><strong>{taka(total)}</strong>
+    {mismatch&&<small className="of-warn">Received {taka(receivedMinor??0)} — amounts must match</small>}{!refOk&&<small className="of-warn">লেনদেনের নম্বর লিখুন</small>}</span>
+    <button type="button" className="portal-primary" disabled={!canReview} onClick={()=>{setError('');setReview(true);}}>দেখে নিন {taka(total)}</button></div>
   </>}
   {review&&fees&&<Sheet labelId="of-review" onClose={()=>{if(!posting)setReview(false);}}>
-   <h4 id="of-review">Confirm payment · নিশ্চিত করুন</h4>
+   <h4 id="of-review">ঠিক আছে? মিলিয়ে নিন</h4>
    <p><strong>{fees.name}</strong> paid <strong>{taka(total)}</strong> by {METHOD_LABEL[method]}{reference.trim()?` (${reference.trim()})`:''}.</p>
    <ul className="of-review-list">{lines.map(l=><li key={l.due.dueId}><span>{l.due.batchName} · {monthName(l.due.billPeriod)}</span><b>{taka(l.minor??0)}</b>
-    <small>{Number(l.due.outstandingMinor)-(l.minor??0)>0?`${taka(Number(l.due.outstandingMinor)-(l.minor??0))} will still be due`:'fully paid'}</small></li>)}</ul>
-   {method==='cash'&&<p className="of-warn">Post only after the cash is in your hand.</p>}
+    <small>{Number(l.due.outstandingMinor)-(l.minor??0)>0?`আরও ${taka(Number(l.due.outstandingMinor)-(l.minor??0))} বাকি থাকবে`:'পুরো দেওয়া'}</small></li>)}</ul>
+   {method==='cash'&&<p className="of-warn">টাকা হাতে পাওয়ার পরেই জমা দিন।</p>}
    {error&&<div className="portal-alert" role="alert">{error}</div>}
-   <div className="v4-idcard-actions"><button type="button" className="portal-secondary" disabled={posting} onClick={()=>setReview(false)}>Back</button>
-    <button type="button" className="portal-primary" disabled={posting} onClick={()=>void post()}>{posting?'Posting…':`Post ${taka(total)}`}</button></div>
+   <div className="v4-idcard-actions"><button type="button" className="portal-secondary" disabled={posting} onClick={()=>setReview(false)}>ফিরুন</button>
+    <button type="button" className="portal-primary" disabled={posting} onClick={()=>void post()}>{posting?'Posting…':`${taka(total)} জমা দিন`}</button></div>
   </Sheet>}
-  {fees&&fees.recent.length>0&&<details className="of-recent"><summary>Recent payments</summary><ul>{fees.recent.map(p=><li key={p.paymentId}><span>{when(p.createdAt)} · {p.batchName} {monthName(p.billPeriod)}</span><b>{taka(p.amountMinor)}</b><small>{METHOD_LABEL[p.method]}{p.reference?' · '+p.reference:''}</small></li>)}</ul></details>}
+  {fees&&fees.recent.length>0&&<details className="of-recent"><summary>সাম্প্রতিক পেমেন্ট</summary><ul>{fees.recent.map(p=><li key={p.paymentId}><span>{when(p.createdAt)} · {p.batchName} {monthName(p.billPeriod)}</span><b>{taka(p.amountMinor)}</b><small>{METHOD_LABEL[p.method]}{p.reference?' · '+p.reference:''}</small></li>)}</ul></details>}
  </section>;
 }
 
@@ -273,10 +273,10 @@ function BillMonth({studentId,onBilled}:{studentId:string;onBilled:()=>void}){
  const [open,setOpen]=useState(false),[batches,setBatches]=useState<{batchId:string;name:string}[]>([]),[batch,setBatch]=useState(''),[month,setMonth]=useState(''),[busy,setBusy]=useState(false),[msg,setMsg]=useState('');
  useEffect(()=>{if(!open||batches.length)return;let live=true;managementRead<{batches:{batchId:string;name:string;enrollmentStatus:string}[]}>('student-overview',{studentId}).then(o=>{if(!live)return;const b=o.batches.filter(x=>x.enrollmentStatus==='active'||x.enrollmentStatus==='pending');setBatches(b);if(b[0])setBatch(b[0].batchId);}).catch(()=>{});return()=>{live=false;};},[open,studentId,batches.length]);
  async function bill(){if(!batch||!/^\d{4}-\d{2}$/.test(month))return;setBusy(true);setMsg('');
-  try{await managementCommand('admission-charge',{studentId,batchId:batch,period:month,includeAdmission:false},crypto.randomUUID());setMsg('Month added. Tick it above to collect.');setOpen(false);onBilled();}
+  try{await managementCommand('admission-charge',{studentId,batchId:batch,period:month,includeAdmission:false},crypto.randomUUID());setMsg('মাস যোগ হল। উপরে টিক দিয়ে টাকা নিন।');setOpen(false);onBilled();}
   catch(e){setMsg(friendlyError((e as Error).message));}finally{setBusy(false);}}
- if(!open)return <div className="of-billmonth"><button type="button" className="portal-text-button" onClick={()=>setOpen(true)}>+ Collect for another month (not billed yet)</button>{msg&&<small role="status">{msg}</small>}</div>;
- return <div className="of-billmonth is-open"><label>Batch<select value={batch} onChange={e=>setBatch(e.target.value)}>{batches.map(b=><option key={b.batchId} value={b.batchId}>{b.name}</option>)}</select></label>
-  <div className="mgmt-field"><span>Month</span><MonthPicker label="Month" value={month} onChange={setMonth}/></div>
-  <button type="button" className="portal-secondary" disabled={busy||!batch||!month} onClick={()=>void bill()}>{busy?'Adding…':'Add month'}</button><button type="button" className="portal-text-button" onClick={()=>setOpen(false)}>Cancel</button>{msg&&<small role="alert">{msg}</small>}</div>;
+ if(!open)return <div className="of-billmonth"><button type="button" className="portal-text-button" onClick={()=>setOpen(true)}>+ সামনের মাসের টাকা আগেই নিন</button>{msg&&<small role="status">{msg}</small>}</div>;
+ return <div className="of-billmonth is-open"><label>ব্যাচ<select value={batch} onChange={e=>setBatch(e.target.value)}>{batches.map(b=><option key={b.batchId} value={b.batchId}>{b.name}</option>)}</select></label>
+  <div className="mgmt-field"><span>মাস</span><MonthPicker label="Month" value={month} onChange={setMonth}/></div>
+  <button type="button" className="portal-secondary" disabled={busy||!batch||!month} onClick={()=>void bill()}>{busy?'Adding…':'মাস যোগ করুন'}</button><button type="button" className="portal-text-button" onClick={()=>setOpen(false)}>বাতিল</button>{msg&&<small role="alert">{msg}</small>}</div>;
 }

@@ -25,7 +25,7 @@ export function PortalScreenSlot({root,children}:{root:string;children:ReactNode
  return <SlotContext.Provider value={{element,root}}><div className="portal-screen-slot" ref={setElement}/>{children}</SlotContext.Provider>;
 }
 
-export function PortalScreen({trail,title,subtitle,kicker,onBack,backLabel='Back',actions,hideHead=false,children}:{trail:string[];title:string;subtitle?:ReactNode;kicker?:string;onBack:()=>void;backLabel?:string;actions?:ReactNode;hideHead?:boolean;children:ReactNode}){
+export function PortalScreen({trail,title,subtitle,kicker,onBack,backLabel='ফিরুন',actions,hideHead=false,children}:{trail:string[];title:string;subtitle?:ReactNode;kicker?:string;onBack:()=>void;backLabel?:string;actions?:ReactNode;hideHead?:boolean;children:ReactNode}){
  const slot=useContext(SlotContext),parent=useContext(TrailContext),headingId=useId(),heading=useRef<HTMLHeadingElement>(null);
  const back=useRef(onBack),token=useRef('');
  // The control that opened the screen, captured before any autoFocus inside it moves focus.

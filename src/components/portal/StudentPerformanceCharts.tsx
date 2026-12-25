@@ -38,22 +38,22 @@ export function StudentPerformanceCharts({exams,compact=false}:{exams:Performanc
   const past=exams.filter(x=>!x.upcoming);
   return {graded,subjects,last,previous,attempted:past.filter(x=>x.participation==='attempted').length,absent:past.filter(x=>x.participation==='absent').length,awaiting:past.filter(x=>x.participation==='not_recorded').length};
  },[exams]);
- if(!view.graded.length&&!view.absent)return <div className="dash-empty">Your charts appear here once your teacher publishes your first exam result.</div>;
+ if(!view.graded.length&&!view.absent)return <div className="dash-empty">প্রথম ফল প্রকাশ হলে এখানে গ্রাফ দেখাবে।</div>;
  const change=view.last&&view.previous?view.last.percent-view.previous.percent:null,participation=view.attempted+view.absent+view.awaiting;
  return <section className={'spc'+(compact?' is-compact':'')} aria-label="My performance charts">
-  <article className="dash-card spc-trend-card"><div className="dash-card-head"><h4>Score trend</h4><small>Each exam as % of its total marks</small></div>
-   {view.graded.length?<Trend points={view.graded}/>:<p className="dash-empty">No published scores yet.</p>}
+  <article className="dash-card spc-trend-card"><div className="dash-card-head"><h4>নম্বর কেমন যাচ্ছে</h4><small>প্রতিটা পরীক্ষায় কত % নম্বর</small></div>
+   {view.graded.length?<Trend points={view.graded}/>:<p className="dash-empty">এখনও কোনো ফল প্রকাশ হয়নি।</p>}
    {change!==null&&<p className={'spc-change '+(change>=0?'up':'down')}><b>{change>=0?'▲':'▼'} {Math.abs(change).toFixed(1)} points</b> in your latest {view.last!.exam.subject} {TYPE_LABEL[view.last!.exam.examType]??'exam'} compared with the previous one.</p>}
-   {view.graded.length>0&&view.graded.length<3&&<p className="spc-note">A trend becomes meaningful after a few more published exams.</p>}
-   {!compact&&view.graded.length>0&&<details className="finance-trend-table"><summary>View as table</summary><div className="premium-table-wrap"><table className="premium-table"><thead><tr><th>Date</th><th>Exam</th><th>Subject</th><th>Marks</th><th>%</th></tr></thead><tbody>{view.graded.map(p=><tr key={p.exam.id}><td>{short(p.exam.scheduledAt)}</td><td>{p.exam.title}</td><td>{p.exam.subject}</td><td>{p.exam.marks}/{p.exam.maxMarks}</td><td>{p.percent.toFixed(1)}%</td></tr>)}</tbody></table></div></details>}
+   {view.graded.length>0&&view.graded.length<3&&<p className="spc-note">আরও কয়েকটা পরীক্ষা হলে বোঝা যাবে কেমন যাচ্ছে।</p>}
+   {!compact&&view.graded.length>0&&<details className="finance-trend-table"><summary>টেবিলে দেখুন</summary><div className="premium-table-wrap"><table className="premium-table"><thead><tr><th>তারিখ</th><th>পরীক্ষা</th><th>বিষয়</th><th>নম্বর</th><th>%</th></tr></thead><tbody>{view.graded.map(p=><tr key={p.exam.id}><td>{short(p.exam.scheduledAt)}</td><td>{p.exam.title}</td><td>{p.exam.subject}</td><td>{p.exam.marks}/{p.exam.maxMarks}</td><td>{p.percent.toFixed(1)}%</td></tr>)}</tbody></table></div></details>}
   </article>
-  <article className="dash-card"><div className="dash-card-head"><h4>By subject</h4><small>Average %</small></div>
-   {view.subjects.length?<ul className="dash-bars spc-subjects">{view.subjects.map(s=><li key={s.subject}><span className="dash-bar-label"><strong>{s.subject}</strong><small>{s.average.toFixed(1)}% · {s.count} exam{s.count===1?'':'s'}</small></span><span className="dash-track"><span style={{width:`${s.average}%`}}/></span></li>)}</ul>:<p className="dash-empty">No subject scores yet.</p>}
+  <article className="dash-card"><div className="dash-card-head"><h4>বিষয় ধরে</h4><small>গড় %</small></div>
+   {view.subjects.length?<ul className="dash-bars spc-subjects">{view.subjects.map(s=><li key={s.subject}><span className="dash-bar-label"><strong>{s.subject}</strong><small>{s.average.toFixed(1)}% · {s.count} exam{s.count===1?'':'s'}</small></span><span className="dash-track"><span style={{width:`${s.average}%`}}/></span></li>)}</ul>:<p className="dash-empty">এখনও বিষয়ের নম্বর নেই।</p>}
   </article>
-  <article className="dash-card"><div className="dash-card-head"><h4>Participation</h4><small>Held exams</small></div>
+  <article className="dash-card"><div className="dash-card-head"><h4>উপস্থিতি</h4><small>হয়ে যাওয়া পরীক্ষা</small></div>
    {participation?<><div className="dash-stack" role="img" aria-label={`${view.attempted} attempted, ${view.absent} absent, ${view.awaiting} awaiting result`}>{view.attempted>0&&<span style={{flexGrow:view.attempted,background:'#0a8f7e'}}/>}{view.absent>0&&<span style={{flexGrow:view.absent,background:'#c0392b'}}/>}{view.awaiting>0&&<span style={{flexGrow:view.awaiting,background:'#b8860b'}}/>}</div>
-    <ul className="dash-legend is-inline"><li><i style={{background:'#0a8f7e'}} aria-hidden="true"/><span>Attempted</span><b>{view.attempted}</b></li><li><i style={{background:'#c0392b'}} aria-hidden="true"/><span>Absent</span><b>{view.absent}</b></li><li><i style={{background:'#b8860b'}} aria-hidden="true"/><span>Awaiting result</span><b>{view.awaiting}</b></li></ul>
-    <p className="spc-note">“Awaiting result” means your teacher has not published marks yet — it is not counted as absent.</p></>:<p className="dash-empty">No exams have been held yet.</p>}
+    <ul className="dash-legend is-inline"><li><i style={{background:'#0a8f7e'}} aria-hidden="true"/><span>দিয়েছে</span><b>{view.attempted}</b></li><li><i style={{background:'#c0392b'}} aria-hidden="true"/><span>আসেনি</span><b>{view.absent}</b></li><li><i style={{background:'#b8860b'}} aria-hidden="true"/><span>ফল বাকি</span><b>{view.awaiting}</b></li></ul>
+    <p className="spc-note">“Awaiting result” means your teacher has not published marks yet — it is not counted as absent.</p></>:<p className="dash-empty">এখনও কোনো পরীক্ষা হয়নি।</p>}
   </article>
  </section>;
 }
@@ -62,6 +62,6 @@ export function StudentPerformanceCharts({exams,compact=false}:{exams:Performanc
 export function StudentProgressPanel(){
  const [exams,setExams]=useState<PerformanceExam[]|null>(null),[error,setError]=useState('');
  useEffect(()=>{let active=true;managementRead<{exams:PerformanceExam[]}>('exam-history',{},'student').then(d=>{if(active)setExams(d.exams);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[]);
- return <section className="spc-panel" aria-labelledby="spc-panel-title"><div className="dash-analytics-head"><div><span className="portal-kicker">MY PROGRESS</span><h3 id="spc-panel-title">How my results are going</h3></div><a className="portal-secondary" href="/api/v1/student/reports/progress" target="_blank" rel="noopener">Progress report PDF ↗</a></div>
-  {error?<p className="premium-error" role="alert">{error}</p>:!exams?<div className="portal-loading" role="status">Loading your progress…</div>:<StudentPerformanceCharts exams={exams} compact/>}</section>;
+ return <section className="spc-panel" aria-labelledby="spc-panel-title"><div className="dash-analytics-head"><div><span className="portal-kicker">পড়ার হিসাব</span><h3 id="spc-panel-title">ফল কেমন যাচ্ছে</h3></div><a className="portal-secondary" href="/api/v1/student/reports/progress" target="_blank" rel="noopener">পড়ার হিসাব (PDF) ↗</a></div>
+  {error?<p className="premium-error" role="alert">{error}</p>:!exams?<div className="portal-loading" role="status">আসছে…</div>:<StudentPerformanceCharts exams={exams} compact/>}</section>;
 }
