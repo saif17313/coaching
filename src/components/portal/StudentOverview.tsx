@@ -21,8 +21,8 @@ type RosterRow=Counts&{studentId:string;fullName:string;admissionRoll:string|nul
 export function rate(c:Counts){const held=c.present+c.late+c.absent;return held?Math.round((c.present+c.late)/held*100):null;}
 const due=(minor:string)=>{try{return BigInt(minor)>0n;}catch{return false;}};
 const day=(iso:string)=>new Date(iso.length===10?iso+'T00:00:00+06:00':iso).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Dhaka'});
-const STATUS:Record<string,string>={present:'Present',late:'Late',absent:'Absent',excused:'Excused'};
-const ENROLL:Record<string,string>={active:'Active',pending:'Pending',rejected:'Rejected',cancelled:'Cancelled',completed:'Completed',inactive:'Inactive'};
+const STATUS:Record<string,string>={present:'এসেছে',late:'দেরিতে',absent:'আসেনি',excused:'ছুটি'};
+const ENROLL:Record<string,string>={active:'পড়ছে',pending:'অপেক্ষায়',rejected:'বাতিল',cancelled:'বাদ',completed:'শেষ',inactive:'বিরতিতে'};
 
 
 /** Staff view of one Student across batches: enrollment, attendance, results and assignments, from recorded data only. */
@@ -32,7 +32,7 @@ export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpen
  async function complete(b:BatchRow){if(!window.confirm(`Mark ${b.name} as completed for this Student? The Student leaves this batch (kept in history) and can then be transferred to the next one. The Student ID stays the same.`))return;
   setBusy(b.batchId);setNote('');try{await managementCommand('complete-enrollment',{studentId,batchId:b.batchId,note:''},crypto.randomUUID());setNote(`${b.name} marked completed.`);setV(x=>x+1);}catch(e){setNote(friendlyError((e as Error).message));}finally{setBusy('');}}
  // Supplementary panel: if the summary cannot load (e.g. before its database update), the rest of the profile still works.
- if(error)return <p className="studio-hint" role="status">Batch, attendance and result summary is not available right now.</p>;
+ if(error)return <p className="studio-hint" role="status">ব্যাচ, হাজিরা আর ফলের হিসাব এখন আনা যাচ্ছে না।</p>;
  if(!data)return <div className="so so-loading" aria-busy="true"><span/><span/><span/></div>;
  const active=data.batches.filter(b=>b.enrollmentStatus==='active').length;
  const owed=data.batches.reduce((a,b)=>a+BigInt(b.outstandingMinor||'0'),0n);
@@ -40,34 +40,34 @@ export function StudentOverview({studentId,onOpenBatch}:{studentId:string;onOpen
  const avg=published.length?Math.round(published.reduce((a,r)=>a+Number(r.marks)/r.maxMarks*100,0)/published.length):null;
  return <section className="so" aria-label="Student overview">
   <div className="so-kpis">
-   <div><strong>{active}</strong><span>Active batch{active===1?'':'es'}</span></div>
-   <div><strong>{avg===null?'—':avg+'%'}</strong><span>Exam average</span></div>
-   <div data-tone={owed>0n?'due':'clear'}><strong>{owed>0n?minorToBDT(owed.toString()):'Clear'}</strong><span>Fees due</span></div>
+   <div><strong>{active}</strong><span>চালু ব্যাচ</span></div>
+   <div><strong>{avg===null?'—':avg+'%'}</strong><span>পরীক্ষার গড়</span></div>
+   <div data-tone={owed>0n?'due':'clear'}><strong>{owed>0n?minorToBDT(owed.toString()):'Clear'}</strong><span>বকেয়া</span></div>
   </div>
-  <h4 className="so-h">Batches</h4>
+  <h4 className="so-h">ব্যাচ</h4>
   {data.batches.length?<ul className="so-batches">{data.batches.map(b=><li key={b.batchId}>
-   <div className="so-batch-top"><div><strong>{b.name}</strong><small>{b.code} · joined {day(b.decidedAt??b.requestedAt)}{b.studentNumber?` · ID ${b.studentNumber}`:''}</small></div>
+   <div className="so-batch-top"><div><strong>{b.name}</strong><small>{b.code} · ভর্তি {day(b.decidedAt??b.requestedAt)}{b.studentNumber?` · ID ${b.studentNumber}`:''}</small></div>
     <span className="so-pill" data-tone={b.enrollmentStatus}>{ENROLL[b.enrollmentStatus]??b.enrollmentStatus}</span></div>
-   <div className="so-batch-foot">{due(b.outstandingMinor)?<span className="so-due">{minorToBDT(b.outstandingMinor)} due</span>:<span className="so-clear">No fees due</span>}
-    <span className="so-actions">{b.enrollmentStatus==='active'&&<button type="button" className="portal-secondary so-btn" disabled={busy===b.batchId} onClick={()=>void complete(b)}>{busy===b.batchId?'Saving…':'✓ Mark batch completed'}</button>}
-    {b.enrollmentStatus==='active'&&<button type="button" className="portal-secondary so-btn" disabled={Boolean(busy)} onClick={()=>setMoving(moving===b.batchId?'':b.batchId)}>⇄ Transfer</button>}
-    {onOpenBatch&&<button type="button" className="portal-secondary so-btn" onClick={()=>onOpenBatch(b.batchId)}>Open batch →</button>}</span></div>
+   <div className="so-batch-foot">{due(b.outstandingMinor)?<span className="so-due">বকেয়া {minorToBDT(b.outstandingMinor)}</span>:<span className="so-clear">বকেয়া নেই</span>}
+    <span className="so-actions">{b.enrollmentStatus==='active'&&<button type="button" className="portal-secondary so-btn" disabled={busy===b.batchId} onClick={()=>void complete(b)}>{busy===b.batchId?'রাখা হচ্ছে…':'✓ ব্যাচ শেষ হল'}</button>}
+    {b.enrollmentStatus==='active'&&<button type="button" className="portal-secondary so-btn" disabled={Boolean(busy)} onClick={()=>setMoving(moving===b.batchId?'':b.batchId)}>⇄ অন্য ব্যাচে নিন</button>}
+    {onOpenBatch&&<button type="button" className="portal-secondary so-btn" onClick={()=>onOpenBatch(b.batchId)}>ব্যাচ খুলুন →</button>}</span></div>
    {moving===b.batchId&&<TransferForm studentId={studentId} from={b} onDone={message=>{setMoving('');setNote(message);setV(x=>x+1);}} onCancel={()=>setMoving('')}/>}
-  </li>)}</ul>:<p className="studio-hint">Not enrolled in any batch yet.</p>}
+  </li>)}</ul>:<p className="studio-hint">এখনও কোনো ব্যাচে নেই।</p>}
   {note&&<p className="studio-hint" role="status">{note}</p>}
-  <div className="so-tabs" role="tablist" aria-label="Student records">{([['results','Results',data.results.length],['fees','Fees · ফি',null]] as const).map(([id,label,n])=>
+  <div className="so-tabs" role="tablist" aria-label="Student records">{([['results','ফল',data.results.length],['fees','ফি',null]] as const).map(([id,label,n])=>
    <button key={id} type="button" role="tab" aria-selected={tab===id} className={tab===id?'is-on':''} onClick={()=>setTab(id)}>{label}{n!==null&&<small>{n}</small>}</button>)}</div>
   <div role="tabpanel" aria-label={tab}>
    {tab==='attendance'&&(data.attendance.length?<ul className="so-list">{data.attendance.map((m,i)=><li key={i}>
      <span className="so-date"><b>{new Date(m.date+'T00:00:00+06:00').toLocaleDateString('en-GB',{day:'2-digit',timeZone:'Asia/Dhaka'})}</b><small>{new Date(m.date+'T00:00:00+06:00').toLocaleDateString('en-GB',{month:'short',timeZone:'Asia/Dhaka'})}</small></span>
      <span className="so-main"><strong>{m.batch}{m.subject?' · '+m.subject:''}</strong><small>{clock(m.startMinute)}{m.topic?' · '+m.topic:''}{m.source==='qr'?' · QR':''}</small></span>
-     <span className="so-pill" data-tone={m.status}>{STATUS[m.status]}</span></li>)}</ul>:<p className="studio-hint">No attendance has been marked for this Student yet.</p>)}
-   {tab==='results'&&<p className="so-hint"><a className="portal-text-button" href={`/portal/exam-studio/students/${studentId}`}>Self exam marks (practice) →</a></p>}
+     <span className="so-pill" data-tone={m.status}>{STATUS[m.status]}</span></li>)}</ul>:<p className="studio-hint">এখনও হাজিরা নেওয়া হয়নি।</p>)}
+   {tab==='results'&&<p className="so-hint"><a className="portal-text-button" href={`/portal/exam-studio/students/${studentId}`}>নিজের অনুশীলনের নম্বর →</a></p>}
    {tab==='results'&&(data.results.length?<ul className="so-list">{data.results.map(x=>{const pct=x.marks===null?null:Math.round(Number(x.marks)/x.maxMarks*100);return <li key={x.examId}>
      <span className="so-score" data-tone={pct===null?'none':pct>=80?'good':pct>=50?'mid':'low'}>{pct===null?'—':pct+'%'}</span>
      <span className="so-main"><strong>{x.title}</strong><small>{x.batch} · {x.subject} · {day(x.scheduledAt)}</small></span>
      <span className="so-marks"><b>{x.marks===null?'—':Number(x.marks)}</b>/{x.maxMarks}{x.rank?<small>Rank {x.rank}</small>:null}{!x.published&&<small className="so-draft">Draft</small>}</span></li>;})}</ul>
-    :<p className="studio-hint">No exam results recorded yet.</p>)}
+    :<p className="studio-hint">এখনও কোনো ফল নেই।</p>)}
    {tab==='fees'&&<><StudentFeeGrid studentId={studentId}/>{data.batches.filter(b=>b.enrollmentStatus==='active').map(b=><StudentBreaks key={'sb'+b.batchId} batchId={b.batchId} studentId={studentId} batchName={b.name}/>)}</>}
   </div>
  </section>;
@@ -87,14 +87,14 @@ export function BatchRoster({batchId,onOpen,fallback=[]}:{batchId:string;onOpen:
  return <section className="mgmt-panel so-roster" aria-label="Enrolled Students">
   <div className="so-roster-head"><h4>Students <small>{counts.active} active{counts.pending?` · ${counts.pending} pending`:''}</small></h4></div>
   {error?<div className="portal-alert" role="alert">{error}</div>:rows===null?<div className="so so-loading" aria-busy="true"><span/><span/></div>:<>
-   {rows.length>6&&<label className="so-search"><span className="sr-only">Search Students in this batch</span><PortalIcon name="search" size={16}/><input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Name or Student ID"/></label>}
+   {rows.length>6&&<label className="so-search"><span className="sr-only">এই ব্যাচে ছাত্র খুঁজুন</span><PortalIcon name="search" size={16}/><input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Name or Student ID"/></label>}
    <div className="so-chips" role="group" aria-label="Enrollment status">{(['active','pending','all'] as const).map(k=><button key={k} type="button" aria-pressed={show===k} onClick={()=>setShow(k)}>{k==='all'?'All':ENROLL[k]} <small>{counts[k]}</small></button>)}</div>
    {shown.length?<ul className="so-roster-list">{shown.map(r=>{const p=rate(r);return <li key={r.studentId}><button type="button" onClick={()=>onOpen(r.studentId,r.fullName)}>
     <StudentFace studentId={r.studentId} name={r.fullName} size={36}/>
-    <span className="so-main"><strong>{r.fullName}</strong><small>{r.admissionRoll??'ID pending'}{r.enrollmentStatus!=='active'?' · '+(ENROLL[r.enrollmentStatus]??r.enrollmentStatus):''}{r.onBreak&&<span className="so-break" title={breakText(currentPeriod(),r.breakUntil??null)}>On break</span>}</small></span>
+    <span className="so-main"><strong>{r.fullName}</strong><small>{r.admissionRoll??'ID pending'}{r.enrollmentStatus!=='active'?' · '+(ENROLL[r.enrollmentStatus]??r.enrollmentStatus):''}{r.onBreak&&<span className="so-break" title={breakText(currentPeriod(),r.breakUntil??null)}>বিরতিতে</span>}</small></span>
     {!limited&&<span className="so-roster-stats"><b data-tone={p===null?'none':p>=80?'good':p>=60?'mid':'low'}>{p===null?'—':p+'%'}</b>{due(r.outstandingMinor)?<small className="so-due">{minorToBDT(r.outstandingMinor)}</small>:<small>Clear</small>}</span>}
     <span className="so-chev" aria-hidden="true">›</span></button></li>;})}</ul>
-   :<p className="studio-hint">{rows.length?'No Students match.':'No Students enrolled yet. Use New admission or Enrollments to add them.'}</p>}
+   :<p className="studio-hint">{rows.length?'এমন ছাত্র নেই।':'এখনও কোনো ছাত্র নেই। নতুন ভর্তি দিয়ে যোগ করুন।'}</p>}
   </>}
  </section>;
 }
@@ -124,8 +124,8 @@ function TransferForm({studentId,from,onDone,onCancel}:{studentId:string;from:Ba
  }
  return <div className="so-transfer" role="group" aria-label={`Transfer from ${from.name}`}>
   <p className="studio-hint">Step 1 ends <b>{from.name}</b> (kept in history). Step 2 adds the Student to the new batch. The Student ID does not change.</p>
-  <label className="so-transfer-field">New batch<select value={to} disabled={Boolean(busy)||!batches} onChange={e=>setTo(e.target.value)}><option value="">{batches?'Choose a batch':'Loading…'}</option>{batches?.map(x=><option key={x.id} value={x.id} disabled={!x.admissionOpen||(x.availableSeats!==null&&x.availableSeats<=0)}>{x.name} ({x.code}){!x.admissionOpen?' · admission closed':x.availableSeats!==null&&x.availableSeats<=0?' · full':''}</option>)}</select></label>
+  <label className="so-transfer-field">New batch<select value={to} disabled={Boolean(busy)||!batches} onChange={e=>setTo(e.target.value)}><option value="">{batches?'ব্যাচ বাছুন':'Loading…'}</option>{batches?.map(x=><option key={x.id} value={x.id} disabled={!x.admissionOpen||(x.availableSeats!==null&&x.availableSeats<=0)}>{x.name} ({x.code}){!x.admissionOpen?' · admission closed':x.availableSeats!==null&&x.availableSeats<=0?' · full':''}</option>)}</select></label>
   {error&&<p className="portal-alert" role="alert">{error}</p>}
-  <div className="so-transfer-actions"><button type="button" className="portal-secondary so-btn" disabled={Boolean(busy)} onClick={onCancel}>Cancel</button><button type="button" className="portal-primary so-btn" disabled={!target||Boolean(busy)} onClick={()=>void run()}>{busy||'End batch & transfer'}</button></div>
+  <div className="so-transfer-actions"><button type="button" className="portal-secondary so-btn" disabled={Boolean(busy)} onClick={onCancel}>বাতিল</button><button type="button" className="portal-primary so-btn" disabled={!target||Boolean(busy)} onClick={()=>void run()}>{busy||'এই ব্যাচ শেষ করে অন্য ব্যাচে নিন'}</button></div>
  </div>;
 }

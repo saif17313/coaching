@@ -33,6 +33,7 @@ test('My full profile uses the admission reader independent of legacy profile an
  // My full profile is reached from the side menu (My account), the one way between Student pages.
  assert.match(readFileSync(new URL('../src/components/portal/portal-nav-groups.ts',import.meta.url),'utf8'),/\{id:'profile',hint:/);
  assert.ok(!experience.includes('student-quicknav'),'no second row of shortcuts beside the side menu');
- for(const field of ['Student phone','School / college','Class / group','Academic session','Guardian phone','Not provided']) assert.ok(detail.includes(field));
+ // Labels are in Bangla since 2026-12-26 (owner: everything in plain Bangla).
+ for(const field of ['ছাত্রের ফোন','স্কুল','শ্রেণি / বিভাগ','সেশন','অভিভাবকের ফোন','দেওয়া হয়নি']) assert.ok(detail.includes(field),field);
  assert.match(detail,/api\/v1\/student\/admission-profile/);
 });

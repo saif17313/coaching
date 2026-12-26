@@ -3,7 +3,7 @@
 /** `tab`: a page shown as a tab of another page (SECTION_TABS), not on its own in the menu. */
 export type NavGroup={id:string;label:string;icon:string;intro:string;items:{id:string;hint:string;more?:boolean;tab?:boolean}[]};
 export const TEACHER_GROUPS:NavGroup[]=[
- {id:'overview',label:'Overview',icon:'overview',intro:'',items:[{id:'overview',hint:'Today at a glance'}]},
+ {id:'overview',label:'হোম',icon:'overview',intro:'',items:[{id:'overview',hint:'আজ এক নজরে'}]},
  {id:'students',label:'ছাত্র',icon:'students',intro:'ছাত্র খুঁজুন, নতুন ভর্তি করুন।',items:[
   {id:'students',hint:'নাম বা ID দিয়ে খুঁজুন, প্রোফাইল, ব্যাচ আর বকেয়া'},{id:'admission',hint:'এক ফর্মে ভর্তি, সাথে ব্যাচ'}]},
  // Batches (owner, 2026-12-26): three jobs. Routine, week timetable and calendar are one "রুটিন" page with tabs;
@@ -12,7 +12,7 @@ export const TEACHER_GROUPS:NavGroup[]=[
   {id:'batches',hint:'নতুন ব্যাচ খুলুন, ব্যাচের ছাত্র আর ফি দেখুন'},{id:'timetable',hint:'কোন দিন কোন ব্যাচের ক্লাস, ছুটি'},{id:'notices',hint:'ক্লাস বন্ধ বা অন্য খবর, WhatsApp-এ পাঠান'},
   {id:'routine',hint:'এক ব্যাচের সাপ্তাহিক রুটিন',tab:true},{id:'calendar',hint:'ছুটি, পরীক্ষা, অনুষ্ঠান',tab:true},{id:'announcements',hint:'এক ব্যাচের ঘোষণা',tab:true},
   {id:'subjects',hint:'ব্যাচের বিষয়',more:true},{id:'syllabus',hint:'অধ্যায় আর কতদূর হল',more:true},{id:'materials',hint:'অধ্যায় ধরে PDF নোট',more:true}]},
- {id:'exams',label:'Exams & results',icon:'exams',intro:'',items:[{id:'questions',hint:'Exams, marks, results, question bank, OMR scanning and practice'}]},
+ {id:'exams',label:'পরীক্ষা ও ফল',icon:'exams',intro:'',items:[{id:'questions',hint:'পরীক্ষা, নম্বর, ফল, প্রশ্ন ব্যাংক, OMR স্ক্যান'}]},
  // Payments for staff (owner, 2026-12-26): three jobs (take money, who owes, day-end count) and, for the admin, fees.
  // The rest stays, under "আরও".
  {id:'payments',label:'পেমেন্ট',icon:'collect',intro:'টাকা নিন, কার বকেয়া দেখুন, দিন শেষে হিসাব মিলান।',items:[
@@ -21,7 +21,7 @@ export const TEACHER_GROUPS:NavGroup[]=[
   {id:'ledger',hint:'সব পেমেন্ট আর রসিদ',more:true},{id:'verify-payments',hint:'বিকাশ বা ব্যাংকের টাকা মিলান',more:true},
   {id:'plans',hint:'প্রতি ব্যাচের মাসিক ফি',more:true},{id:'finance',hint:'আয়, খরচ আর রিপোর্ট',more:true},{id:'expenses',hint:'অফিসের খরচ লিখুন',more:true},
   {id:'dues-batch',hint:'এক ব্যাচের সব বকেয়া, মাফ করা',more:true}]},
- {id:'website',label:'Website',icon:'website',intro:'',items:[{id:'website',hint:'Edit the public website'}]},
+ {id:'website',label:'ওয়েবসাইট',icon:'website',intro:'',items:[{id:'website',hint:'কোচিংয়ের ওয়েবসাইট বদলান'}]},
  {id:'admin',label:'সেটিং',icon:'settings',intro:'আমার অ্যাকাউন্ট, স্টাফ, SMS; টেকনিক্যাল জিনিস "উন্নত"-তে।',items:[{id:'settings',hint:'প্রোফাইল, পাসওয়ার্ড, স্টাফ, SMS'},{id:'audit',hint:'কে কী বদলেছে',more:true}]},
 ];
 /** Pages taken out of the teacher menu (sidebar, hub pages and the phone "More" sheet) to keep it simple.
