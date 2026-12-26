@@ -39,3 +39,21 @@ test('payment SMS: one Bangla SMS (70 characters at most) with the ID, the month
   for(const number of ['28001','2026000123','']){const t=paymentSmsText({number,periods,amountMinor:'12345678'});assert.ok(t.length<=70,t);assert.equal(smsParts(t),1,t);}
  assert.equal(paymentSmsText({number:'',periods:['2026-12'],amountMinor:'100000'}),'Basic Math: ডিসেম্বর ফি ৳1000 জমা হয়েছে। ধন্যবাদ');
 });
+
+test('SendMySMS: off without user and key; "OK" reply is sent; the key stays out of the address',async()=>{
+ assert.deepEqual(smsConfig({SMS_PROVIDER:'sendmysms',SMS_API_KEY:'k'}),{provider:'sendmysms',ready:false});
+ assert.deepEqual(smsConfig({SMS_PROVIDER:'SendMySMS',SMS_API_USER:'u',SMS_API_KEY:'k'}),{provider:'sendmysms',ready:true});
+ const env={SMS_PROVIDER:'sendmysms',SMS_API_USER:'basicmath',SMS_API_KEY:'secret-key'};let seen;
+ const ok=await sendSms('01711000111','বেতন জমা হয়েছে',{env,fetchImpl:async(url,init)=>{seen={url,method:init.method,body:new URLSearchParams(String(init.body)),redirect:init.redirect};return Response.json({status:'OK',response:'Message sent. ID 991'});}});
+ assert.deepEqual([ok.status,ok.ref,ok.provider],['sent','Message sent. ID 991','sendmysms']);
+ assert.equal(seen.url,'https://sendmysms.net/api.php');assert.equal(seen.method,'POST');assert.equal(seen.redirect,'error');
+ assert.ok(!String(seen.url).includes('secret-key'));
+ assert.deepEqual([seen.body.get('user'),seen.body.get('key'),seen.body.get('to'),seen.body.get('msg')],['basicmath','secret-key','8801711000111','বেতন জমা হয়েছে']);
+ const bad=await sendSms('01711000111','x',{env,fetchImpl:async()=>Response.json({status:'ERROR',response:'Insufficient balance'})});
+ assert.deepEqual([bad.status,bad.error],['failed','PROVIDER_ERROR']);
+ const html=await sendSms('01711000111','x',{env,fetchImpl:async()=>new Response('<html>oops</html>',{status:200})});
+ assert.deepEqual([html.status,html.error],['failed','PROVIDER_BAD_REPLY']);
+ const down=await sendSms('01711000111','x',{env,fetchImpl:async()=>{throw new Error('net');}});
+ assert.deepEqual([down.status,down.error],['failed','PROVIDER_UNREACHABLE']);
+ assert.ok(!JSON.stringify([ok,bad,html,down]).includes('secret-key'));
+});

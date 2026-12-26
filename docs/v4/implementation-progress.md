@@ -106,7 +106,7 @@ Migration `20261208180000_v4_student_access_codes.sql` — **applied locally, ho
 Commits 377b22e, a65dec9, 1b294c8, 43210f2, 3183476, b2fa954, a99d56e (+ docs). Report: `docs/v4/basic-math-upgrade-report-bn-en.md`.
 - Brand Basic Math (Σ logo); routine-driven calendar + floating day card (public, Student, staff page); instant Student-ID login (first password = last name + ID, must change); admission form v2 + A4 print; admission rules + alert thresholds in Settings; alerts on Student dashboard / guardian link / office; SMS (BulkSMSBD adapter, outbox, daily cron `/api/cron/alert-sms`, vercel.json); chapter materials with visible-until + excluded Students; exam publish notifications; SSLCommerz online payment (validated server-to-server, review queue); 3D success coverflow + moving guardian review wall.
 - NOT live in DB (auto-mode blocks the push; owner must name them): 20261209120000 … 20261210160000 (12 files). Dry run lists exactly these.
-- Env to set by owner (Vercel): SMS_PROVIDER/SMS_API_KEY/SMS_SENDER_ID, CRON_SECRET, optional RESEND_API_KEY/MAIL_FROM, SSLCZ_STORE_ID/SSLCZ_STORE_PASSWORD/SSLCZ_SANDBOX.
+- Env to set by owner (Vercel): SMS_PROVIDER/SMS_API_USER/SMS_API_KEY (sendmysms) or SMS_PROVIDER/SMS_API_KEY/SMS_SENDER_ID (bulksmsbd), CRON_SECRET, optional RESEND_API_KEY/MAIL_FROM, SSLCZ_STORE_ID/SSLCZ_STORE_PASSWORD/SSLCZ_SANDBOX.
 - Local-only demo cohort: four "Basic Math" batches + 16 fictional Students (scratchpad seed-basic-math.sql).
 
 ### Owner brief 2026-12-10 (evening): fees, batch IDs, alerts, curriculum, reviews, Website Admin, capacity
