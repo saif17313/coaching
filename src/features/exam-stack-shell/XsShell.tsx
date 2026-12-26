@@ -62,9 +62,6 @@ export function XsShell({
             <XsNav items={items} variant="tabs" />
           </header>
           <main className="mx-auto max-w-[1200px] px-3 pb-28 pt-4 sm:px-6 sm:pb-12 sm:pt-6">
-            <div className="pt-3 sm:pt-0">
-              <GuideButton variant="inline" />
-            </div>
             {children}
           </main>
           <XsNav items={items} variant="dock" />

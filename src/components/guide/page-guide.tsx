@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, BookOpen, Info, X } from "lucide-react";
 import { boldParts, guideFor, resolveHref, type GuideLink, type GuideRole, type PageGuide } from "@/content/guides";
-import { cx, useModal } from "@/features/question-sets/components/ui";
+import { useModal } from "@/features/question-sets/components/ui";
 
 /*
  * The "i" guide on dashboard pages. The shell wraps its pages in <GuideProvider>; the provider finds the
@@ -62,16 +62,16 @@ export function GuideProvider({ role, children }: { role: GuideRole; children: R
   const [openOn, setOpenOn] = useState<string | null>(null);
   const isOpen = openOn === pageKey;
 
-  // a guide not seen before opens once, after the page settles
+  // a guide not seen before opens once, after the page settles (students only: staff open it from the "?" button)
   useEffect(() => {
-    if (!guide || guide.autoOpen === false) return;
+    if (!guide || guide.autoOpen === false || role === "TEACHER") return;
     if (readStore(AUTO_KEY) === "off" || readStore(SEEN_KEY + guide.id)) return;
     const t = window.setTimeout(() => {
       writeStore(SEEN_KEY + guide.id, "1");
       setOpenOn(pageKey);
     }, 400);
     return () => window.clearTimeout(t);
-  }, [guide, pageKey]);
+  }, [guide, pageKey, role]);
 
   const open = useCallback(() => {
     if (guide) writeStore(SEEN_KEY + guide.id, "1");
@@ -101,25 +101,33 @@ export function GuideButton({ variant }: { variant: "header" | "inline" | "toolb
   if (variant === "toolbar" ? !own : own) return null;
 
   const label = "এই পাতার গাইড";
-  const button = (
+  // header: a small round "?" on every screen size; the guide never takes over the page by itself
+  if (variant === "header")
+    return (
+      <button
+        type="button"
+        onClick={ctx.open}
+        aria-label={label}
+        title={label}
+        className="grid h-10 w-10 place-items-center rounded-full border border-line-strong font-bengali text-lg font-bold text-primary transition-colors duration-150 ease-out hover:bg-primary-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary print:hidden"
+      >
+        ?
+      </button>
+    );
+  // the old row at the top of the page on phones is gone: the header's "?" is on phones too
+  if (variant === "inline") return null;
+  return (
     <button
       type="button"
       onClick={ctx.open}
       aria-label={label}
       title={label}
-      className={cx(
-        "inline-flex items-center justify-center gap-1.5 rounded-xl border border-line-strong font-bengali font-semibold text-primary transition-colors duration-150 ease-out hover:bg-primary-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary print:hidden",
-        variant === "header" ? "h-10 px-3 text-sm" : "min-h-12 px-4 text-[15px] sm:min-h-10",
-      )}
+      className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-line-strong px-4 font-bengali text-[15px] font-semibold text-primary transition-colors duration-150 ease-out hover:bg-primary-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-10 print:hidden"
     >
       <Info className="h-4 w-4" aria-hidden />
       গাইড
     </button>
   );
-
-  if (variant === "header") return <span className="hidden sm:inline-flex">{button}</span>;
-  if (variant === "inline") return <div className="-mt-3 mb-4 flex justify-end sm:hidden print:hidden">{button}</div>;
-  return button;
 }
 
 type DrawerProps = {
@@ -191,6 +199,7 @@ function GuidePanel({ onClose, role, guide, pathname }: DrawerProps) {
               পুরো সিস্টেম কীভাবে চলে
             </Link>
           )}
+          {!teacher && (
           <label className="flex min-h-12 cursor-pointer items-center gap-3 text-[15px] text-text sm:min-h-10">
             <input
               type="checkbox"
@@ -203,6 +212,7 @@ function GuidePanel({ onClose, role, guide, pathname }: DrawerProps) {
             />
             নতুন পাতায় প্রথমবার গাইড নিজে খুলবে
           </label>
+          )}
         </div>
       </div>
     </div>
