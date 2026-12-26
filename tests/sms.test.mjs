@@ -48,9 +48,13 @@ test('SendMySMS: off without user and key; "OK" reply is sent; the key stays out
  assert.deepEqual([ok.status,ok.ref,ok.provider],['sent','Message sent. ID 991','sendmysms']);
  assert.equal(seen.url,'https://sendmysms.net/api.php');assert.equal(seen.method,'POST');assert.equal(seen.redirect,'error');
  assert.ok(!String(seen.url).includes('secret-key'));
- assert.deepEqual([seen.body.get('user'),seen.body.get('key'),seen.body.get('to'),seen.body.get('msg')],['basicmath','secret-key','8801711000111','বেতন জমা হয়েছে']);
- const bad=await sendSms('01711000111','x',{env,fetchImpl:async()=>Response.json({status:'ERROR',response:'Insufficient balance'})});
+ assert.deepEqual([seen.body.get('user'),seen.body.get('key'),seen.body.get('to'),seen.body.get('msg')],['basicmath','secret-key','01711000111','বেতন জমা হয়েছে']);
+ const bad=await sendSms('01711000111','x',{env,fetchImpl:async()=>Response.json({status:'ERROR',response:'Something new'})});
  assert.deepEqual([bad.status,bad.error],['failed','PROVIDER_ERROR']);
+ for(const [response,code] of [['Wrong username or API-Key','PROVIDER_AUTH'],['Incorrect phone number','PROVIDER_BAD_NUMBER'],['Message can not be blank','PROVIDER_EMPTY'],['You do not have enough SMS credit','PROVIDER_NO_CREDIT']])
+  assert.equal((await sendSms('+8801911222333','x',{env,fetchImpl:async()=>Response.json({status:'ERROR',response})})).error,code,response);
+ let to;await sendSms('+8801911222333','x',{env,fetchImpl:async(u,init)=>{to=new URLSearchParams(String(init.body)).get('to');return Response.json({status:'OK',response:'The SMS has been sent successfully.'});}});
+ assert.equal(to,'01911222333');
  const html=await sendSms('01711000111','x',{env,fetchImpl:async()=>new Response('<html>oops</html>',{status:200})});
  assert.deepEqual([html.status,html.error],['failed','PROVIDER_BAD_REPLY']);
  const down=await sendSms('01711000111','x',{env,fetchImpl:async()=>{throw new Error('net');}});
