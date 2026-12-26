@@ -68,7 +68,7 @@ test('Part R portal routes all six academic sections to Studio and retains manag
  const studio=readFileSync(new URL('TeacherAcademicStudio.tsx',base),'utf8');
  assert.match(portal,/isTeacherAcademic&&batchSel\?<TeacherAcademicStudio/);
  assert.match(portal,/isTeacherManagement\?<TeacherManagement/);
- assert.match(portal,/isCms\?<WebsiteAdminStudio/);
+ assert.match(portal,/isCms\?\(cmsSimple\?<WebsiteSimple[^]*?<WebsiteAdminStudio target=\{cmsTarget\}\/>/);
  // Owner 2026-12-24: the old Assignments, Examinations and Results pages are removed; links to them open the exam area.
  for(const key of academicModes){if(['assignments','exams','results'].includes(key))assert.doesNotMatch(portal.slice(portal.indexOf('const teacherPages'),portal.indexOf('const studentPages')),new RegExp(`id:'${key}',label:`));else assert.match(portal,new RegExp(`id:'${key}',label:`));}
  assert.match(portal,/REMOVED_TEACHER_PAGES\[next\]/);
