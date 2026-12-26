@@ -45,17 +45,17 @@ export const groupOfPage=(pageId:string)=>TEACHER_GROUPS.find(g=>g.items.some(i=
 /** Student menu (owner 2026-12-23): about 20 pages put under 5 main options, like the teacher menu. No page is removed:
  * every page is still on its option's hub page, in the sidebar dropdown and in the phone "More" sheet. */
 export const STUDENT_GROUPS:NavGroup[]=[
- {id:'home',label:'Home',icon:'dashboard',intro:'',items:[{id:'dashboard',hint:'Today at a glance'}]},
- {id:'study',label:'My classes',icon:'batches',intro:'Your batches, routine, syllabus, notes and notices.',items:[
-  {id:'batches',hint:'Batches you are in'},{id:'routine',hint:'Your weekly class routine'},{id:'calendar',hint:'Holidays, exams and events'},
-  {id:'subjects',hint:'Subjects, chapters and how far the class has gone'},{id:'materials',hint:'Notes and files from your teacher'},{id:'announcements',hint:'Notices for your batch'}]},
- {id:'exams',label:'Exams & results',icon:'exams',intro:'Exams, homework, results and practice.',items:[
-  {id:'exams',hint:'Upcoming and past exams'},{id:'results',hint:'Your marks and rank'},
-  {id:'progress',hint:'How you are doing over time'},{id:'selfexams',hint:'Practice tests you can take yourself'}]},
- {id:'fees',label:'Fees',icon:'finance',intro:'What you owe, what you paid and your statement.',items:[
-  {id:'dues',hint:'Fees to pay, pay online, and payments made'},{id:'billing',hint:'Month by month statement'}]},
- {id:'me',label:'My account',icon:'profile',intro:'Your profile, admission form and messages.',items:[
-  {id:'profile',hint:'Your name and password'},{id:'myform',hint:'Your admission information'},{id:'notifications',hint:'Messages from the centre'}]},
+ {id:'home',label:'হোম',icon:'dashboard',intro:'',items:[{id:'dashboard',hint:'আজ এক নজরে'}]},
+ {id:'study',label:'আমার ক্লাস',icon:'batches',intro:'ব্যাচ, রুটিন, সিলেবাস, নোট আর নোটিশ।',items:[
+  {id:'batches',hint:'যে ব্যাচে পড়ছ'},{id:'routine',hint:'সপ্তাহের ক্লাস'},{id:'calendar',hint:'ছুটি, পরীক্ষা, অনুষ্ঠান'},
+  {id:'subjects',hint:'বিষয়, অধ্যায়, ক্লাস কতদূর হল'},{id:'materials',hint:'স্যারের দেওয়া নোট'},{id:'announcements',hint:'ব্যাচের নোটিশ'}]},
+ {id:'exams',label:'পরীক্ষা ও ফল',icon:'exams',intro:'পরীক্ষা, ফল আর অনুশীলন।',items:[
+  {id:'exams',hint:'সামনের আর আগের পরীক্ষা'},{id:'results',hint:'নম্বর আর অবস্থান'},
+  {id:'progress',hint:'সময়ের সাথে কেমন করছ'},{id:'selfexams',hint:'নিজে নিজে অনুশীলন পরীক্ষা'}]},
+ {id:'fees',label:'ফি',icon:'finance',intro:'কত বাকি, কত দিয়েছ, মাস ধরে হিসাব।',items:[
+  {id:'dues',hint:'বাকি ফি, অনলাইনে দেওয়া, আগের পেমেন্ট'},{id:'billing',hint:'মাস ধরে হিসাব'}]},
+ {id:'me',label:'আমার অ্যাকাউন্ট',icon:'profile',intro:'প্রোফাইল, ভর্তির তথ্য আর বার্তা।',items:[
+  {id:'profile',hint:'নাম আর পাসওয়ার্ড'},{id:'myform',hint:'ভর্তির তথ্য'},{id:'notifications',hint:'কোচিং থেকে বার্তা'}]},
 ];
 /** The main option a page sits under, in this menu. */
 export const groupIn=(groups:readonly NavGroup[],pageId:string)=>groups.find(g=>g.items.some(i=>i.id===pageId));

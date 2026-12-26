@@ -242,3 +242,13 @@ details.batch-more>summary{cursor:pointer;font-weight:700}
 .set-simple details.set-more>summary{cursor:pointer;font-weight:700;color:#0b2c40;margin-bottom:4px}
 .set-simple details.set-more>summary small{font-weight:400;color:#5b6f7b}
 .set-simple details.set-more[open]>summary{margin-bottom:10px}
+/* Student home: four big cards (owner 2026-12-26) */
+.sthome .sthome-hi{font-size:1.4rem;margin:4px 2px 12px;color:#0b2c40}
+.sthome .sthome-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.sthome .sthome-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:#fff;border:1px solid #dcebe7;border-radius:18px;padding:16px;min-height:132px;cursor:pointer}
+.sthome .sthome-card strong{font-size:1.1rem;color:#0b2c40}.sthome .sthome-card small{color:#45606f;font-size:.9rem;line-height:1.35}
+.sthome .sthome-card[data-tone=warn]{border-color:#f3c28f;background:#fffaf4}.sthome .sthome-card[data-tone=warn] small{color:#b4520a;font-weight:700}
+.sthome .sthome-card[data-tone=good] small{color:#16774a}
+.sthome .sthome-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#e7f4f1;color:#0a5f5a}
+.sthome details.sthome-more{margin-top:8px;border:1px solid #dcebe7;border-radius:16px;padding:12px 14px;background:#fff}
+.sthome details.sthome-more>summary{cursor:pointer;font-weight:700;color:#0b2c40}
