@@ -22,3 +22,13 @@ test("a broken draft falls back to good defaults", () => {
   const d = readWizardDraft(JSON.stringify({ v: 1, questionIds: ["a", 3], setCount: 9, rollDigits: 3, hasCq: true, cqMarks: 40 }));
   assert.deepEqual([d.questionIds, d.setCount, d.rollDigits, d.hasCq, d.cqMarks], [["a"], 4, 3, true, 40]);
 });
+
+import { deleteBlocker } from "../../src/features/exam-wizard/wizard-rules";
+test("an exam can be deleted only while nothing of a Student's is in it", () => {
+  const none = { scans: 0, marked: 0, published: false, oldPapers: 0 };
+  assert.equal(deleteBlocker(none), null);
+  assert.match(deleteBlocker({ ...none, scans: 1 }) ?? "", /স্ক্যান/);
+  assert.match(deleteBlocker({ ...none, marked: 2 }) ?? "", /নম্বর/);
+  assert.match(deleteBlocker({ ...none, published: true }) ?? "", /ফল প্রকাশ/);
+  assert.match(deleteBlocker({ ...none, oldPapers: 1 }) ?? "", /পুরনো/);
+});
