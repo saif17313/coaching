@@ -10,3 +10,5 @@ export function waLink(number:string,text:string):string;
 export function showNumber(number:string):string;
 export function planQueue(items:readonly WaItem[]|null|undefined,batches:readonly {id:string;name:string}[]|null|undefined):WaPlan;
 export function queueHeader(groupIndex:number,groupCount:number,done:number,total:number):string;
+export function waErrorText(code:string|null|undefined):string;
+export function waStopsAll(code:string|null|undefined):boolean;
