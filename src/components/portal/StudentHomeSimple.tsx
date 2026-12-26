@@ -4,9 +4,9 @@ import {PortalIcon} from './PortalPrimitives';
 import {studentHomeCards} from './student-home-summary';
 import './v4-workspace.css';
 
-const ICON={classes:'batches',exams:'exams',fees:'finance',me:'profile'} as const;
+const ICON={results:'results',dues:'finance',notices:'announcements',routine:'routine'} as const;
 
-/** The student's home (owner, 2026-12-26): a greeting, alerts, four big cards; the old overview folded under "আরও". */
+/** The student's home (owner's brief, পর্ব ৪.৩): আমার ফল, বাকি টাকা, নোটিশ, রুটিন; the old overview folded under "আরও". */
 export function StudentHomeSimple({record,unread,alerts,more,onNavigate}:{record:Record<string,unknown>;unread:number;alerts:ReactNode;more:ReactNode;onNavigate:(page:string)=>void}){
  const name=(typeof record.fullName==='string'?record.fullName:'').split(' ')[0];
  return <section className="sthome" aria-label="হোম">
