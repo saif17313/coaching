@@ -36,17 +36,22 @@ export async function sendSms(to,text,{env=process.env,fetchImpl=fetch}={}){
  }catch{return {status:'failed',ref:'',error:'PROVIDER_UNREACHABLE',provider:cfg.provider};}
 }
 /**
- * SendMySMS (https://sendmysms.net, Bangladesh, non-masking). Its API page is behind the account login, so this follows
- * the request three public clients use: POST https://sendmysms.net/api.php with user, key, to and msg; the reply is JSON
- * {"status":"OK","response":"…"} when the SMS is accepted. The key goes in the form body, never in the address.
+ * SendMySMS (https://sendmysms.net, Bangladesh, non-masking), as its API Documentation page (in the account) says:
+ * GET or POST https://sendmysms.net/api.php with user, key, to (local 11 digits, 01XXXXXXXXX) and msg; the reply is JSON
+ * {"status":"OK","response":"The SMS has been sent successfully."}, or status "ERROR" with the reason in response.
+ * The key goes in the form body, never in the address.
  */
+const SENDMYSMS_ERRORS=[[/username|api-?key/i,'PROVIDER_AUTH'],[/phone number/i,'PROVIDER_BAD_NUMBER'],[/blank/i,'PROVIDER_EMPTY'],[/credit/i,'PROVIDER_NO_CREDIT']];
 async function sendViaSendMySms(number,text,env,fetchImpl){
  try{
-  const body=new URLSearchParams({user:String(env.SMS_API_USER),key:String(env.SMS_API_KEY),to:number,msg:text});
+  const local='0'+number.slice(3);// 8801XXXXXXXXX → 01XXXXXXXXX
+  const body=new URLSearchParams({user:String(env.SMS_API_USER),key:String(env.SMS_API_KEY),to:local,msg:text});
   const r=await fetchImpl('https://sendmysms.net/api.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
   const raw=await r.text().catch(()=>'');let j=null;try{j=JSON.parse(raw);}catch{}
   const status=String(j?.status??'').toUpperCase();
   if(r.ok&&status==='OK')return {status:'sent',ref:String(j?.response??'').slice(0,200),error:'',provider:'sendmysms'};
+  const known=status==='ERROR'&&SENDMYSMS_ERRORS.find(([re])=>re.test(String(j?.response??'')));
+  if(known)return {status:'failed',ref:'',error:known[1],provider:'sendmysms'};
   const code=status||(r.ok?'BAD_REPLY':String(r.status));
   return {status:'failed',ref:'',error:('PROVIDER_'+code.replace(/[^A-Z0-9_]/g,'_')).slice(0,60),provider:'sendmysms'};
  }catch{return {status:'failed',ref:'',error:'PROVIDER_UNREACHABLE',provider:'sendmysms'};}
