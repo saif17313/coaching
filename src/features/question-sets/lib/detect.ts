@@ -552,6 +552,32 @@ export function findColumns(ink: Uint8Array, W: number, H: number): [number, num
 }
 
 /** Narrow segments (narrower than `min`) that print on several lines join their nearer neighbour. */
+/**
+ * A column's right edge can fall short of its longest line: one line of text running past the others
+ * (the last option "(x + ৩)²" of a long option row) puts too little ink in each pixel column to count
+ * as text, so the column ended at "(x +" and the crop cut the option off (owner, 2026-12-26). Each
+ * column's edge moves right over any ink in the body's rows, across word gaps, until a blank stretch
+ * wider than a word gap, never closer than a small margin to the next column.
+ */
+export function reachRaggedEdge(cols: Run[], ink: Uint8Array, W: number, y0: number, y1: number): Run[] {
+  const gapMax = Math.max(4, Math.round(0.02 * W));
+  const any = (x: number) => {
+    for (let y = y0; y < y1; y++) if (ink[y * W + x]) return true;
+    return false;
+  };
+  return cols.map(([c0, c1], i) => {
+    const limit = i + 1 < cols.length ? cols[i + 1][0] - Math.round(0.01 * W) : W;
+    let end = c1;
+    for (let x = c1, blank = 0; x < limit; x++) {
+      if (any(x)) {
+        end = x + 1;
+        blank = 0;
+      } else if (++blank > gapMax) break;
+    }
+    return [c0, Math.max(c1, end)] as Run;
+  });
+}
+
 export function joinNarrow(segs: Run[], ink: Uint8Array, W: number, H: number, min: number): Run[] {
   const out = segs.map(([s, e]) => [s, e] as Run);
   const lineCount = ([s, e]: Run) => {
@@ -639,8 +665,9 @@ function detectPass(g: Gray, inkFull: Uint8Array, topCut: number | null, expecte
   const { w: W, h: H } = g;
   const ink = topCut != null ? inkFull.slice() : inkFull;
   if (topCut != null) ink.fill(0, 0, Math.max(0, topCut) * W);
-  const cols = findColumns(ink, W, H);
+  let cols = findColumns(ink, W, H);
   const [y0b, y1b] = bodyRange(ink, W, H, cols);
+  cols = reachRaggedEdge(cols, ink, W, y0b, y1b);
   const body = new Uint8Array(W * H);
   body.set(ink.subarray(y0b * W, y1b * W), y0b * W);
   // a book's side tab (an icon, the chapter name printed sideways) at a column's left edge: a band

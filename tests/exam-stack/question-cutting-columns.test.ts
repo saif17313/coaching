@@ -39,3 +39,17 @@ test("a lone mark in the margin does not widen a column", () => {
   assert.equal(cols.length, 2, JSON.stringify(cols));
   assert.ok(cols[1][1] <= 1410, `right column ends at its text: ${JSON.stringify(cols)}`);
 });
+
+import { reachRaggedEdge } from "../../src/features/question-sets/lib/detect";
+test("a column reaches a line that runs past the others (owner 2026-12-26: option ঘ cut to \"(x +\")", () => {
+  const W = 1000, H = 20;
+  const ink = new Uint8Array(W * H);
+  // body text up to x=600 on every row; one row runs on to x=750 after a word gap at 600-610
+  for (let y = 2; y < 18; y++) for (let x = 10; x < 600; x++) ink[y * W + x] = 1;
+  for (let x = 611; x < 750; x++) ink[8 * W + x] = 1;
+  // far away, past a wide blank: not this column's
+  for (let x = 950; x < 960; x++) ink[8 * W + x] = 1;
+  assert.deepEqual(reachRaggedEdge([[10, 600]], ink, W, 0, H), [[10, 750]]);
+  // never into the next column's margin
+  assert.deepEqual(reachRaggedEdge([[10, 600], [700, 990]], ink, W, 0, H), [[10, 690], [700, 990]]);
+});
