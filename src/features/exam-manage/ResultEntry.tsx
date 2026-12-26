@@ -181,7 +181,7 @@ export function ResultEntry({ examId }: { examId: string }) {
       )}
 
       <Notice tone="info" icon={Smartphone}>
-        নম্বর আসে OMR Scanner অ্যাপ থেকে: OMR শিট স্ক্যান করলে MCQ, CQ স্ট্রিপ স্ক্যান করলে CQ নিজে বসে। অ্যাপ হাতে না থাকলে নিচের <strong>হাতে নম্বর লিখুন</strong> দিয়ে লেখা যায়।
+        নম্বর আসে OMR Scanner অ্যাপ থেকে: OMR শিট স্ক্যান করলে MCQ, CQ স্টিকার স্ক্যান করলে CQ নিজে বসে। অ্যাপ হাতে না থাকলে নিচের <strong>হাতে নম্বর লিখুন</strong> দিয়ে লেখা যায়।
       </Notice>
       {published && (
         <div className="space-y-2">
@@ -221,7 +221,7 @@ export function ResultEntry({ examId }: { examId: string }) {
                       <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
                         {row.admissionRoll ? `আইডি ${row.admissionRoll}` : ""}
                         {row.omrMcq && <Pill tone="primary" className="text-xs">OMR</Pill>}
-                        {row.omrCq && <Pill tone="info" className="text-xs">CQ স্ট্রিপ</Pill>}
+                        {row.omrCq && <Pill tone="info" className="text-xs">CQ স্ক্যান</Pill>}
                         {row.resultStatus === "published" && <Pill tone="success" className="text-xs">প্রকাশিত</Pill>}
                       </p>
                     </div>
@@ -263,7 +263,7 @@ export function ResultEntry({ examId }: { examId: string }) {
                       <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
                         {row.admissionRoll ? `আইডি ${row.admissionRoll}` : ""}
                         {row.omrMcq && <Pill tone="primary" className="text-xs">OMR</Pill>}
-                        {row.omrCq && <Pill tone="info" className="text-xs">CQ স্ট্রিপ</Pill>}
+                        {row.omrCq && <Pill tone="info" className="text-xs">CQ স্ক্যান</Pill>}
                         {row.resultStatus === "published" && <Pill tone="success" className="text-xs">প্রকাশিত</Pill>}
                       </p>
                     </div>

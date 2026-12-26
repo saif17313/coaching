@@ -104,7 +104,7 @@ function Row({
           <div className="flex flex-wrap items-center gap-2">
             <StatusChip tone={status.tone}>{status.text}</StatusChip>
             {scan.kind === "CQ" ? (
-              <Pill tone="primary">CQ স্ট্রিপ</Pill>
+              <Pill tone="primary">CQ</Pill>
             ) : (
               scan.setIndex !== null && <Pill>সেট {SET_LABELS[scan.setIndex]}</Pill>
             )}

@@ -27,6 +27,8 @@ export interface WizardPrintInfo {
   sheet: { sheetCode: string; questionCount: number; setCount: number; rollDigits: number } | null;
   /** the CQ strip code the stickers carry, null when the exam has no CQ */
   stickerCode: number | null;
+  /** Roll boxes on the CQ sticker: the exam's roll digits (last digits of the Student ID). */
+  stickerRollDigits: number | null;
 }
 
 export async function wizardPrintInfoAction(examId: string): Promise<ActionResult<WizardPrintInfo>> {
@@ -53,6 +55,7 @@ export async function wizardPrintInfoAction(examId: string): Promise<ActionResul
         className: exam.batch?.name ?? "",
         sheet: c ? { sheetCode: c.sheet_code, questionCount: c.question_count, setCount: c.set_count, rollDigits: c.roll_digits } : null,
         stickerCode: cq ? normalizeCqConfigRow(cq).strip_code : null,
+        stickerRollDigits: cq ? normalizeCqConfigRow(cq).roll_digits : null,
       },
     };
   } catch (err) {
