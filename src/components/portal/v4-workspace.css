@@ -252,3 +252,15 @@ details.batch-more>summary{cursor:pointer;font-weight:700}
 .sthome .sthome-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#e7f4f1;color:#0a5f5a}
 .sthome details.sthome-more{margin-top:8px;border:1px solid #dcebe7;border-radius:16px;padding:12px 14px;background:#fff}
 .sthome details.sthome-more>summary{cursor:pointer;font-weight:700;color:#0b2c40}
+/* Website: four jobs (owner 2026-12-26) */
+.web-simple .web-lead{margin:0 2px 12px;color:#45606f}
+.web-simple .web-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.web-simple .web-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:#fff;border:1px solid #dcebe7;border-radius:18px;padding:16px;min-height:128px;cursor:pointer}
+.web-simple .web-card:hover{border-color:#0a5f5a}
+.web-simple .web-card strong{font-size:1.1rem;color:#0b2c40}.web-simple .web-card small{color:#45606f;line-height:1.35}
+.web-simple .web-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#fbf3df;color:#8a6410}
+.web-simple .web-view{margin:14px 2px}
+.web-simple details.web-more{margin-top:8px;border:1px dashed #b9d2cd;border-radius:16px;padding:12px 14px}
+.web-simple details.web-more>summary{cursor:pointer;font-weight:700;color:#0b2c40}
+.web-simple details.web-more>summary small{font-weight:400;color:#5b6f7b}
+.web-back-bar{margin:0 0 10px}
