@@ -1,4 +1,5 @@
 // SMS + email delivery for the owner's flows (login details, guardian link, alerts). Provider keys come from env only.
+//   SMS_PROVIDER=sendmysms  SMS_API_USER=… (SendMySMS username)  SMS_API_KEY=… (SendMySMS API key); non-masking, no sender id
 //   SMS_PROVIDER=bulksmsbd  SMS_API_KEY=…  SMS_SENDER_ID=… (approved sender id / number from the provider)
 //   SMS_PROVIDER=log        (development: nothing is sent, the attempt is logged as "skipped")
 //   EMAIL: RESEND_API_KEY=…  MAIL_FROM="Basic Math <no-reply@your-domain>"  (optional)
@@ -15,6 +16,7 @@ export function smsConfig(env){
  const provider=String(env.SMS_PROVIDER||'').trim().toLowerCase();
  if(provider==='log')return {provider:'log',ready:true};
  if(provider==='bulksmsbd'&&env.SMS_API_KEY&&env.SMS_SENDER_ID)return {provider,ready:true};
+ if(provider==='sendmysms'&&env.SMS_API_USER&&env.SMS_API_KEY)return {provider,ready:true};
  return {provider:provider||'none',ready:false};
 }
 /** @returns {Promise<{status:'sent'|'failed'|'skipped',ref:string,error:string,provider:string}>} */
@@ -23,6 +25,7 @@ export async function sendSms(to,text,{env=process.env,fetchImpl=fetch}={}){
  if(!number)return {status:'failed',ref:'',error:'INVALID_NUMBER',provider:cfg.provider};
  if(!cfg.ready)return {status:'skipped',ref:'',error:'SMS_NOT_CONFIGURED',provider:cfg.provider};
  if(cfg.provider==='log')return {status:'skipped',ref:'',error:'LOG_ONLY',provider:'log'};
+ if(cfg.provider==='sendmysms')return sendViaSendMySms(number,text,env,fetchImpl);
  try{
   // BulkSMSBD HTTP API (https://bulksmsbd.net): response_code 202 = accepted.
   const body=new URLSearchParams({api_key:env.SMS_API_KEY,type:/[^\x00-\x7F]/.test(text)?'unicode':'text',number,senderid:env.SMS_SENDER_ID,message:text});
@@ -31,6 +34,22 @@ export async function sendSms(to,text,{env=process.env,fetchImpl=fetch}={}){
   if(r.ok&&Number(j?.response_code)===202)return {status:'sent',ref:String(j?.message_id??j?.success_message??'').slice(0,200),error:'',provider:cfg.provider};
   return {status:'failed',ref:'',error:('PROVIDER_'+(j?.response_code??r.status)).slice(0,60),provider:cfg.provider};
  }catch{return {status:'failed',ref:'',error:'PROVIDER_UNREACHABLE',provider:cfg.provider};}
+}
+/**
+ * SendMySMS (https://sendmysms.net, Bangladesh, non-masking). Its API page is behind the account login, so this follows
+ * the request three public clients use: POST https://sendmysms.net/api.php with user, key, to and msg; the reply is JSON
+ * {"status":"OK","response":"…"} when the SMS is accepted. The key goes in the form body, never in the address.
+ */
+async function sendViaSendMySms(number,text,env,fetchImpl){
+ try{
+  const body=new URLSearchParams({user:String(env.SMS_API_USER),key:String(env.SMS_API_KEY),to:number,msg:text});
+  const r=await fetchImpl('https://sendmysms.net/api.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+  const raw=await r.text().catch(()=>'');let j=null;try{j=JSON.parse(raw);}catch{}
+  const status=String(j?.status??'').toUpperCase();
+  if(r.ok&&status==='OK')return {status:'sent',ref:String(j?.response??'').slice(0,200),error:'',provider:'sendmysms'};
+  const code=status||(r.ok?'BAD_REPLY':String(r.status));
+  return {status:'failed',ref:'',error:('PROVIDER_'+code.replace(/[^A-Z0-9_]/g,'_')).slice(0,60),provider:'sendmysms'};
+ }catch{return {status:'failed',ref:'',error:'PROVIDER_UNREACHABLE',provider:'sendmysms'};}
 }
 export function emailConfig(env){return {ready:Boolean(env.RESEND_API_KEY&&env.MAIL_FROM)};}
 export async function sendEmail(to,subject,text,{env=process.env,fetchImpl=fetch}={}){
