@@ -9,6 +9,7 @@ import {workflowInput} from '@/client/student-workflow.mjs';
 import {admissionFields,validateAdmissionChanges} from '@/client/student-admission.mjs';
 import {useCallback,useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import {PortalScreen} from './PortalScreen';
+import {CollectionCounter} from './OfficeFinance';
 import {normalizeTeacherList,readTeacherList,teacherCommand,type TeacherManagementScope,type TeacherRow} from '@/client/teacher-management.mjs';
 
 type Mode=TeacherManagementScope;
@@ -22,6 +23,7 @@ function roleLabel(status?:string){return (status||'unknown').replace(/^./,s=>s.
 function confirmAction(action:string,subject:string){return window.confirm(`${action} — ${subject}? This updates the saved record and may change account access.`);}
 export function TeacherManagement({mode,onNavigate,onSelectBatch}:{mode:Mode;onNavigate?:(page:string)=>void;onSelectBatch?:(id:string)=>void}){
  const [items,setItems]=useState<TeacherRow[]>([]),[offset,setOffset]=useState(0),[filter,setFilter]=useState('');
+ const [collect,setCollect]=useState<{studentId:string;name:string;studentNumber:string}|null>(null);
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [refresh,setRefresh]=useState(0),[action,setAction]=useState<Action>(null),[selected,setSelected]=useState<TeacherRow|null>(null);
  const [name,setName]=useState(''),[code,setCode]=useState(''),[capacity,setCapacity]=useState('30');
@@ -150,17 +152,17 @@ export function TeacherManagement({mode,onNavigate,onSelectBatch}:{mode:Mode;onN
  };
  const formTitle=action==='create'?'Create a batch':action==='enroll'?'Request enrollment':action==='onboard'?'Add a student':action==='invite'?'Invite a student':action==='offline'?'Add a student':mode==='students'?'Edit student name':'Edit batch';
  return <div className="teacher-ops" data-mode={mode}>
-  <div className="teacher-ops-top"><div><span className="portal-kicker">TEACHER OPERATIONS</span><h2>{heading(mode)}</h2><p>{mode==='students'?'Edit student profiles and manage account access. Create student Auth accounts securely, then activate and enroll them.':mode==='batches'?'Create batches, adjust capacity and archive completed batches.':'Request membership and review pending enrollment decisions.'}</p></div>
-   <div className="teacher-ops-buttons"><button className="portal-secondary" disabled={loading||saving} onClick={()=>setRefresh(x=>x+1)}>↻ Refresh</button>{false}{mode==='students'&&<><button className="portal-primary" onClick={()=>onNavigate?.('admission')} title="Admission always includes a batch">+ New admission (with batch)</button></>}{mode==='enrollments'&&<button className="portal-primary" onClick={()=>void beginEnrollment()}>+ Enrollment request</button>}</div>
+  {mode!=='students'&&<>  <div className="teacher-ops-top"><div><span className="portal-kicker">TEACHER OPERATIONS</span><h2>{heading(mode)}</h2><p>{(mode as string)==='students'?'Edit student profiles and manage account access. Create student Auth accounts securely, then activate and enroll them.':mode==='batches'?'Create batches, adjust capacity and archive completed batches.':'Request membership and review pending enrollment decisions.'}</p></div>
+   <div className="teacher-ops-buttons"><button className="portal-secondary" disabled={loading||saving} onClick={()=>setRefresh(x=>x+1)}>↻ Refresh</button>{false}{(mode as string)==='students'&&<><button className="portal-primary" onClick={()=>onNavigate?.('admission')} title="Admission always includes a batch">+ New admission (with batch)</button></>}{mode==='enrollments'&&<button className="portal-primary" onClick={()=>void beginEnrollment()}>+ Enrollment request</button>}</div>
   </div>
-  <div className="teacher-ops-note" role="note">Active Teacher access is required. Account activation and enrollment approval are separate actions.</div>
+  <div className="teacher-ops-note" role="note">Active Teacher access is required. Account activation and enrollment approval are separate actions.</div></>}
   {notice&&<div className="portal-success" role="status">{notice}</div>}
   {error&&<div className="portal-alert" role="alert">{error}</div>}
   {mode==='enrollments'&&<>  <p className="qa-note mode-explain"><b>Batch requests</b> = a Student asking to join a batch (class group). A new Student is first admitted once (<b>New admission</b>: profile, guardian, Student ID); every batch they join later is a request here. Approve it when the batch’s fee rule is met.</p><div className="teacher-ops-filters"><label>Search current page<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by name, code or ID"/></label>
     <label>Status<select value={filter} onChange={e=>{setFilter(e.target.value);setOffset(0);}}>{stateOptions.enrollments.map(s=><option key={s} value={s}>{s?roleLabel(s):'All statuses'}</option>)}</select></label>
     <span className="teacher-ops-count">{items.length} records on this page</span>
   </div></>}
-  {['students','batches'].includes(mode)?mode==='students'?<TeacherStudentDirectory version={refresh} onAdd={()=>onNavigate?.('admission')} onCreateAccount={()=>begin('onboard')} onRefresh={()=>setRefresh(value=>value+1)} onOpen={row=>{setAdmissionStudent(row.id);setAdmissionRow(row);}} onRename={row=>begin('edit',row)} onStatus={updateStatus}/>:<TeacherBatchStudio version={refresh} onNavigate={(page,id)=>{onSelectBatch?.(id);onNavigate?.(page);}}/>:loading?<div className="portal-loading" role="status">Loading verified records…</div>:<>
+  {['students','batches'].includes(mode)?mode==='students'?<TeacherStudentDirectory version={refresh} onAdd={()=>onNavigate?.('admission')} onCreateAccount={()=>begin('onboard')} onRefresh={()=>setRefresh(value=>value+1)} onOpen={row=>{setAdmissionStudent(row.id);setAdmissionRow(row);}} onRename={row=>begin('edit',row)} onStatus={updateStatus} onCollect={setCollect}/>:<TeacherBatchStudio version={refresh} onNavigate={(page,id)=>{onSelectBatch?.(id);onNavigate?.(page);}}/>:loading?<div className="portal-loading" role="status">Loading verified records…</div>:<>
    {listed.length===0?<div className="teacher-ops-empty"><span>◇</span><h3>{items.length?'No matching records':'No records yet'}</h3><p>{items.length?'Try another search or status.':mode==='batches'?'Create the first batch using the form above.':'Create an enrollment request for an active student and available batch.'}</p></div>:
     <div className="teacher-ops-list">{listed.map(row=><article className="teacher-ops-row" key={row.id}>
       <div className="teacher-ops-row-top"><div className="teacher-ops-avatar">{(row.name||row.code||(mode==='enrollments'?names.students[row.studentId||'']:'')||'E').slice(0,1).toUpperCase()}</div><div className="teacher-ops-row-name"><strong>{row.name||row.code||(mode==='enrollments'?names.students[row.studentId||'']||`Student ${short(row.studentId||'')}`:`Enrollment ${short(row.id)}`)}</strong><small>{mode==='batches'?`${row.code} · ${row.capacity} seats`:mode==='enrollments'?names.batches[row.batchId||'']||`Batch ${short(row.batchId||'')}`:`Student ${short(row.studentId||'')} · Batch ${short(row.batchId||'')}`}</small></div>
@@ -172,6 +174,9 @@ export function TeacherManagement({mode,onNavigate,onSelectBatch}:{mode:Mode;onN
      </article>)}</div>}
    <div className="teacher-ops-pagination"><button className="portal-secondary" disabled={offset===0||loading||saving} onClick={()=>setOffset(n=>Math.max(0,n-20))}>← Previous</button><span>Page {offset/20+1}</span><button className="portal-secondary" disabled={items.length<20||loading||saving} onClick={()=>setOffset(n=>n+20)}>Next →</button></div>
   </>}
+  {mode==='students'&&collect&&<PortalScreen trail={[collect.name,'টাকা নিন']} kicker="টাকা নিন" title={collect.name} subtitle={collect.studentNumber?`ID ${collect.studentNumber}`:undefined} onBack={()=>setCollect(null)} backLabel="তালিকায় ফিরুন">
+   <CollectionCounter initialStudentId={collect.studentId} onDone={()=>{setCollect(null);setRefresh(value=>value+1);}}/>
+  </PortalScreen>}
   {mode==='students'&&admissionStudent&&<PortalScreen trail={[admissionRow?.name||'Student profile']} kicker="STUDENT PROFILE" title={admissionRow?.name||'Student profile'} hideHead onBack={()=>{setAdmissionStudent(null);setRefresh(value=>value+1);}}><StudentAdmissionProfile key={`${admissionStudent}:${refresh}`} role="teacher" studentId={admissionStudent} onAssignBatch={()=>void beginEnrollment(admissionRow??items.find(row=>row.id===admissionStudent))}/></PortalScreen>}
   {action&&<PortalScreen trail={[...(action==='enroll'&&admissionStudent&&admissionRow?.name?[admissionRow.name]:[]),...(action==='edit'&&selected?.name?[selected.name]:[]),formTitle]} kicker="MANAGEMENT ACTION" title={formTitle} onBack={()=>{if(!saving&&!photoUploading)setAction(null);}}><div className="teacher-ops-modal"><div className="teacher-ops-modal-head"><div><span className="portal-kicker">MANAGEMENT ACTION</span><h3 id="teacher-form-heading">{action==='create'?'Create a batch':action==='enroll'?'Request enrollment':action==='onboard'?'Add a student':action==='invite'?'Invite a student':action==='offline'?'Add a student':mode==='students'?'Edit student name':'Edit batch'}</h3></div><button type="button" className="portal-secondary" aria-label="Close form" disabled={saving||photoUploading} onClick={()=>setAction(null)}>✕</button></div>
     {error&&<div className="portal-alert" role="alert">{error}</div>}

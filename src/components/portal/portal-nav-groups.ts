@@ -4,8 +4,8 @@
 export type NavGroup={id:string;label:string;icon:string;intro:string;items:{id:string;hint:string;more?:boolean;tab?:boolean}[]};
 export const TEACHER_GROUPS:NavGroup[]=[
  {id:'overview',label:'Overview',icon:'overview',intro:'',items:[{id:'overview',hint:'Today at a glance'}]},
- {id:'students',label:'Students',icon:'students',intro:'Admit Students and find their records.',items:[
-  {id:'students',hint:'Find a Student, see profile, batches and fees'},{id:'admission',hint:'Admit a new Student in one form'}]},
+ {id:'students',label:'ছাত্র',icon:'students',intro:'ছাত্র খুঁজুন, নতুন ভর্তি করুন।',items:[
+  {id:'students',hint:'নাম বা ID দিয়ে খুঁজুন, প্রোফাইল, ব্যাচ আর বকেয়া'},{id:'admission',hint:'এক ফর্মে ভর্তি, সাথে ব্যাচ'}]},
  // Batches (owner, 2026-12-26): three jobs. Routine, week timetable and calendar are one "রুটিন" page with tabs;
  // batch notices and announcements are one "নোটিশ" page with tabs. Subjects, syllabus and notes stay, under "আরও".
  {id:'classes',label:'ব্যাচ ও ক্লাস',icon:'batches',intro:'ব্যাচ, রুটিন আর নোটিশ।',items:[
