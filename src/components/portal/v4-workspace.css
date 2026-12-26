@@ -179,3 +179,29 @@
 .dues-amt{font-weight:700;color:#0b2c40}.dues-amt.is-late{color:#a3361c}
 .dues-list .portal-primary{white-space:nowrap}
 .dues-empty{margin:0;color:#5b6b75}
+
+/* Tabs joining pages under one menu entry (owner 2026-12-26) */
+.section-tabs ul{list-style:none;margin:0 0 12px;padding:4px;display:flex;gap:4px;overflow-x:auto;border:1px solid #dcebe7;border-radius:16px;background:#fff}
+.section-tabs button{white-space:nowrap;border:0;border-radius:12px;background:none;color:#0b2c40;padding:10px 14px;font-weight:700;cursor:pointer;font-size:.98rem}
+.section-tabs button.is-on{background:#0a5f5a;color:#fff}
+/* Batches list: one big button, a search, the rest folded (owner 2026-12-26) */
+.batch-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.batch-top .batch-new{min-height:52px;font-size:1.05rem;padding:0 22px}
+.batch-top .premium-search{flex:1 1 240px}
+details.batch-filters,details.batch-numbers{margin:0 0 12px;border:1px solid #dcebe7;border-radius:14px;padding:10px 14px;background:#fff}
+details.batch-filters>summary,details.batch-numbers>summary{cursor:pointer;font-weight:700;color:#0b2c40}
+details.batch-filters[open]{display:flex;flex-wrap:wrap;gap:8px}
+details.batch-filters[open]>summary{flex-basis:100%}
+details.batch-numbers .premium-metrics{margin-top:10px}
+/* Step-by-step new batch */
+.batch-steps{list-style:none;display:flex;gap:6px;padding:0;margin:0 0 16px;overflow-x:auto}
+.batch-steps li{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:.88rem;color:#60717d;padding:6px 10px;border-radius:999px;background:#f1f6f5}
+.batch-steps li span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#dcebe7;font-weight:700}
+.batch-steps li.is-on{background:#0a5f5a;color:#fff}.batch-steps li.is-on span{background:#fff;color:#0a5f5a}
+.batch-steps li.is-done span{background:#0a5f5a;color:#fff}
+.batch-review{display:grid;gap:8px;margin:0 0 14px}
+.batch-review div{display:flex;flex-direction:column;border:1px solid #dcebe7;border-radius:12px;padding:10px 14px;background:#f7fbfa}
+.batch-review dt{font-size:.85rem;color:#60717d}.batch-review dd{margin:2px 0 0;font-weight:700;color:#0b2c40}
+details.batch-more{margin:10px 0;border:1px dashed #b9d2cd;border-radius:12px;padding:10px 14px}
+details.batch-more>summary{cursor:pointer;font-weight:700}
+.batch-wizard .teacher-ops-modal-actions .portal-primary{min-height:50px;font-size:1.05rem;min-width:150px}

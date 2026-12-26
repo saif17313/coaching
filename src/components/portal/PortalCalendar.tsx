@@ -12,5 +12,5 @@ export function PortalCalendar({scope}:{scope:'student'|'teacher'}){
    const found=sections.flatMap(s=>{const ev=(s as {kind?:string;content?:{events?:unknown}})?.kind==='academic-calendar'?(s as {content?:{events?:unknown}}).content?.events:null;return validEvents(ev)?ev:[];});
    if(live)setEvents(found);}).catch(()=>{});
   return()=>{live=false;};},[]);
- return <div className="portal-calendar"><AcademicCalendar events={events} initialDate={dhakaToday()} heading={scope==='student'?'My class calendar':'Academic calendar'} feedScope={scope}/></div>;
+ return <div className="portal-calendar"><AcademicCalendar events={events} initialDate={dhakaToday()} heading={scope==='student'?'My class calendar':'ছুটি ও পরীক্ষার তারিখ'} feedScope={scope}/></div>;
 }
