@@ -45,6 +45,12 @@ interface Props {
   recent: RecentMap;
   onChange: (items: BankItem[], qmeta: Record<string, QMeta>) => void;
   onNext: () => void;
+  /** open at this class and subject (the new-exam wizard: the exam's batch) */
+  startAt?: { classId: string | null; subjectId: string | null } | null;
+  /** MCQ only: no choice of question type (the wizard asks for CQ marks separately) */
+  mcqOnly?: boolean;
+  /** the words on the button that goes on */
+  nextLabel?: string;
 }
 
 const MONTHS = ["জানু.", "ফেব্রু.", "মার্চ", "এপ্রি.", "মে", "জুন", "জুলা.", "আগ.", "সেপ্টে.", "অক্টো.", "নভে.", "ডিসে."];
@@ -71,7 +77,7 @@ function metaOf(cards: BankCard[], taxonomy: Taxonomy | null): Record<string, QM
   return out;
 }
 
-export function PickStep({ items, qmeta, taxonomy, recent, onChange, onNext }: Props) {
+export function PickStep({ items, qmeta, taxonomy, recent, onChange, onNext, startAt, mcqOnly, nextLabel }: Props) {
   const [mode, setMode] = useState<"manual" | "auto">("manual");
   const [qtype, setQtype] = useState<PickType>("MCQ");
   const classes = useMemo(() => sortNodes(taxonomy?.classes ?? []), [taxonomy]);
@@ -84,6 +90,11 @@ export function PickStep({ items, qmeta, taxonomy, recent, onChange, onNext }: P
   // start where the chosen questions are, or at the first class and subject
   useEffect(() => {
     if (!taxonomy || classId) return;
+    if (startAt?.classId && taxonomy.classes.some((c) => c.id === startAt.classId)) {
+      setClassId(startAt.classId);
+      setSubjectId(startAt.subjectId && taxonomy.subjects.some((x) => x.id === startAt.subjectId) ? startAt.subjectId : null);
+      return;
+    }
     const firstQ = Object.values(qmeta).find((m) => m.chapterId);
     const ch = firstQ ? taxonomy.chapters.find((c) => c.id === firstQ.chapterId) : null;
     const sub = ch ? taxonomy.subjects.find((s) => s.id === ch.parentId) : sortNodes(taxonomy.subjects)[0];
@@ -91,7 +102,7 @@ export function PickStep({ items, qmeta, taxonomy, recent, onChange, onNext }: P
       setClassId(sub.parentId);
       setSubjectId(sub.id);
     } else if (taxonomy.classes[0]) setClassId(sortNodes(taxonomy.classes)[0].id);
-  }, [taxonomy, classId, qmeta]);
+  }, [taxonomy, classId, qmeta, startAt]);
 
   const selectedIds = useMemo(() => new Set(items.map((i) => cardIdOf(i.id))), [items]);
   const add = useCallback(
@@ -119,8 +130,8 @@ export function PickStep({ items, qmeta, taxonomy, recent, onChange, onNext }: P
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="min-w-0 space-y-4">
-        <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
-          <Segmented
+        <div className={cx("grid max-w-2xl gap-3", !mcqOnly && "sm:grid-cols-2")}>
+          {!mcqOnly && <Segmented
             label="প্রশ্নের ধরন"
             value={qtype}
             onChange={setQtype}
@@ -128,7 +139,7 @@ export function PickStep({ items, qmeta, taxonomy, recent, onChange, onNext }: P
               { value: "MCQ", label: "MCQ" },
               { value: "CQ", label: "সৃজনশীল" },
             ]}
-          />
+          />}
           <Segmented
             label="কীভাবে বাছাই করবেন"
             value={mode}
@@ -220,7 +231,7 @@ export function PickStep({ items, qmeta, taxonomy, recent, onChange, onNext }: P
       </div>
 
       <aside className="lg:sticky lg:top-4 lg:self-start">
-        <PickSummary items={parts.mcq} qmeta={qmeta} total={total} cqTotal={cqTotal} unanswered={unanswered} onNext={onNext} onClear={() => onChange([], {})} />
+        <PickSummary items={parts.mcq} qmeta={qmeta} total={total} cqTotal={cqTotal} unanswered={unanswered} onNext={onNext} onClear={() => onChange([], {})} nextLabel={nextLabel} />
       </aside>
     </div>
   );
@@ -234,7 +245,9 @@ function PickSummary({
   unanswered,
   onNext,
   onClear,
+  nextLabel,
 }: {
+  nextLabel?: string;
   items: BankItem[];
   qmeta: Record<string, QMeta>;
   total: number;
@@ -308,7 +321,7 @@ function PickSummary({
       )}
       <div className="space-y-2">
         <Btn variant="primary" className="w-full" icon={ArrowRight} disabled={total + cqTotal === 0 || cqTotal > MAX_CQ_QUESTIONS} onClick={onNext}>
-          এগুলো দিয়ে কাগজ সাজাও
+          {nextLabel ?? "এগুলো দিয়ে কাগজ সাজাও"}
         </Btn>
         {total + cqTotal > 0 && (
           <Btn variant="ghost" className="w-full" icon={Trash2} onClick={() => setConfirmClear(true)}>
