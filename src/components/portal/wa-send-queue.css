@@ -39,3 +39,4 @@
  .wq{width:min(520px,100%);height:auto;max-height:calc(100vh - 48px);border-radius:22px;padding:20px;box-shadow:0 24px 60px rgba(11,44,64,.25)}
 }
 @media (prefers-reduced-motion:reduce){.wq-bar i{transition:none}}
+.wq-auto{justify-items:stretch}

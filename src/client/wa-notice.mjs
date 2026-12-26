@@ -59,3 +59,11 @@ export function planQueue(items,batches){
 
 /** "ব্যাচ ২/৫ · ৪৫/৭০" */
 export const queueHeader=(groupIndex,groupCount,done,total)=>`ব্যাচ ${bnNum(groupIndex+1)}/${bnNum(groupCount)} · ${bnNum(done)}/${bnNum(total)}`;
+
+/** Plain Bangla for a WhatsApp API answer (waland), for the send list and the logs. */
+const WA_ERRORS={WA_NOT_ON_WHATSAPP:'এই নম্বরে WhatsApp নেই',WA_BAD_KEY:'WhatsApp API key ভুল',WA_NO_SESSION:'WhatsApp ফোনটা জোড়া নেই (waland-এ আবার QR স্ক্যান করুন)',
+ WA_RATE_LIMIT:'খুব দ্রুত পাঠানো হচ্ছিল, একটু পরে আবার',WA_NOT_SENT:'WhatsApp পাঠায়নি',WA_UNREACHABLE:'WhatsApp API-র সাথে যোগাযোগ হয়নি',
+ WHATSAPP_NOT_CONFIGURED:'WhatsApp API চালু নেই',INVALID_NUMBER:'ভুল নম্বর',EMPTY_MESSAGE:'মেসেজ খালি',WA_TOO_FAST:'একটু অপেক্ষা'};
+export const waErrorText=code=>WA_ERRORS[code]??(code?`WhatsApp পাঠায়নি (${code})`:'');
+/** Errors that will fail for every number, so automatic sending stops at once. */
+export const waStopsAll=code=>['WA_BAD_KEY','WA_NO_SESSION','WHATSAPP_NOT_CONFIGURED'].includes(code);

@@ -5,12 +5,16 @@ import {verifyActiveActor} from '../http/production-read-adapter';
 import {firstLoginPassword} from '../../shared/student-password.mjs';
 import {alertText} from '../../shared/alert-text.mjs';
 import {bdMobile,emailConfig,redact,sendEmail,sendSms,smsConfig,smsText} from './sms.mjs';
-import {sendWhatsApp,whatsappConfig} from './whatsapp.mjs';
+import {sendWhatsApp,walandConfig,whatsappConfig,WA_GAP_MS} from './whatsapp.mjs';
+import {waText} from '../../client/wa-notice.mjs';
 import {dispatchPaymentSms} from './payment-sms';
 
 const send=(status:number,body:unknown)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const deny=(status:number,code:string)=>send(status,{success:false,error:{code}});
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
+/** waland sends from the centre's own number: one message at a time with a gap, never a burst (anti-ban). */
+const waland=()=>whatsappConfig(process.env).provider==='waland';
 const origin=()=>(process.env.PUBLIC_SITE_ORIGIN||process.env.COACHING_PORTAL_ORIGIN||'').replace(/\/$/,'');
 async function rpc<T>(name:string,token:string,args:Record<string,unknown>,service=false):Promise<T>{
  const {root,key}=safeSupabaseAuthConfig(process.env);const admin=authAdminHeaders(process.env.SUPABASE_AUTH_ADMIN_KEY);
@@ -74,7 +78,7 @@ export async function smsAdminRoute(request:Request){
  let token:string;try{token=await teacher(request);}catch(e){return deny((e as {status?:number}).status??401,(e as Error).message);}
  if(request.method==='GET'){
   const log=await rpc('coaching_sms_log',token,{p_limit:50}).catch(()=>null);
-  return send(200,{success:true,data:{...smsConfig(process.env),email:emailConfig(process.env).ready,whatsapp:whatsappConfig(process.env).ready,log}});
+  return send(200,{success:true,data:{...smsConfig(process.env),email:emailConfig(process.env).ready,whatsapp:whatsappConfig(process.env).ready,whatsappProvider:whatsappConfig(process.env).provider,log}});
  }
  if(!allowedBrowserMutation({method:request.method,origin:request.headers.get('origin'),url:request.url,marker:request.headers.get('x-musa-ui'),fetchSite:request.headers.get('sec-fetch-site')}))return deny(403,'CSRF_CHECK_FAILED');
  const body=await request.json().catch(()=>null) as {to?:string}|null;const to=bdMobile(body?.to);if(!to)return deny(400,'INVALID_NUMBER');
@@ -84,6 +88,7 @@ export async function smsAdminRoute(request:Request){
  return send(200,{success:true,data:{...r,whatsapp}});
 }
 
+const WA_CRON_MAX=5;
 /** Daily job (Vercel Cron, Authorization: Bearer CRON_SECRET): one SMS + one WhatsApp per Student and alert type per 7 days. */
 export async function alertSmsCronRoute(request:Request){
  const secret=process.env.CRON_SECRET;
@@ -97,13 +102,16 @@ export async function alertSmsCronRoute(request:Request){
  if(!smsOn&&!waOn)return send(200,{success:true,data:{sent:0,skipped:'SMS_NOT_CONFIGURED',batchesCompleted,payments}});
  type Cand={studentId:string;name:string;alert:Record<string,unknown>&{kind:string};guardianMobile:string;studentMobile:string;sms?:boolean;whatsapp?:boolean};
  const list=await rpc<Cand[]>('coaching_alert_sms_candidates','',{},true).catch(()=>null);if(!Array.isArray(list))return deny(503,'ALERTS_UNAVAILABLE');
- let sent=0,whatsapp=0,failed=0;
+ let sent=0,whatsapp=0,failed=0,waAlerts=0;
  for(const c of list.slice(0,200)){const text=smsText.alert({name:c.name,title:alertText(c.alert).title});
   for(const to of [bdMobile(c.guardianMobile),bdMobile(c.studentMobile)].filter((v,i,a)=>v&&a.indexOf(v)===i)){
    // A batch month can switch either channel off (break month, or the staff's choice). Missing = on.
    if(smsOn&&c.sms!==false){const r=await sendSms(to,text);if(r.status==='sent')sent++;else failed++;
     await record('',{kind:'alert',studentId:c.studentId,alertKind:c.alert.kind,to,body:text,status:r.status,provider:r.provider,ref:r.ref,error:r.error},true);}
-   const w=c.whatsapp===false?null:await whatsappToo('',{kind:'alert',studentId:c.studentId,alertKind:c.alert.kind,to,body:text,logBody:text},true);
+   // With waland: at most WA_CRON_MAX WhatsApp alerts a run, a gap between them; the rest still get the SMS.
+   const waTurn=c.whatsapp!==false&&(!waland()||waAlerts<WA_CRON_MAX);
+   if(waTurn&&waland()){if(waAlerts>0)await sleep(WA_GAP_MS);waAlerts++;}
+   const w=waTurn?await whatsappToo('',{kind:'alert',studentId:c.studentId,alertKind:c.alert.kind,to,body:text,logBody:text},true):null;
    if(w?.status==='sent')whatsapp++;else if(w)failed++;}}
  return send(200,{success:true,data:{candidates:list.length,sent,whatsapp,failed,batchesCompleted,payments}});
 }
@@ -118,13 +126,16 @@ export async function noticeSendRoute(request:Request,noticeId:string){
  const body=await request.json().catch(()=>null) as {retry?:unknown}|null;
  type Claim={body:string;items:{id:string;channel:'whatsapp'|'sms';to:string}[];remaining:number;requeued:number};
  let claim:Claim;
- try{claim=await rpc<Claim>('coaching_notice_claim',token,{p_notice_id:noticeId,p_retry:body?.retry===true,p_limit:40});}
+ const slow=waland();
+ try{claim=await rpc<Claim>('coaching_notice_claim',token,{p_notice_id:noticeId,p_retry:body?.retry===true,p_limit:slow?8:40});}
  catch(e){const m=(e as Error).message;const known:Record<string,number>={NOTICE_NOT_FOUND:404,NOTICE_NOT_ACTIVE:409,FORBIDDEN:403};return deny(known[m]??503,known[m]?m:'NOTICES_UNAVAILABLE');}
  const text='Basic Math: '+String(claim.body??'').replace(/\s+/g,' ').trim();
  const results:{id:string;status:string;provider:string;ref:string;error:string}[]=[];
  const queue=[...claim.items];
- await Promise.all(Array.from({length:Math.min(5,queue.length)},async()=>{
+ let waSent=0;
+ await Promise.all(Array.from({length:Math.min(slow?1:5,queue.length)},async()=>{
   for(let item=queue.shift();item;item=queue.shift()){
+   if(slow&&item.channel==='whatsapp'){if(waSent>0)await sleep(WA_GAP_MS);waSent++;}
    const r=item.channel==='whatsapp'?await sendWhatsApp(item.to,text):await sendSms(item.to,text);
    results.push({id:item.id,status:r.status,provider:r.provider,ref:r.ref,error:r.error});
   }
@@ -134,4 +145,29 @@ export async function noticeSendRoute(request:Request,noticeId:string){
  const count=(s:string)=>results.filter(r=>r.status===s).length;
  return send(200,{success:true,data:{tried:results.length,sent:count('sent'),failed:count('failed'),skipped:count('skipped'),remaining:claim.remaining,
   smsReady:smsConfig(process.env).ready,whatsappReady:whatsappConfig(process.env).ready,delivery}});
+}
+
+/**
+ * Staff: a notice's WhatsApp send list, sent automatically through waland (owner, 2026-12-26).
+ * GET: {ready} (is waland set up on the server). POST: sends the next waiting number only; the page calls again after
+ * a pause. The database allows one message every 4 seconds for the whole centre (WA_TOO_FAST otherwise).
+ */
+export async function noticeWaAutoRoute(request:Request,noticeId:string){
+ if(!UUID.test(noticeId))return deny(400,'INVALID_INPUT');
+ if(request.method!=='GET'&&!allowedBrowserMutation({method:request.method,origin:request.headers.get('origin'),url:request.url,marker:request.headers.get('x-musa-ui'),fetchSite:request.headers.get('sec-fetch-site')}))return deny(403,'CSRF_CHECK_FAILED');
+ let token:string;try{token=await teacher(request);}catch(e){return deny((e as {status?:number}).status??401,(e as Error).message);}
+ const ready=walandConfig(process.env).ready;
+ if(request.method==='GET')return send(200,{success:true,data:{ready,gapMs:WA_GAP_MS}});
+ if(process.env.COACHING_ENABLE_MUTATION_APIS!=='enabled-after-db-verification')return deny(503,'MUTATIONS_DISABLED');
+ if(!ready)return deny(409,'WHATSAPP_NOT_CONFIGURED');
+ type Counts={total:number;opened:number;skipped:number;waiting:number;noNumber:number};
+ type Next={sendId?:string;body?:string;counts:Counts;item:null|{id:string;batchId:string;position:number;to:string;names:string[]}};
+ let next:Next;
+ try{next=await rpc<Next>('coaching_notice_wa_auto_next',token,{p_notice_id:noticeId});}
+ catch(e){const m=(e as Error).message;const known:Record<string,number>={WA_TOO_FAST:429,NOTICE_NOT_FOUND:404,NOTICE_NOT_ACTIVE:409,FORBIDDEN:403};return deny(known[m]??503,known[m]?m:'NOTICES_UNAVAILABLE');}
+ if(!next.item||!next.sendId)return send(200,{success:true,data:{done:true,counts:next.counts}});
+ const w=await sendWhatsApp(next.item.to,waText(next.body??'',next.item.names));
+ const status=w.status==='sent'?'sent':'failed';
+ const saved=await rpc<{counts:Counts}>('coaching_notice_wa_auto_record',token,{p_send_id:next.sendId,p_status:status,p_provider:w.provider,p_ref:w.ref,p_error:w.error}).catch(()=>null);
+ return send(200,{success:true,data:{done:false,item:{id:next.item.id,batchId:next.item.batchId,names:next.item.names},status,error:status==='sent'?'':w.error,counts:saved?.counts??next.counts}});
 }
