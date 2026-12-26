@@ -141,7 +141,7 @@ export function ExamForm({ examId }: { examId?: string }) {
     <div className="space-y-5">
       <Link href={examId ? `/portal/exam-studio/exams/${examId}` : "/portal/exam-studio/exams"} className={btnCls("ghost")}>
         <ArrowLeft className="h-5 w-5" aria-hidden />
-        {examId ? "পরীক্ষায় ফিরুন" : "সব পরীক্ষা"}
+        {examId ? "পরীক্ষায় ফিরুন" : "পরীক্ষা"}
       </Link>
       <div className="space-y-1">
         <h1 className="text-2xl font-bold text-text sm:text-3xl">{editing ? "পরীক্ষা বদলান" : "নতুন পরীক্ষা"}</h1>

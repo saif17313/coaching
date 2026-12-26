@@ -8,16 +8,26 @@ import type { GuideRule, PageGuide } from "./types";
 const QB = "/portal/exam-studio";
 
 export const teacherGuides = {
+  examHome: {
+    id: "t-exam-home",
+    title: "পরীক্ষা",
+    summary: "এখান থেকে দুটো কাজ: নতুন পরীক্ষা নেওয়া, আর আগের পরীক্ষার ফল দেখা।",
+    steps: [
+      "নতুন পরীক্ষা নিতে **নতুন পরীক্ষা নিন** চাপুন। ব্যাচ বাছা থেকে ফল প্রকাশ পর্যন্ত ধাপে ধাপে নিয়ে যাবে।",
+      "আগে নেওয়া পরীক্ষার কাজ শেষ করতে বা ফল দেখতে **আগের পরীক্ষা ও ফল** চাপুন।",
+    ],
+    autoOpen: false,
+  },
   examList: {
     id: "t-exams",
-    title: "পরীক্ষা",
-    summary: "সব পরীক্ষা এক জায়গায়: নতুন পরীক্ষা বানানো, কোনটায় OMR শিট বসানো, কত শিট স্ক্যান হয়েছে, কোনটা দেখতে হবে।",
+    title: "আগের পরীক্ষা ও ফল",
+    summary: "সব পরীক্ষা, নতুনটা উপরে। প্রতিটা কার্ডে লেখা থাকে পরীক্ষাটা কোন অবস্থায়।",
     steps: [
-      "**নতুন পরীক্ষা** চেপে ব্যাচ, বিষয়, নাম, ধরন, তারিখ, সময় আর নম্বর দিন। **ছাত্রদের এখনই দেখান** চালু থাকলে ছাত্ররা সাথে সাথে পরীক্ষাটা দেখে।",
-      "কোনো পরীক্ষার কার্ডে চাপলে তার পাতা খোলে। সেখানে **OMR শিট**, **CQ স্ট্রিপ**, **প্রশ্ন বিশ্লেষণ**, **পরীক্ষা বদলান** আর নম্বর তোলার শিট আছে।",
-      "কার্ডে **OMR বসানো হয়নি**, **শিট বসেছে** আর **দেখতে হবে** লেখা দেখে বোঝা যায় কাজ কতদূর।",
+      "কার্ডে **প্রশ্নপত্র বাকি**, **স্ক্যান বাকি**, **ফল প্রকাশের অপেক্ষায়** বা **ফল প্রকাশিত** লেখা থাকে। পাশে লেখা থাকে কতজনের নম্বর এসেছে।",
+      "কোনো পরীক্ষার কার্ডে চাপলে তার পাতা খোলে। সেখানে নম্বর দেখা আর ফল প্রকাশ করা যায়।",
+      "নাম দিয়ে খুঁজুন। ব্যাচ, অবস্থা বা তারিখ দিয়ে খুঁজতে **আরও খোঁজার উপায়** চাপুন।",
     ],
-    after: { label: "সেট জেনারেটর", href: `${QB}?tab=generate` },
+    before: { label: "পরীক্ষা", href: "/portal/exam-studio/exams" },
     autoOpen: false,
   },
   examResults: {
@@ -140,7 +150,7 @@ export const teacherGuides = {
       "**OMR চালু পরীক্ষা** তালিকায় যে পরীক্ষাগুলোর স্ক্যান চালু, ফোন শুধু সেগুলোর খাতা নেয়।",
       "**যে স্ক্যানে আপনাকে লাগবে** অংশে যে স্ক্যান কারো রেজাল্টে বসেনি, ছাত্র বেছে **বসান** চাপুন, বা দরকার না হলে **বাদ দিন**।",
     ],
-    after: { label: "পরীক্ষার তালিকা", href: "/portal/exam-studio/exams" },
+    after: { label: "আগের পরীক্ষা ও ফল", href: "/portal/exam-studio/exams/all" },
     mistakes: [
       {
         problem: "QR কোড একবারই কাজ করে আর কয়েক মিনিট পর মেয়াদ শেষ হয়।",
@@ -301,7 +311,7 @@ export const teacherGuides = {
       "নতুন খাতা স্ক্যান হলে **রিফ্রেশ** চাপুন।",
     ],
     before: { label: "সেট জেনারেটর", href: `${QB}?tab=generate` },
-    after: { label: "পরীক্ষার তালিকা", href: "/portal/exam-studio/exams" },
+    after: { label: "আগের পরীক্ষা ও ফল", href: "/portal/exam-studio/exams/all" },
     mistakes: [
       {
         problem: "কোনো স্ক্যান কারো রেজাল্টে না বসলে হলুদ বাক্সে কারণসহ দেখায় (যেমন রোল মেলেনি)।",
@@ -316,7 +326,8 @@ const g = teacherGuides;
 
 /** Order matters: a rule with tabs comes before a catch-all for the same path. */
 export const teacherRules: GuideRule[] = [
-  { role: "TEACHER", path: "/portal/exam-studio/exams", guide: g.examList },
+  { role: "TEACHER", path: "/portal/exam-studio/exams", guide: g.examHome },
+  { role: "TEACHER", path: "/portal/exam-studio/exams/all", guide: g.examList },
   { role: "TEACHER", path: "/portal/exam-studio/exams/*", guide: g.examResults },
   { role: "TEACHER", path: "/portal/exam-studio/exams/*/omr", guide: g.examOmr },
   { role: "TEACHER", path: "/portal/exam-studio/exams/*/omr/sheet", guide: g.omrSheet },

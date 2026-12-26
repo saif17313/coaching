@@ -137,3 +137,9 @@
 .xs-root .guide-panel { animation: qs-rise 220ms ease-out both; }
 @media (min-width: 640px) { .xs-root .guide-panel { animation: guide-in 220ms ease-out both; } }
 @media (prefers-reduced-motion: reduce) { .xs-root .qs-rise, .xs-root .qs-pop, .xs-root .qs-pulse, .xs-root .guide-panel { animation: none; } }
+
+/* The site's global "a { color: inherit }" sits outside any layer, so it beat the text colour of
+   every teal button that is a link (dark text on teal). Links keep the colour their classes ask for. */
+.xs-root a.text-on-primary { color: var(--color-on-primary); }
+.xs-root a.text-primary { color: var(--color-primary); }
+.xs-root a.text-text { color: var(--color-text); }
