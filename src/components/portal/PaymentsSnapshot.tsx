@@ -10,20 +10,20 @@ const dhaka=()=>new Date(Date.now()+6*3600000).toISOString();
 export function PaymentsSnapshot({onOpen}:{onOpen:(id:string)=>void}){
  const [today,setToday]=useState<Figures|null>(null),[month,setMonth]=useState<Month|null>(null),[error,setError]=useState('');
  useEffect(()=>{let live=true;const now=dhaka();
-  managementRead<{figures:Figures}>('cash-day',{date:now.slice(0,10)}).then(d=>{if(live)setToday(d.figures);}).catch(()=>{if(live)setError('Today’s figures are not available.');});
+  managementRead<{figures:Figures}>('cash-day',{date:now.slice(0,10)}).then(d=>{if(live)setToday(d.figures);}).catch(()=>{if(live)setError('আজকের হিসাব এখন আনা গেল না।');});
   managementRead<Month>('dashboard',{period:now.slice(0,7)}).then(d=>{if(live)setMonth(d);}).catch(()=>{});
   return()=>{live=false;};},[]);
  const todayIn=today?Number(today.cashPaymentsMinor)+Number(today.bankInMinor)+Number(today.mobileInMinor):null;
  const tiles:[string,string,string,string,string?][]=[
-  ['Received today',todayIn===null?'…':taka(String(todayIn)),today?`${today.cashPaymentCount+today.digitalCount} payment${today.cashPaymentCount+today.digitalCount===1?'':'s'} · cash ${taka(today.cashPaymentsMinor)}`:'','ledger'],
-  ['Collected this month',month?taka(month.payments.collectedMinor):'…',month?`of ${taka(month.payments.expectedMinor)} billed`:'','ledger'],
-  ['Still due this month',month?taka(month.payments.outstandingMinor):'…',month?`${month.payments.unpaid+month.payments.partial} Students not fully paid`:'','dues','bad'],
-  ['Overdue bills',month?String(month.payments.overdue):'…','Past the payment day','dues','bad'],
+  ['আজ পাওয়া',todayIn===null?'…':taka(String(todayIn)),today?`${today.cashPaymentCount+today.digitalCount}টা পেমেন্ট · নগদ ${taka(today.cashPaymentsMinor)}`:'','ledger'],
+  ['এই মাসে আদায়',month?taka(month.payments.collectedMinor):'…',month?`মোট বিল ${taka(month.payments.expectedMinor)}`:'','ledger'],
+  ['এই মাসে বাকি',month?taka(month.payments.outstandingMinor):'…',month?`${month.payments.unpaid+month.payments.partial} জন পুরো দেয়নি`:'','dues','bad'],
+  ['তারিখ পার',month?String(month.payments.overdue):'…','টাকা দেওয়ার দিন পার হয়েছে','dues','bad'],
  ];
- return <section className="pay-snap" aria-label="Payments at a glance">
+ return <section className="pay-snap" aria-label="পেমেন্ট এক নজরে">
   <div className="pay-snap-grid">{tiles.map(([label,value,hint,target,tone])=><button key={label} type="button" className={'pay-tile'+(tone?' is-'+tone:'')} onClick={()=>target&&onOpen(target)}>
    <small>{label}</small><strong>{value}</strong>{hint&&<span>{hint}</span>}</button>)}</div>
   {error&&<p className="studio-hint">{error}</p>}
-  <div className="pay-snap-actions"><button type="button" className="portal-primary" onClick={()=>onOpen('collect')}>৳ Collect a payment</button><button type="button" className="portal-secondary" onClick={()=>onOpen('ledger')}>Who paid this month · কে দিয়েছে / বাকি</button></div>
+  <div className="pay-snap-actions"><button type="button" className="portal-primary" onClick={()=>onOpen('collect')}>টাকা নিন</button><button type="button" className="portal-secondary" onClick={()=>onOpen('ledger')}>কে দিয়েছে, কে বাকি</button></div>
  </section>;
 }

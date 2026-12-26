@@ -1,5 +1,6 @@
 /** Teacher menu: main options with their sub-pages (sidebar dropdowns, hub pages and the phone "More" sheet). */
-export type NavGroup={id:string;label:string;icon:string;intro:string;items:{id:string;hint:string}[]};
+/** `more`: a page kept out of the way under the option's "আরও" (hub page, sidebar and phone sheet), never removed. */
+export type NavGroup={id:string;label:string;icon:string;intro:string;items:{id:string;hint:string;more?:boolean}[]};
 export const TEACHER_GROUPS:NavGroup[]=[
  {id:'overview',label:'Overview',icon:'overview',intro:'',items:[{id:'overview',hint:'Today at a glance'}]},
  {id:'students',label:'Students',icon:'students',intro:'Admit Students and find their records.',items:[
@@ -8,10 +9,14 @@ export const TEACHER_GROUPS:NavGroup[]=[
   {id:'batches',hint:'Create and manage batches'},{id:'subjects',hint:'Subjects of a batch'},{id:'syllabus',hint:'Chapters and completion'},
   {id:'routine',hint:'Weekly class routine'},{id:'timetable',hint:'Every batch for the week, with time changes'},{id:'calendar',hint:'Holidays, exams and events'},{id:'materials',hint:'PDF notes by chapter'},{id:'announcements',hint:'Notices for a batch'},{id:'notices',hint:'Class off and other notices by portal, WhatsApp and SMS'}]},
  {id:'exams',label:'Exams & results',icon:'exams',intro:'',items:[{id:'questions',hint:'Exams, marks, results, question bank, OMR scanning and practice'}]},
- {id:'payments',label:'Payments',icon:'collect',intro:'Collect fees, see every payment and what is still due.',items:[
-  {id:'collect',hint:'Take a payment and print the receipt'},{id:'ledger',hint:'Every payment received, with receipts'},{id:'dues',hint:'Who still has to pay'},
-  {id:'fees',hint:'Every way to change a fee, in one place'},{id:'verify-payments',hint:'Check bKash / bank payments'},{id:'plans',hint:'Monthly fee for each batch'},{id:'cashclose',hint:'Count the cash at day end'},
-  {id:'finance',hint:'Income, expenses and reports'},{id:'expenses',hint:'Record office expenses'}]},
+ // Payments for staff (owner, 2026-12-26): three jobs (take money, who owes, day-end count) and, for the admin, fees.
+ // The rest stays, under "আরও".
+ {id:'payments',label:'পেমেন্ট',icon:'collect',intro:'টাকা নিন, কার বকেয়া দেখুন, দিন শেষে হিসাব মিলান।',items:[
+  {id:'collect',hint:'ফি নিয়ে রসিদ দিন'},{id:'dues',hint:'এই মাসে কে এখনো টাকা দেয়নি'},{id:'cashclose',hint:'দিন শেষে হাতের টাকা মিলান'},
+  {id:'fees',hint:'কারো ফি বাড়ানো, কমানো বা মাফ করা'},
+  {id:'ledger',hint:'সব পেমেন্ট আর রসিদ',more:true},{id:'verify-payments',hint:'বিকাশ বা ব্যাংকের টাকা মিলান',more:true},
+  {id:'plans',hint:'প্রতি ব্যাচের মাসিক ফি',more:true},{id:'finance',hint:'আয়, খরচ আর রিপোর্ট',more:true},{id:'expenses',hint:'অফিসের খরচ লিখুন',more:true},
+  {id:'dues-batch',hint:'এক ব্যাচের সব বকেয়া, মাফ করা',more:true}]},
  {id:'website',label:'Website',icon:'website',intro:'',items:[{id:'website',hint:'Edit the public website'}]},
  {id:'admin',label:'Settings',icon:'settings',intro:'Centre settings and the activity log.',items:[{id:'settings',hint:'Admission rules, SMS, alerts and more'},{id:'audit',hint:'Who changed what'}]},
 ];
